@@ -11,7 +11,7 @@ and costs nothing to run.
 - **Allergy warnings** for gluten and peanut, each set to off, relaxed or strict per person.
 - **Optional penalties** each person can switch on: seed oils, artificial sweeteners, emulsifiers and gums, "natural flavors".
 - **Gut comfort add-on**: a Low / Moderate / High rating for common digestive triggers, with a person's known triggers highlighted.
-- **Protein rating** out of 100, shown automatically on protein drinks and powders.
+- **Protein rating** out of 100, shown automatically on protein drinks, powders, bars and snacks.
 - **Search** a food and see brands ranked best first.
 - **Label photo**: when a barcode is not in the database, photograph the ingredient list and the phone reads it.
 - **History**, light and dark themes, and accent colors.

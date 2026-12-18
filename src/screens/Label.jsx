@@ -137,7 +137,7 @@ export function Label({ code }) {
           {numbersNeedServing && <p class="error small">Add the serving size so the numbers can be compared fairly.</p>}
           <label class="check-row">
             <input type="checkbox" checked={form.isProtein} onChange={set('isProtein')} />
-            <span><b style={{ fontWeight: 600 }}>This is a protein drink or powder</b> <span class="muted small">adds the protein rating</span></span>
+            <span><b style={{ fontWeight: 600 }}>This is a protein drink, powder, bar or snack</b> <span class="muted small">adds the protein rating</span></span>
           </label>
           {form.isProtein && (
             <div class="grid2">

@@ -1,10 +1,11 @@
-// Protein rating: how good a protein drink or powder is at its job.
+// Protein rating: how good a protein drink, powder, bar or snack is at its job.
 // 70 points for usable protein at an effective dose, 30 for a clean formula.
 import { names } from './ingredients.js';
 import { findAdditives, optionalPenalties, slide } from './score.js';
 import {
   PROTEIN_WEIGHTS, PROTEIN_TIER_POINTS, COLLAGEN_CAP, PROTEIN_SOURCES, AMINO_PADDING,
-  PROTEIN_EXTRAS, cleanFormulaPoints, PROTEIN_CATEGORY, PROTEIN_FIRST_INGREDIENT, ADDED_SUGAR,
+  PROTEIN_EXTRAS, cleanFormulaPoints, PROTEIN_CATEGORY, PROTEIN_NAME, PROTEIN_SNACK_NAME,
+  PROTEIN_FIRST_INGREDIENT, ADDED_SUGAR,
 } from './rules.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -28,8 +29,10 @@ export function isProteinProduct(product, parsed, override) {
   if (override === true || override === false) return override;
   if (product.isProtein === true) return true;
   if ((product.categoriesTags || []).some((c) => PROTEIN_CATEGORY.test(c))) return true;
-  // A name such as "whey protein powder" or "protein shake" is enough on its own. Bars are not included.
-  if (/protein\s+(powder|shake|drink|isolate|concentrate)|\bwhey\b/i.test(product.name || '') && !/\bbars?\b/i.test(product.name || '')) return true;
+  // A name such as "whey protein powder", "protein shake" or "protein bar" is enough on its own.
+  const name = product.name || '';
+  if (PROTEIN_NAME.test(name)) return true;
+  if (/protein/i.test(name) && PROTEIN_SNACK_NAME.test(name)) return true;
   const first = parsed.leaves[0]?.text || '';
   const named = /protein/i.test(product.name || '');
   const basis = servingBasis(product);
@@ -107,6 +110,11 @@ export function proteinRating(product, parsed, settings = {}) {
       share,
     };
   } else parts.density = { label: 'Protein density', max: W.density, available: false, points: 0, details: ['Calories not known'] };
+
+  // Without any protein amount the rating would rest on the ingredient list alone and read too high.
+  if (!parts.dose.available && !parts.density.available) {
+    return { score: null, reason: 'The protein rating needs the nutrition facts', parts: {}, notes: [] };
+  }
 
   // Clean formula.
   const extras = names(parsed.leaves.filter((l) => PROTEIN_EXTRAS.some((re) => re.test(l.text))));

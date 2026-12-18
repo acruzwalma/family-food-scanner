@@ -194,10 +194,33 @@ describe('protein rating', () => {
     const p = { ...fx.wheyIsolate, categoriesTags: [] };
     expect(rate(p).isProtein).toBe(true);
   });
-  it('recognizes a protein powder by its name alone, but not a protein bar', () => {
+  it('recognizes a protein powder by its name alone', () => {
     const hemp = { ...fx.oats, name: 'Hemp Protein Powder', ingredientsText: 'Organic hemp protein powder.' };
     expect(rate(hemp).isProtein).toBe(true);
-    expect(rate({ ...fx.granolaBar, name: 'Protein Chewy Bar' }).isProtein).toBe(false);
+  });
+  it('rates protein bars and snacks, by name or category, but not ordinary bars', () => {
+    expect(rate({ ...fx.granolaBar, name: 'Protein Chewy Bar' }).isProtein).toBe(true);
+    expect(rate({ ...fx.granolaBar, name: 'Protein Chips' }).isProtein).toBe(true);
+    expect(rate({ ...fx.granolaBar, name: 'Nut Bar', categoriesTags: ['en:protein-bars'] }).isProtein).toBe(true);
+    expect(rate(fx.granolaBar).isProtein).toBe(false);
+    expect(rate({ ...fx.granolaBar, name: 'Protein Chewy Bar' }, none, false).isProtein).toBe(false);
+  });
+  it('gives no protein rating when the protein amount is unknown', () => {
+    const r = rate({ ...fx.granolaBar, name: 'Protein Bar', per100: {}, perServing: {} }).protein;
+    expect(r.score).toBeNull();
+    expect(r.reason).toMatch(/nutrition facts/);
+  });
+  it('holds a protein bar to the same dose and density lines as a powder', () => {
+    const bar = {
+      ...fx.granolaBar, name: 'Protein Bar', servingG: 60,
+      ingredientsText: 'Milk protein isolate, almonds, soluble corn fiber, erythritol, natural flavors, sea salt, sucralose.',
+      per100: { sugars: 2, sodiumMg: 400, satFat: 4, fiber: 20, protein: 35, kcal: 320, fat: 12 },
+    };
+    const r = rate(bar).protein;
+    expect(r.parts.quality.points).toBe(35);
+    expect(r.parts.dose.points).toBe(20); // 21 g per bar
+    expect(r.parts.density.points).toBeLessThan(8); // 44% of calories
+    expect(r.facts.proteinPerServing).toBeCloseTo(21);
   });
   it('ranks whey above a plant blend above a single plant protein', () => {
     const whey = rate(fx.flavoredWhey).protein.score;

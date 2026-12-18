@@ -103,7 +103,7 @@ export function About() {
 
       <h2>Protein rating (0 to 100)</h2>
       <div class="card">
-        <p class="small muted">Shown only on protein drinks and powders, next to the health score.</p>
+        <p class="small muted">Shown only on protein drinks, powders, bars and snacks, next to the health score. Bars and snacks are held to the same lines as drinks and powders, so most score lower on dose and density.</p>
         <table class="plain">
           <tr><th>Part</th><th>Points</th><th>Full points for</th></tr>
           <tr><td>Protein quality</td><td>{PROTEIN_WEIGHTS.quality}</td><td>Whey, milk protein, casein or egg</td></tr>

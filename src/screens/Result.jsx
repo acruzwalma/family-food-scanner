@@ -132,23 +132,32 @@ export function Result({ code }) {
   const [state, setState] = useState({ status: 'loading', product: null, error: '' });
 
   useEffect(() => {
-    const local = custom[code] || recall(code) || history.find((h) => h.code === code)?.product;
-    if (local) {
-      setState({ status: 'ready', product: local, error: '' });
-      store.addHistory(local);
+    // A label-photo product, or one already looked up in this visit, is used as it is.
+    const fresh = custom[code] || recall(code);
+    if (fresh) {
+      setState({ status: 'ready', product: fresh, error: '' });
+      store.addHistory(fresh);
       return undefined;
     }
+    // A saved copy from an earlier visit shows at once, then is checked against the database
+    // so label changes are picked up. Offline, the saved copy stays.
+    const saved = history.find((h) => h.code === code)?.product;
     const controller = new AbortController();
-    setState({ status: 'loading', product: null, error: '' });
+    setState(saved ? { status: 'ready', product: saved, error: '' } : { status: 'loading', product: null, error: '' });
+    if (saved) store.addHistory(saved);
     fetchProduct(code, controller.signal)
       .then((product) => {
-        if (!product) return setState({ status: 'missing', product: null, error: '' });
+        if (!product) {
+          if (!saved) setState({ status: 'missing', product: null, error: '' });
+          return;
+        }
         remember(product);
         store.addHistory(product);
         setState({ status: 'ready', product, error: '' });
       })
       .catch((e) => {
-        if (e.name !== 'AbortError') setState({ status: 'error', product: null, error: navigator.onLine ? e.message : 'You appear to be offline.' });
+        if (e.name === 'AbortError' || saved) return;
+        setState({ status: 'error', product: null, error: navigator.onLine ? e.message : 'You appear to be offline.' });
       });
     return () => controller.abort();
   }, [code, custom[code]]);
@@ -249,7 +258,7 @@ export function Result({ code }) {
         )}
         <p class="center small muted">
           <button class="linkish" onClick={() => store.setProteinOverride(code, !isProtein)}>
-            {isProtein ? 'This is not a protein product' : 'This is a protein drink or powder'}
+            {isProtein ? 'This is not a protein product' : 'This is a protein drink, powder, bar or snack'}
           </button>
         </p>
         <p class="center small muted">

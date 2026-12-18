@@ -203,5 +203,9 @@ export const PROTEIN_EXTRAS = [
 export function cleanFormulaPoints(extras) {
   return [15, 12, 10, 8, 6, 4, 2][extras] ?? 0;
 }
-export const PROTEIN_CATEGORY = /protein[- ](powder|shake|drink|supplement|beverage)|bodybuilding|dietary-supplements-for-bodybuilding|whey/;
+export const PROTEIN_CATEGORY = /protein[- ](powder|shake|drink|supplement|beverage|bar|snack|chip|cookie|bite)|bodybuilding|dietary-supplements-for-bodybuilding|whey/;
+// Product names that mark a protein product on their own.
+export const PROTEIN_NAME = /protein\s+(powder|shake|drink|isolate|concentrate)|\bwhey\b/i;
+// Bars and snacks count when the name also says "protein".
+export const PROTEIN_SNACK_NAME = /\b(bars?|bites?|balls?|cookies?|brownies?|wafers?|chips|crisps|puffs|snacks?|jerky|pretzels)\b/i;
 export const PROTEIN_FIRST_INGREDIENT = /protein (isolate|concentrate|blend)|\bwhey\b|casein|collagen|\b(pea|soy|rice|hemp|milk|egg) protein/;

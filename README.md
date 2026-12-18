@@ -34,7 +34,7 @@ The app never says a food is safe for an allergy. Always check the label.
 ## Turning on the USDA source (optional)
 
 1. Get a free key at <https://fdc.nal.usda.gov/api-key-signup>.
-2. Give it to the build as `VITE_USDA_API_KEY`: as a build setting on the host, or in a file named `.env.local`
+2. Give it to the build as `VITE_USDA_API_KEY`: as a build setting on the host (see "Put it online"), or in a file named `.env.local`
    on a computer (see `.env.example`). Do not commit the key.
 
 The key travels with the app to each phone, so anyone who has the app's link could read it. It only allows
@@ -60,14 +60,24 @@ npm test
 
 ## Put it online
 
-The app is a static site. Build it with:
+The app is hosted free on Cloudflare Workers, straight from this private repository. Every push to `main`
+rebuilds the site, and phones pick up the new version by themselves.
 
-```bash
-npm run build
-```
+One-time setup, in the Cloudflare dashboard:
 
-The finished site is the `dist` folder. Any static host works; set the build command to `npm run build`
-and the output folder to `dist`. The camera only works over HTTPS, which these hosts provide.
+1. **Workers & Pages** → **Create application** → **GitHub**, and choose this repository.
+2. Keep the project name `family-food-scanner`. Build command: `npm run build`. Deploy command: `npx wrangler deploy`.
+3. **Save and Deploy**. The app's address is shown when the build finishes, ending in `workers.dev`.
+
+`wrangler.jsonc` tells Cloudflare to serve the `dist` folder, `.nvmrc` sets the Node.js version, and
+`public/_headers` asks search engines not to list the site. The address is public to anyone who has it.
+To limit it to named people, turn on Cloudflare Access for the Worker (Settings → Domains & Routes).
+
+To add the USDA key, open the Worker's **Settings** → **Build** → **Build variables and secrets**, add
+`VITE_USDA_API_KEY`, then retry the latest build.
+
+The site is plain files in `dist`, so any other static host works too: build command `npm run build`,
+output folder `dist`. The camera only works over HTTPS, which these hosts provide.
 
 ## Layout
 

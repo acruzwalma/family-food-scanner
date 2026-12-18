@@ -1,0 +1,9 @@
+// Hosting on Cloudflare Workers (free plan). The site is plain files: there is no server code.
+// Cloudflare runs `npm run build`, then `npx wrangler deploy`, which uploads the dist folder.
+{
+  "name": "family-food-scanner",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}

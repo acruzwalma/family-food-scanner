@@ -7,3 +7,4 @@ public/ocr
 .env
 .env.*
 !.env.example
+.wrangler

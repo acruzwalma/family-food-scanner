@@ -32,6 +32,13 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         runtimeCaching: [
           {
+            // Product photos: the address changes whenever the photo does, so a kept copy never goes stale.
+            // Full-size photos are left out, since they can be large.
+            urlPattern: ({ url }) => url.hostname === 'images.openfoodfacts.org' && !url.pathname.endsWith('.full.jpg'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'product-photos', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 24 * 3600 }, cacheableResponse: { statuses: [200] } },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.includes('/ocr/'),
             handler: 'CacheFirst',
             options: { cacheName: 'ocr-files', expiration: { maxEntries: 8 } },

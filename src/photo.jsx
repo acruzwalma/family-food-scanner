@@ -1,7 +1,7 @@
 // The product photo on the result screen. Tapping it opens a viewer: the photo fits the screen
 // first, and tapping it there zooms to full size, with dragging to move around.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { photoSizes } from './lib/images.js';
+import { photoSizes, loadPhoto, bestReady, markPhotoReady } from './lib/images.js';
 
 export function ProductPhoto({ src, name }) {
   const [open, setOpen] = useState(false);
@@ -10,7 +10,11 @@ export function ProductPhoto({ src, name }) {
   return (
     <>
       <button class="thumb-button" onClick={() => setOpen(true)} aria-label="Enlarge the product photo">
-        <img class="thumb" src={src} alt="" onError={() => setBroken(true)} />
+        <img
+          class="thumb" src={src} alt="" crossorigin="anonymous" onError={() => setBroken(true)}
+          // Once the small photo is in, fetch the medium one quietly so it is ready if the photo is tapped.
+          onLoad={() => { markPhotoReady(src); loadPhoto(photoSizes(src).medium); }}
+        />
       </button>
       {open && <PhotoViewer src={src} name={name} onClose={() => setOpen(false)} />}
     </>
@@ -19,8 +23,10 @@ export function ProductPhoto({ src, name }) {
 
 function PhotoViewer({ src, name, onClose }) {
   const sizes = photoSizes(src);
-  // Show the medium photo at once and swap in the full one when it has loaded.
-  const [shown, setShown] = useState(sizes.medium);
+  // Open at once with the sharpest photo already on the phone (at worst the small one, enlarged),
+  // then swap in sharper ones as they arrive. Nothing waits on the slow photo server.
+  const [shown, setShown] = useState(() => bestReady(src));
+  const [sharpening, setSharpening] = useState(() => bestReady(src) !== sizes.full);
   // 0 when the photo is fitted to the screen, otherwise its width in pixels.
   const [zoomWidth, setZoomWidth] = useState(0);
   const zoomed = zoomWidth > 0;
@@ -29,12 +35,12 @@ function PhotoViewer({ src, name, onClose }) {
   const pendingCenter = useRef(null);
 
   useEffect(() => {
-    if (sizes.full === sizes.medium) return undefined;
-    const full = new Image();
-    full.onload = () => setShown(sizes.full);
-    full.src = sizes.full;
-    return () => { full.onload = null; };
-  }, [sizes.full]);
+    let open = true;
+    const upgrade = () => { if (open) setShown(bestReady(src)); };
+    loadPhoto(sizes.medium).then(upgrade);
+    loadPhoto(sizes.full).then(() => { upgrade(); if (open) setSharpening(false); });
+    return () => { open = false; };
+  }, [src]);
 
   // The phone's back button closes the viewer instead of leaving the product.
   useEffect(() => {
@@ -68,20 +74,32 @@ function PhotoViewer({ src, name, onClose }) {
   const toggleZoom = (e) => {
     e.stopPropagation();
     if (zoomed) return setZoomWidth(0);
-    const box = e.currentTarget.getBoundingClientRect();
-    pendingCenter.current = { x: (e.clientX - box.left) / box.width, y: (e.clientY - box.top) / box.height };
-    // Full size: the photo's own width, but at least twice and at most four times the screen's.
+    // Fitted, the picture is drawn centered inside its box. Work out where it actually is.
+    const img = e.currentTarget;
+    const box = img.getBoundingClientRect();
+    const scale = Math.min(box.width / (img.naturalWidth || 1), box.height / (img.naturalHeight || 1));
+    const w = img.naturalWidth * scale;
+    const h = img.naturalHeight * scale;
+    const x = (e.clientX - (box.left + (box.width - w) / 2)) / w;
+    const y = (e.clientY - (box.top + (box.height - h) / 2)) / h;
+    // A tap beside the picture closes the viewer, like a tap on the dark background.
+    if (x < 0 || x > 1 || y < 0 || y > 1) return window.history.back();
+    pendingCenter.current = { x, y };
+    // Full size: the full photo's own width where known, but at least twice and at most four times the screen's.
     const screen = stage.current.clientWidth;
-    return setZoomWidth(Math.min(screen * 4, Math.max(screen * 2, e.currentTarget.naturalWidth || 0)));
+    return setZoomWidth(Math.min(screen * 4, Math.max(screen * 2, shown === sizes.full ? img.naturalWidth : 0)));
   };
 
   return (
     <div class="photo-viewer" role="dialog" aria-modal="true" aria-label={`Photo of ${name || 'the product'}`}>
       <button class="photo-close" ref={closeButton} onClick={() => window.history.back()} aria-label="Close the photo">✕</button>
       <div class={`photo-stage${zoomed ? ' zoomed' : ''}`} ref={stage} onClick={() => { if (!zoomed) window.history.back(); }}>
-        <img src={shown} alt={name ? `Photo of ${name}` : 'Product photo'} onClick={toggleZoom} style={zoomed ? { width: `${zoomWidth}px` } : undefined} />
+        <img src={shown} crossorigin="anonymous" decoding="async" alt={name ? `Photo of ${name}` : 'Product photo'} onClick={toggleZoom} style={zoomed ? { width: `${zoomWidth}px` } : undefined} />
       </div>
-      <p class="photo-hint">{zoomed ? 'Drag to move. Tap the photo to fit it to the screen.' : 'Tap the photo to zoom in.'}</p>
+      <p class="photo-hint">
+        {zoomed ? 'Drag to move. Tap the photo to fit it to the screen.' : 'Tap the photo to zoom in.'}
+        {sharpening && <span class="photo-status"> Loading a sharper photo…</span>}
+      </p>
     </div>
   );
 }

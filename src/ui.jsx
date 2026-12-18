@@ -27,7 +27,7 @@ export function ScoreChip({ score, band }) {
 
 export function Thumb({ src, alt = '' }) {
   if (!src) return <div class="thumb empty" aria-hidden="true">🛒</div>;
-  return <img class="thumb" src={src} alt={alt} loading="lazy" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />;
+  return <img class="thumb" src={src} alt={alt} loading="lazy" crossorigin="anonymous" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />;
 }
 
 export function TopBar({ title, onBack }) {

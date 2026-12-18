@@ -4,7 +4,7 @@ import { AllergyEditor, PenaltyEditor, GutEditor, ThemeEditor } from '../prefs.j
 import { TopBar } from '../ui.jsx';
 import {
   WEIGHTS, NUTRIENT_LINES, FIBER, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
-  PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS,
+  PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS, SOURCE_COMPARE,
 } from '../lib/rules.js';
 
 export function Settings() {
@@ -134,10 +134,20 @@ export function About() {
         </ul>
       </div>
 
+      <h2>Two sources</h2>
+      <div class="card">
+        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+          <li>A barcode is looked up in Open Food Facts and, when the app has been given a USDA key, in USDA FoodData Central, whose labels come from manufacturers. Search uses Open Food Facts only.</li>
+          <li>When both have the product, the scores come from the entry that has an ingredient list and nutrition facts, passes the data checks, and was updated more recently, in that order.</li>
+          <li>They count as disagreeing when a number differs by more than {Math.round(SOURCE_COMPARE.share * 100)}% (and more than rounding), when the ingredient lists share less than half their ingredients, or when the two would score {SOURCE_COMPARE.scoreGap} or more points apart.</li>
+          <li>For allergies, an allergen is flagged when either source lists it.</li>
+        </ul>
+      </div>
+
       <h2>Limits</h2>
       <div class="card">
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
-          <li>Data comes from Open Food Facts, which volunteers fill in. It can be wrong, incomplete or out of date.</li>
+          <li>Data comes from Open Food Facts, which volunteers fill in, and from USDA when set up. Either can be wrong, incomplete or out of date.</li>
           <li>The app never says a food is safe for an allergy. Always read the label.</li>
           <li>Gut comfort is a guide to likely triggers, not a diagnosis.</li>
           <li>A score marked "Estimated" was worked out with some data missing.</li>

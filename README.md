@@ -22,10 +22,23 @@ The app never says a food is safe for an allergy. Always check the label.
 
 - Food data comes from [Open Food Facts](https://world.openfoodfacts.org), a free, volunteer-run database.
   Barcode lookups use its product API; text search uses its search service at `search.openfoodfacts.org`.
+- Optional second source: [USDA FoodData Central](https://fdc.nal.usda.gov), whose branded-food labels come
+  from manufacturers. It is used for barcode lookups only, and only when a key is set (see below). When both
+  sources have a product the app cross-checks them and says where they disagree.
+- Every product is run through data checks that flag entries that look wrong. See "How the scores work" in the app.
 - Settings, history and label-photo products are stored on each phone. There is no server and no account.
 - Label photos are read on the phone and are not uploaded.
 - Every scoring rule and ingredient list is in `src/lib/rules.js`. The app's "How the scores work" page
   (Settings) shows the same rules in plain words.
+
+## Turning on the USDA source (optional)
+
+1. Get a free key at <https://fdc.nal.usda.gov/api-key-signup>.
+2. Give it to the build as `VITE_USDA_API_KEY`: as a build setting on the host, or in a file named `.env.local`
+   on a computer (see `.env.example`). Do not commit the key.
+
+The key travels with the app to each phone, so anyone who has the app's link could read it. It only allows
+food lookups, up to 1,000 an hour per phone. Without a key the app works as before, on Open Food Facts alone.
 
 ## Run it on a computer
 
@@ -65,6 +78,8 @@ and the output folder to `dist`. The camera only works over HTTPS, which these h
 | `src/lib/allergens.js` | Gluten and peanut checks |
 | `src/lib/gut.js` | Gut comfort rating |
 | `src/lib/protein.js` | Protein rating |
+| `src/lib/quality.js` | Data checks |
+| `src/lib/usda.js`, `src/lib/sources.js` | Second source and cross-check |
 | `src/lib/ingredients.js` | Ingredient text parser |
 | `src/lib/off.js` | Open Food Facts lookups and search |
 | `src/lib/scanner.js`, `src/lib/ocr.js` | Camera barcode reader and label text reader |

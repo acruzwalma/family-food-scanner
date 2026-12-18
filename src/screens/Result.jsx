@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, go, remember, recall } from '../store.jsx';
-import { fetchProduct } from '../lib/off.js';
+import { lookup, sourceName } from '../lib/sources.js';
 import { analyze } from '../lib/analyze.js';
 import { ALLERGENS } from '../lib/rules.js';
 import { ScoreRing, Thumb, TopBar, Spinner } from '../ui.jsx';
@@ -112,6 +112,32 @@ function DataCheck({ quality, allergyOn }) {
   );
 }
 
+/** Shown when two sources hold the same barcode and their labels differ. */
+function SourcesCard({ sources, allergyOn }) {
+  if (!sources || !sources.other || sources.differences.length === 0) return null;
+  return (
+    <div class="card data-check">
+      <b>Two sources disagree about this product</b>
+      <ul class="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+        {sources.differences.map((d) => <li>{d.text}.</li>)}
+      </ul>
+      <p class="muted small" style={{ margin: '8px 0 0' }}>
+        Scored from {sourceName(sources.used)} because {sources.reason}. {/failed the data checks/.test(sources.reason) ? 'Go by the package.' : 'The recipe may have changed, so go by the package.'}
+        {allergyOn ? ' An allergen is flagged when either source lists it.' : ''}
+      </p>
+    </div>
+  );
+}
+
+function sourceLine(product) {
+  if (product.source === 'label') return 'Entered from a label photo on this phone.';
+  const s = product.sources;
+  const describe = { off: 'Open Food Facts, a volunteer-run database', usda: 'USDA FoodData Central, supplied by the manufacturer' };
+  const main = `Data from ${describe[s?.used || 'off']}.`;
+  if (!s || !s.other) return main;
+  return `${main} ${s.differences.length ? `${sourceName(s.other)} differs.` : `${sourceName(s.other)} agrees.`}`;
+}
+
 function ProteinCard({ protein }) {
   if (protein.score === null) return <div class="card"><b>Protein rating</b><p class="muted small" style={{ margin: '6px 0 0' }}>{protein.reason}</p></div>;
   const f = protein.facts;
@@ -165,7 +191,7 @@ export function Result({ code }) {
     const controller = new AbortController();
     setState(saved ? { status: 'ready', product: saved, error: '' } : { status: 'loading', product: null, error: '' });
     if (saved) store.addHistory(saved);
-    fetchProduct(code, controller.signal)
+    lookup(code, controller.signal)
       .then((product) => {
         if (!product) {
           if (!saved) setState({ status: 'missing', product: null, error: '' });
@@ -251,6 +277,7 @@ export function Result({ code }) {
       </div>
 
       <DataCheck quality={quality} allergyOn={allergens.length > 0} />
+      <SourcesCard sources={product.sources} allergyOn={allergens.length > 0} />
 
       <GutBlock gut={gut} />
 
@@ -284,7 +311,7 @@ export function Result({ code }) {
           </button>
         </p>
         <p class="center small muted">
-          {product.source === 'label' ? 'Entered from a label photo on this phone.' : 'Data from Open Food Facts, a volunteer-run database.'} Always check the label.
+          {sourceLine(product)} Always check the label.
         </p>
         {product.source !== 'label' && quality.editedAt !== null && (
           <p class="center small muted">

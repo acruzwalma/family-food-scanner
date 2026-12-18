@@ -3,6 +3,9 @@ import * as fx from './fixtures.js';
 import { analyze } from '../src/lib/analyze.js';
 import { parseIngredients } from '../src/lib/ingredients.js';
 import { slide, countedIngredients } from '../src/lib/score.js';
+import { normalizeUsda } from '../src/lib/usda.js';
+import { combine } from '../src/lib/sources.js';
+import { jifNatural, jifCreamy } from './usda-fixtures.js';
 
 const none = { allergies: {}, penalties: {}, gut: { enabled: false, triggers: [] } };
 const health = (p, settings = none) => analyze(p, settings).health;
@@ -327,5 +330,97 @@ describe('data checks', () => {
     const bad = { ...base, per100: { ...base.per100, kcal: 900 } };
     const settings = { allergies: {}, penalties: {}, gut: {} };
     expect(analyze(bad, settings).health.score).toBe(analyze(base, settings).health.score);
+  });
+});
+
+describe('second source (USDA)', () => {
+  const settings = { allergies: { gluten: 'strict', peanut: 'strict' }, penalties: {}, gut: {} };
+  const usda = () => normalizeUsda(jifNatural, '0051500255650');
+  // The real Open Food Facts entry for the same jar: its ingredient field holds nutrition-panel text.
+  const offGarbled = () => ({
+    ...fx.oats, code: '0051500255650', name: 'Peanut Butter Spread', brand: 'Jif', novaGroup: 4, allergensTags: ['peanuts'],
+    ingredientsText: '% DV* Amount/Serving Amount/Serving % DV Total Fat 16g 20% Total Carb 8g 3% Sat Fat 3.5g Fiber 3g',
+    per100: { sugars: 12.1, sodiumMg: 242, satFat: 10.6, fiber: 9.1, protein: 21.2, kcal: 576, fat: 48.5, carbs: 24.2 },
+    quality: { states: [], errors: [], ingredientsLang: 'en', editedAt: Date.UTC(2026, 6, 1) },
+  });
+
+  it('reads a USDA record', () => {
+    const p = usda();
+    expect(p.source).toBe('usda');
+    expect(p.name).toBe('Jif 16 Ounce Natural Creamy Peanut Butter Each');
+    expect(p.ingredientsText).toMatch(/^Peanuts, Sugar, Palm Oil/);
+    expect(p.per100).toMatchObject({ sugars: 12.1, sodiumMg: 242, satFat: 10.6, fiber: 9.1, protein: 21.2, kcal: 576, addedSugars: 6.1 });
+    expect(p.servingG).toBe(33);
+    expect(p.perServing.protein).toBeCloseTo(7, 0);
+    expect(p.quantity).toBe('16 oz');
+    expect(analyze(p, settings).health.score).not.toBeNull();
+    expect(analyze(p, settings).allergens.find((a) => a.id === 'peanut').status).toBe('contains');
+  });
+  it('uses the entry that passes the data checks', () => {
+    const p = combine(offGarbled(), usda());
+    expect(p.sources).toMatchObject({ used: 'usda', other: 'off', reason: 'the other entry failed the data checks' });
+    expect(p.ingredientsText).toMatch(/^Peanuts/);
+    expect(p.name).toBe('Peanut Butter Spread');
+    expect(p.novaGroup).toBeNull(); // not taken from the garbled entry
+    expect(analyze(p, settings).quality.level).toBe('ok');
+  });
+  it('uses the more recently updated entry when both are sound, and reports a changed recipe', () => {
+    const old = { ...fx.oats, code: '0051500255162', name: 'Creamy Peanut Butter', novaGroup: 4,
+      ingredientsText: 'Roasted peanuts, sugar, molasses, fully hydrogenated vegetable oils (rapeseed and soybean), mono and diglycerides, salt.',
+      per100: { sugars: 9.4, sodiumMg: 150, satFat: 10.6, fiber: 2, protein: 21.2, kcal: 590, fat: 50, carbs: 24 },
+      quality: { states: [], errors: [], ingredientsLang: 'en', editedAt: Date.UTC(2024, 0, 1) } };
+    const p = combine(old, normalizeUsda(jifCreamy, '0051500255162'));
+    expect(p.sources.used).toBe('usda');
+    expect(p.sources.reason).toMatch(/more recently/);
+    expect(p.sources.differences.map((d) => d.what)).toEqual(expect.arrayContaining(['Sodium', 'Fiber']));
+    expect(p.novaGroup).toBe(4); // kept from the sound Open Food Facts entry
+  });
+  it('reports a disagreement when one list has an ingredient that moves the score', () => {
+    // The real case: Open Food Facts still lists an emulsifier that the manufacturer's record does not.
+    const creamy = normalizeUsda(jifCreamy, '0051500255162');
+    const off = { ...creamy, source: 'off', novaGroup: 4,
+      ingredientsText: 'Made from roasted peanuts and sugar, contains 2% or less of: molasses, fully hydrogenated vegetable oils (rapeseed and soybean), mono and diglycerides, salt.',
+      quality: { ...creamy.quality, editedAt: Date.UTC(2027, 0, 1) } };
+    const p = combine(off, creamy);
+    expect(p.sources.used).toBe('off');
+    const texts = p.sources.differences.map((d) => d.text).join(' | ');
+    expect(texts).toMatch(/Health score: about \d+ from Open Food Facts, about \d+ from USDA FoodData Central/);
+    expect(texts).toMatch(/Listed only in Open Food Facts: mono and diglycerides/);
+  });
+  it('reports no difference when the two agree', () => {
+    const same = { ...usda(), source: 'off', image: 'x.jpg', quality: { ...usda().quality, editedAt: Date.UTC(2027, 0, 1) } };
+    const p = combine(same, usda());
+    expect(p.sources.used).toBe('off');
+    expect(p.sources.differences).toEqual([]);
+  });
+  it('fills gaps from the other source', () => {
+    const noNumbers = { ...offGarbled(), ingredientsText: 'Peanuts, sugar, palm oil, salt, molasses.', per100: {}, perServing: {}, servingG: null,
+      quality: { states: [], errors: [], ingredientsLang: 'en', editedAt: Date.UTC(2027, 0, 1) } };
+    const p = combine(noNumbers, usda());
+    expect(p.sources.used).toBe('usda'); // it has nutrition facts
+    const offOnlyNumbers = { ...offGarbled(), ingredientsText: '' };
+    expect(combine(offOnlyNumbers, { ...usda(), per100: {}, perServing: {} }).per100.sugars).toBe(12.1);
+  });
+  it('flags an allergen when either source lists it', () => {
+    const off = { ...fx.oats, code: '1', name: 'Granola', ingredientsText: 'Oats, honey, almonds.',
+      quality: { states: [], errors: [], ingredientsLang: 'en', editedAt: Date.UTC(2027, 0, 1) } };
+    const other = { ...usda(), ingredientsText: 'Oats, honey, almonds, peanuts.', per100: fx.oats.per100, quality: { states: [], errors: [], ingredientsLang: 'en', editedAt: Date.UTC(2020, 0, 1) } };
+    const p = combine(off, other);
+    expect(p.sources.used).toBe('off');
+    const peanut = analyze(p, settings).allergens.find((a) => a.id === 'peanut');
+    expect(peanut.status).toBe('contains');
+    expect(peanut.why).toMatch(/USDA/);
+  });
+  it('says which source an allergen declaration came from', () => {
+    // The real case: a volunteer declared gluten on a peanut butter; the manufacturer's list has none.
+    const p = combine({ ...offGarbled(), allergensTags: ['gluten', 'peanuts'] }, usda());
+    const found = analyze(p, settings).allergens;
+    expect(found.find((a) => a.id === 'gluten')).toMatchObject({ status: 'contains', why: 'Declared on the label (from Open Food Facts only)' });
+    expect(found.find((a) => a.id === 'peanut').why).toBe('Listed: peanuts');
+  });
+  it('works with one source only', () => {
+    expect(combine(null, usda()).sources).toMatchObject({ used: 'usda', other: null });
+    expect(combine(fx.oats, null).sources).toMatchObject({ used: 'off', other: null });
+    expect(combine(null, null)).toBeNull();
   });
 });

@@ -239,3 +239,23 @@ export const DATA_CHECKS = {
   // The database's own "impossible value" tags, for the nutrients the scores use.
   impossibleTag: /value-(total-over-105$|over-105-(sodium|salt|carbohydrates|sugars|added-sugars|fat|saturated-fat|proteins|fiber)$)/,
 };
+
+// ---------------------------------------------------------------------------------------------
+// Two sources for one barcode: when do they count as disagreeing?
+export const SOURCE_NAMES = { off: 'Open Food Facts', usda: 'USDA FoodData Central', label: 'your label photo' };
+export const SOURCE_COMPARE = {
+  share: 0.25, // a gap must be more than this share of the larger value...
+  // ...and more than this much per 100 g, so rounding on small amounts is not reported.
+  numbers: [
+    { key: 'sugars', label: 'Sugar', unit: 'g', slack: 2 },
+    { key: 'sodiumMg', label: 'Sodium', unit: 'mg', slack: 60 },
+    { key: 'satFat', label: 'Saturated fat', unit: 'g', slack: 1 },
+    { key: 'fiber', label: 'Fiber', unit: 'g', slack: 2 },
+    { key: 'protein', label: 'Protein', unit: 'g', slack: 2 },
+    { key: 'kcal', label: 'Calories', unit: 'kcal', slack: 40 },
+  ],
+  minOverlap: 0.5, // share of the shorter ingredient list that must also be in the longer one
+  countSlack: 2, // ingredient counts may differ by this many
+  scoreGap: 5, // health score points apart, when each entry is scored on its own
+  ignoreWords: /\b(organic|roasted|dry|enriched|natural|fully|pure|whole|fresh)\b/g,
+};

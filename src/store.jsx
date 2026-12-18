@@ -49,7 +49,7 @@ export function useRoute() {
   return path;
 }
 export const go = (path) => { window.location.hash = path; };
-export const back = (fallback = '/scan') => {
+export const back = (fallback = '/search') => {
   if (window.history.length > 1) window.history.back();
   else go(fallback);
 };

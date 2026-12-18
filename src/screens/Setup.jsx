@@ -11,7 +11,7 @@ export function Setup() {
 
   const finish = () => {
     setSettings((s) => ({ ...s, setupDone: true }));
-    go('/scan');
+    go('/search');
   };
 
   return (
@@ -50,7 +50,7 @@ export function Setup() {
       )}
       {step === 4 && (
         <div class="stack" style={{ marginTop: 12 }}>
-          <p>You are ready to scan. Your phone will ask for permission to use the camera the first time.</p>
+          <p>You are ready. Pick a category or search for a food, or tap Scan to read a barcode. Your phone asks for permission to use the camera when you open the scanner.</p>
           <p class="muted">Tip: add this page to your home screen so it opens like an app.</p>
         </div>
       )}
@@ -58,7 +58,7 @@ export function Setup() {
       <div class="row" style={{ marginTop: 20 }}>
         {step > 0 && <button class="btn" onClick={() => setStep(step - 1)}>Back</button>}
         <button class="btn primary grow" onClick={() => (last ? finish() : setStep(step + 1))}>
-          {last ? 'Start scanning' : 'Next'}
+          {last ? 'Get started' : 'Next'}
         </button>
       </div>
     </div>

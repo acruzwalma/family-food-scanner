@@ -22,16 +22,18 @@ function Screens() {
   const label = path.match(/^\/label\/([\w-]+)$/);
   if (product) screen = <Result key={product[1]} code={product[1]} lead={params.get('lead') === 'protein' ? 'protein' : 'health'} />;
   else if (label) { screen = <Label key={label[1]} code={label[1]} />; nav = false; }
-  else if (path === '/search') screen = <Search key={params.get('q') || ''} query={params.get('q') || ''} />;
+  else if (path === '/scan') screen = <Scan />;
   else if (path === '/history') screen = <History />;
   else if (path === '/settings') screen = <Settings />;
   else if (path === '/about') { screen = <About />; nav = false; }
-  else screen = <Scan />;
+  // The app opens on the search screen with its categories. The camera, and the phone's question
+  // about using it, only come up when the Scan tab is chosen.
+  else screen = <Search key={params.get('q') || ''} query={params.get('q') || ''} />;
 
   return (
     <>
       {screen}
-      {nav && <Nav path={path === '/' ? '/scan' : path} />}
+      {nav && <Nav path={['/scan', '/history', '/settings'].includes(path) || path.startsWith('/product/') ? path : '/search'} />}
     </>
   );
 }

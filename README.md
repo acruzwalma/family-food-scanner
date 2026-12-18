@@ -6,6 +6,7 @@ and costs nothing to run.
 
 ## What it does
 
+- The app opens on **Search**, with its categories. The camera is only used once the Scan tab is chosen.
 - **Scan** a barcode with the phone camera, or type the number.
 - **Health score** out of 100: processing (40), nutrition (30), ingredient simplicity (15), additives (15).
 - **Allergy warnings** for gluten and peanut, each set to off, relaxed or strict per person.

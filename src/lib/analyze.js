@@ -4,6 +4,7 @@ import { healthScore } from './score.js';
 import { checkAllergens, worstSeverity } from './allergens.js';
 import { gutComfort } from './gut.js';
 import { isProteinProduct, proteinRating } from './protein.js';
+import { dataQuality } from './quality.js';
 
 export function analyze(product, settings = {}, proteinOverride) {
   const parsed = parseIngredients(product.ingredientsText);
@@ -14,5 +15,6 @@ export function analyze(product, settings = {}, proteinOverride) {
   const protein = isProtein ? proteinRating(product, parsed, settings) : null;
   return {
     product, parsed, health, allergens, allergenSeverity: worstSeverity(allergens), gut, isProtein, protein,
+    quality: dataQuality(product, parsed),
   };
 }

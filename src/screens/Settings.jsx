@@ -4,7 +4,7 @@ import { AllergyEditor, PenaltyEditor, GutEditor, ThemeEditor } from '../prefs.j
 import { TopBar } from '../ui.jsx';
 import {
   WEIGHTS, NUTRIENT_LINES, FIBER, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
-  PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP,
+  PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS,
 } from '../lib/rules.js';
 
 export function Settings() {
@@ -117,6 +117,20 @@ export function About() {
           <li>Quality: soy or a blend of plant proteins earns {PROTEIN_TIER_POINTS[2]}; a single plant protein earns {PROTEIN_TIER_POINTS[3]}; collagen earns {PROTEIN_TIER_POINTS[4]} and limits the rating to {COLLAGEN_CAP}.</li>
           <li>Leucine is estimated from the protein source: {PROTEIN_SOURCES.filter((s) => s.leucine).map((s) => `${s.label.toLowerCase()} ${s.leucine}%`).join(', ')}.</li>
           <li>Sources: ISSN position stand on protein (2017); Gorissen 2018; Mathai 2017; Reid-McCann 2025; Oikawa 2020.</li>
+        </ul>
+      </div>
+
+      <h2>Data checks</h2>
+      <div class="card">
+        <p class="small muted">A product is marked "Data in doubt" when its database entry looks wrong. This never changes a score. It tells you to go by the package.</p>
+        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+          <li>Sugar higher than total carbohydrate, or saturated fat higher than total fat.</li>
+          <li>Impossible amounts: more than 100 g of a nutrient per 100 g, more sodium than pure salt, more calories than pure fat, or fat, carbohydrate and protein adding up to more than {DATA_CHECKS.macroSumMax} g.</li>
+          <li>Calories far from what the fat, carbohydrate and protein can supply (more than {Math.round((DATA_CHECKS.kcalHighFactor - 1) * 100)}% above, or less than half). The usual cause is per-serving amounts entered as per-100 g amounts. Alcohol, fiber and low-calorie sweeteners are allowed for.</li>
+          <li>An ingredient list that repeats itself, which usually means several flavors in one entry.</li>
+          <li>An ingredient list that contains nutrition-panel text or another language.</li>
+          <li>Ingredients or nutrition facts the database itself marks as incomplete or impossible.</li>
+          <li>The date the entry was last edited is shown on every result. Entries older than {DATA_CHECKS.staleYears} years are pointed out.</li>
         </ul>
       </div>
 

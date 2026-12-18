@@ -208,3 +208,6 @@ table.plain { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 table.plain td, table.plain th { text-align: left; padding: 6px 4px; border-top: 1px solid var(--border); vertical-align: top; }
 table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .spinner { animation-duration: 2s; } }
+
+/* Data check: neutral, so it is never mistaken for an allergy warning */
+.card.data-check { background: var(--note-bg); border-left: 4px solid var(--muted); }

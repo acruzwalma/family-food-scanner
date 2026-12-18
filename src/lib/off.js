@@ -4,12 +4,16 @@
 const BASE = 'https://world.openfoodfacts.org';
 const SEARCH = 'https://search.openfoodfacts.org/search';
 
+// What the database says about its own entry. Used for the data checks only.
+const QUALITY_FIELDS = ['states_tags', 'data_quality_errors_tags', 'ingredients_lc', 'lang', 'last_modified_t'];
+
 const FIELDS = [
   'code', 'product_name', 'product_name_en', 'generic_name', 'brands', 'quantity',
   'image_front_small_url', 'image_front_url',
   'ingredients_text', 'ingredients_text_en', 'ingredients_n',
   'nova_group', 'additives_tags', 'allergens_tags', 'traces_tags', 'labels_tags', 'categories_tags',
   'nutriments', 'serving_size', 'serving_quantity', 'serving_quantity_unit', 'nutrition_data_per',
+  ...QUALITY_FIELDS,
 ].join(',');
 
 const num = (v) => {
@@ -36,6 +40,7 @@ function nutrients(n, suffix) {
     protein: get('proteins'),
     kcal,
     fat: get('fat'),
+    carbs: get('carbohydrates'),
   };
 }
 
@@ -79,6 +84,13 @@ export function normalize(p) {
     servingText: p.serving_size || '',
     servingG: num(p.serving_quantity),
     kind: detectKind(categories, name, p.serving_size, p.quantity),
+    quality: {
+      states: stripLang(p.states_tags),
+      errors: stripLang(p.data_quality_errors_tags),
+      // English text is used when the entry has it, whatever its main language is.
+      ingredientsLang: p.ingredients_text_en ? 'en' : (p.ingredients_text ? p.ingredients_lc || p.lang || null : null),
+      editedAt: num(p.last_modified_t) === null ? null : num(p.last_modified_t) * 1000,
+    },
     source: 'off',
   };
 }
@@ -106,6 +118,7 @@ const SEARCH_FIELDS = [
   'code', 'product_name', 'product_name_en', 'generic_name', 'brands', 'quantity', 'image_front_small_url',
   'ingredients_text', 'ingredients_text_en', 'ingredients_n', 'nova_group',
   'allergens', 'traces', 'labels', 'categories', 'nutriments', 'serving_size', 'serving_quantity',
+  ...QUALITY_FIELDS,
 ].join(',');
 
 /**

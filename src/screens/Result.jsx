@@ -92,6 +92,26 @@ function GutBlock({ gut }) {
   );
 }
 
+const monthYear = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+
+/** Shown only when the database entry looks wrong. Uses the neutral note style, never an allergy color. */
+function DataCheck({ quality, allergyOn }) {
+  if (quality.level !== 'check') return null;
+  return (
+    <div class="card data-check">
+      <b>Check the package: this entry may be wrong</b>
+      <ul class="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+        {quality.issues.map((i) => <li>{i.text}.</li>)}
+        {quality.stale && <li>The entry was last edited in {monthYear(quality.editedAt)}.</li>}
+      </ul>
+      <p class="muted small" style={{ margin: '8px 0 0' }}>
+        The scores here use the database entry as it is.
+        {quality.ingredientsInDoubt && allergyOn ? ' Allergy checks depend on this ingredient list, so read the package.' : ''}
+      </p>
+    </div>
+  );
+}
+
 function ProteinCard({ protein }) {
   if (protein.score === null) return <div class="card"><b>Protein rating</b><p class="muted small" style={{ margin: '6px 0 0' }}>{protein.reason}</p></div>;
   const f = protein.facts;
@@ -189,7 +209,7 @@ export function Result({ code }) {
     );
   }
 
-  const { product, health, allergens, gut, isProtein, protein } = analysis;
+  const { product, health, allergens, gut, isProtein, protein, quality } = analysis;
   const missingParts = Object.entries(health.parts).filter(([, p]) => !p.available).map(([k]) => k);
   const query = suggestQuery(product);
 
@@ -230,6 +250,8 @@ export function Result({ code }) {
         {health.cap && <p class="small" style={{ margin: '10px 0 0' }}><b>{health.cap.reason}.</b></p>}
       </div>
 
+      <DataCheck quality={quality} allergyOn={allergens.length > 0} />
+
       <GutBlock gut={gut} />
 
       {health.score !== null && (
@@ -264,6 +286,11 @@ export function Result({ code }) {
         <p class="center small muted">
           {product.source === 'label' ? 'Entered from a label photo on this phone.' : 'Data from Open Food Facts, a volunteer-run database.'} Always check the label.
         </p>
+        {product.source !== 'label' && quality.editedAt !== null && (
+          <p class="center small muted">
+            Entry last edited {monthYear(quality.editedAt)}.{quality.stale ? ' That is a while ago, and the recipe may have changed.' : ''}
+          </p>
+        )}
       </div>
     </div>
   );

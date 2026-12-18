@@ -31,6 +31,7 @@ export function History() {
                     {r.health.band && <span class="small" style={{ fontWeight: 700 }}>{r.health.band.label}</span>}
                     {r.allergenSeverity === 'danger' && <span class="chip danger">⚠ Allergen</span>}
                     {r.allergenSeverity === 'warn' && <span class="chip warn">⚠ Check label</span>}
+                    {r.quality.level === 'check' && <span class="chip">Data in doubt</span>}
                   </span>
                 </span>
               </button>

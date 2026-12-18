@@ -116,6 +116,7 @@ export function Search({ query: fromLink }) {
                       {r.gut && r.gut.level !== 'unknown' && <span class={`chip gut-${r.gut.level}`}>Gut: {r.gut.label}</span>}
                       {r.allergenSeverity === 'danger' && <span class="chip danger">⚠ Allergen</span>}
                       {r.allergenSeverity === 'warn' && <span class="chip warn">⚠ Check label</span>}
+                      {r.quality.level === 'check' && <span class="chip">Data in doubt</span>}
                     </span>
                   </span>
                 </button>

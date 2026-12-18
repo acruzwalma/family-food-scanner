@@ -263,3 +263,69 @@ describe('real-world label text', () => {
     ]);
   });
 });
+
+describe('data checks', () => {
+  const check = (p) => analyze(p, { allergies: {}, penalties: {}, gut: {} }).quality;
+  const base = { ...fx.granolaBar, per100: { sugars: 25, sodiumMg: 250, satFat: 4, fiber: 12, protein: 8, kcal: 420, fat: 15, carbs: 60 } };
+  const ids = (p) => check(p).issues.map((i) => i.id);
+
+  it('passes an ordinary entry', () => {
+    expect(check(base).level).toBe('ok');
+    expect(check(fx.oats).level).toBe('ok');
+  });
+  it('flags sugar above carbohydrate and saturated fat above fat', () => {
+    expect(ids({ ...base, per100: { ...base.per100, sugars: 70 } })).toContain('sugar-carbs');
+    expect(ids({ ...base, per100: { ...base.per100, satFat: 20 } })).toContain('satfat-fat');
+  });
+  it('flags impossible amounts', () => {
+    expect(ids({ ...base, per100: { ...base.per100, protein: 250 } })).toContain('impossible');
+    expect(ids({ ...base, per100: { ...base.per100, fat: 50, carbs: 60 } })).toContain('impossible');
+  });
+  it('flags calories that cannot match the other numbers, but allows for fiber and sugar alcohols', () => {
+    expect(ids({ ...base, per100: { ...base.per100, kcal: 900 } })).toContain('calories');
+    expect(ids({ ...base, ingredientsText: 'Oats, honey, almonds.', per100: { ...base.per100, kcal: 40 } })).toContain('calories');
+    // A high-fiber, sugar-alcohol bar: 4/4/9 gives 415 kcal, the label says 320.
+    expect(ids({ ...base, per100: { sugars: 2, satFat: 4, fiber: 25, protein: 35, kcal: 320, fat: 15, carbs: 35 } })).not.toContain('calories');
+    // Water and diet soda have nothing to compare.
+    expect(check(fx.dietSoda || fx.oats).level).toBe('ok');
+  });
+  it('flags an ingredient list that repeats itself', () => {
+    const twice = { ...base, ingredientsText: 'Dates, Egg Whites, Cashews, Almonds, Chocolate, Cocoa, Natural Flavors, Sea Salt, Dates, Egg Whites, Almonds, Cashews, Blueberries, Natural Flavors.' };
+    expect(ids(twice)).toContain('repeat');
+    expect(check(twice).ingredientsInDoubt).toBe(true);
+    // Sugar and salt turning up twice is normal.
+    expect(ids({ ...base, ingredientsText: 'Oats, sugar, salt, chocolate (sugar, cocoa), caramel (sugar, salt), almonds.' })).not.toContain('repeat');
+  });
+  it('names per-serving numbers entered as per-100 g numbers', () => {
+    // A real entry: one 28 g slice of bread typed in as "per 100 g", next to a correct 250 kcal.
+    const bread = { ...base, servingG: 28, per100: { sugars: 2, sodiumMg: 95, satFat: 0, fiber: 2, protein: 3, kcal: 250, fat: 1.5, carbs: 14 } };
+    expect(check(bread).issues.find((i) => i.id === 'calories').text).toMatch(/per-serving/);
+  });
+  it('leaves alcohol and low-calorie sweeteners out of the calorie check', () => {
+    const beer = { ...base, name: 'Lager', categoriesTags: ['alcoholic-beverages', 'beers'], ingredientsText: 'Water, barley malt, hops.', per100: { sugars: 0, protein: 0.4, kcal: 43, fat: 0, carbs: 3.5 } };
+    expect(ids(beer)).not.toContain('calories');
+    const sweetener = { ...base, ingredientsText: 'Erythritol, monk fruit extract.', per100: { sugars: 0, protein: 0, kcal: 0, fat: 0, carbs: 100 } };
+    expect(ids(sweetener)).not.toContain('calories');
+  });
+  it('flags an ingredient list misread from a photo or in another language', () => {
+    expect(ids({ ...base, ingredientsText: '% DV* Amount/Serving Total Fat 16g 20% Total Carb 8g Sat Fat 3.5g Fiber 3g' })).toContain('panel-text');
+    expect(ids({ ...base, ingredientsText: 'Avoine complète, blé complet, sucre, raisins secs, huile végétale, lait écrémé en poudre.' })).toContain('language');
+    expect(ids({ ...base, ingredientsText: 'Oats, sugar, salt. Ingredientes: avena integral, azúcar, sal.' })).toContain('language');
+    expect(ids({ ...base, ingredientsText: 'Πρωτεΐνη 30% (πρωτεΐνη ΣΙΤΟΥ), σοκολάτα.' })).toContain('language');
+  });
+  it('uses what the database says about its own entry', () => {
+    const q = { states: ['ingredients-to-be-completed'], errors: ['nutrition-packaging-as-sold-100g-value-over-105-sugars'], ingredientsLang: 'fr', editedAt: Date.UTC(2020, 0, 1) };
+    const r = check({ ...base, quality: q });
+    expect(r.issues.map((i) => i.id)).toEqual(expect.arrayContaining(['ingredients-incomplete', 'language', 'impossible']));
+    expect(r.stale).toBe(true);
+    // Tags about things the scores do not use are ignored.
+    const fine = check({ ...base, quality: { states: ['ingredients-completed'], errors: ['nutrition-packaging-as-sold-100g-value-over-105-calcium', 'nutrition-packaging-as-sold-100g-salt-does-not-match-sodium'], ingredientsLang: 'en', editedAt: Date.now() } });
+    expect(fine.level).toBe('ok');
+    expect(fine.stale).toBe(false);
+  });
+  it('never changes a score', () => {
+    const bad = { ...base, per100: { ...base.per100, kcal: 900 } };
+    const settings = { allergies: {}, penalties: {}, gut: {} };
+    expect(analyze(bad, settings).health.score).toBe(analyze(base, settings).health.score);
+  });
+});

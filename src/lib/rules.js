@@ -209,3 +209,33 @@ export const PROTEIN_NAME = /protein\s+(powder|shake|drink|isolate|concentrate)|
 // Bars and snacks count when the name also says "protein".
 export const PROTEIN_SNACK_NAME = /\b(bars?|bites?|balls?|cookies?|brownies?|wafers?|chips|crisps|puffs|snacks?|jerky|pretzels)\b/i;
 export const PROTEIN_FIRST_INGREDIENT = /protein (isolate|concentrate|blend)|\bwhey\b|casein|collagen|\b(pea|soy|rice|hemp|milk|egg) protein/;
+
+// ---------------------------------------------------------------------------------------------
+// Data checks: when to tell the person to trust the package over the database entry.
+// These never change a score.
+export const DATA_CHECKS = {
+  gramTolerance: 0.5, // g per 100 g of rounding allowed before two numbers count as contradicting
+  macroSumMax: 105, // fat + carbohydrate + protein per 100 g
+  sodiumMaxMg: 40000, // pure salt holds about 38,800 mg sodium per 100 g
+  kcalMax: 930, // pure fat holds about 900 kcal per 100 g
+  // Calories are compared with 4/4/9 kcal per gram. Only a large gap is reported.
+  kcalHighFactor: 1.25,
+  kcalLowFactor: 0.5,
+  kcalSlack: 30,
+  kcalMinToCheck: 80,
+  servingFit: 0.2, // how closely per-serving amounts must explain the calories to be named as the cause
+  alcohol: /alcoholic|\b(beers?|wines?|spirits|liqueurs?|ciders?|hard seltzers?)\b/i, // alcohol supplies calories of its own
+  lowCalorie: /erythritol|allulose|xylitol|sorbitol|maltitol|isomalt|glycer(in|ol)|polydextrose|stevi|monk fruit|sucralose/,
+  // Words from a nutrition panel that have no place in an ingredient list.
+  panelText: /daily value|% ?dv\b|amount\s*\/\s*serving|serving size|total (fat|carb|sugars)|trans fat|cholest|incl\.? \d+ ?g added/i,
+  // Everyday ingredient words in French, Spanish, German, Italian and Dutch.
+  foreignWords: /\b(sucre|sel|eau|huile|farine|lait|ar[oô]mes?|az[uú]car|agua|aceite|harina|leche|ingredientes|zucker|wasser|salz|milch|zutaten|zucchero|acqua|farina|suiker|olie|zout)\b/g,
+  foreignWordsMin: 2,
+  foreignScriptShare: 0.2, // share of letters outside the Latin alphabet
+  repeatMin: 3, // this many top-level ingredients listed twice...
+  repeatShare: 0.3, // ...making up this share of the list
+  repeatIgnore: /^(salt|sea salt|sugar|water)$/,
+  staleYears: 3,
+  // The database's own "impossible value" tags, for the nutrients the scores use.
+  impossibleTag: /value-(total-over-105$|over-105-(sodium|salt|carbohydrates|sugars|added-sugars|fat|saturated-fat|proteins|fiber)$)/,
+};

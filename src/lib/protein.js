@@ -1,6 +1,7 @@
 // Protein rating: how good a protein drink, powder, bar or snack is at its job.
 // 70 points for usable protein at an effective dose, 30 for a clean formula.
 import { names } from './ingredients.js';
+import * as draw from './rows.js';
 import { findAdditives, optionalPenalties, slide } from './score.js';
 import {
   PROTEIN_WEIGHTS, PROTEIN_TIER_POINTS, COLLAGEN_CAP, PROTEIN_SOURCES, AMINO_PADDING,
@@ -87,7 +88,18 @@ export function proteinRating(product, parsed, settings = {}) {
     quality = Math.max(0, quality - 5);
     qualityDetails.push(`Free amino acids listed (${padding.join(', ')}): these can inflate the protein number`);
   }
-  parts.quality = { label: 'Protein quality', max: W.quality, points: quality, details: qualityDetails, tier };
+  parts.quality = {
+    label: 'Protein quality', max: W.quality, points: quality, details: qualityDetails, tier,
+    rows: [
+      draw.steps({
+        id: 'tier', label: 'Main protein', value: first ? first.label : 'Not recognized', word: `Tier ${tier}`,
+        labels: ['Dairy, egg', 'Soy, blend', 'One plant', 'Collagen'], tones: ['excellent', 'good', 'poor', 'bad'], active: tier - 1,
+      }),
+      // The plain "Main protein: whey" line would only repeat the scale above it.
+      ...qualityDetails.filter((d) => !/^Main protein:/.test(d)).map((d) => draw.note(d)),
+    ],
+    legend: `Tier points: ${[1, 2, 3, 4].map((t) => PROTEIN_TIER_POINTS[t]).join(', ')}.`,
+  };
 
   const basis = servingBasis(product);
 
@@ -97,6 +109,8 @@ export function proteinRating(product, parsed, settings = {}) {
       label: 'Effective dose', max: W.dose, available: true,
       points: Math.min(1, basis.protein / 20) * W.dose,
       details: [`${Math.round(basis.protein)} g protein per serving (20 to 40 g is the effective range)`],
+      rows: [draw.scale({ id: 'dose', label: 'Protein', value: basis.protein, unit: 'g', basis: 'per serving', marks: [10, 20], better: 'more' })],
+      legend: 'Full points at 20 g or more per serving. 20 to 40 g is the effective range.',
     };
   } else parts.dose = { label: 'Effective dose', max: W.dose, available: false, points: 0, details: ['Protein per serving not known'] };
 
@@ -107,6 +121,8 @@ export function proteinRating(product, parsed, settings = {}) {
       label: 'Protein density', max: W.density, available: true,
       points: W.density - slide(share, 0.3, 0.7, W.density),
       details: [`${Math.round(share * 100)}% of calories from protein`],
+      rows: [draw.scale({ id: 'density', label: 'From protein', value: share * 100, unit: '%', basis: 'of calories', marks: [30, 70], better: 'more' })],
+      legend: 'No points at 30% or less, full points at 70% or more.',
       share,
     };
   } else parts.density = { label: 'Protein density', max: W.density, available: false, points: 0, details: ['Calories not known'] };
@@ -121,6 +137,15 @@ export function proteinRating(product, parsed, settings = {}) {
   parts.clean = {
     label: 'Clean formula', max: W.clean, points: cleanFormulaPoints(extras.length),
     details: extras.length ? [`${extras.length} extra${extras.length === 1 ? '' : 's'}: ${extras.slice(0, 6).join(', ')}${extras.length > 6 ? '…' : ''}`] : ['No sweeteners, gums, flavors, fillers or added oils'],
+    rows: [
+      draw.steps({
+        id: 'extras', label: 'Extras', value: String(extras.length), word: ['None', 'Few', 'Some', 'Many', 'Very many'][[0, 2, 4, 6, Infinity].findIndex((c) => extras.length <= c)],
+        labels: ['0', '1–2', '3–4', '5–6', '7+'], tones: [0, 1, 3, 5, 7].map((c) => draw.toneFor(cleanFormulaPoints(c), W.clean)),
+        active: [0, 2, 4, 6, Infinity].findIndex((c) => extras.length <= c),
+      }),
+      draw.note(extras.length ? `${extras.slice(0, 8).join(', ')}${extras.length > 8 ? '…' : ''}` : 'No sweeteners, gums, flavors, fillers or added oils'),
+    ],
+    legend: 'Extras are sweeteners, flavors, gums and emulsifiers, fillers, added oils and colors. Each one lowers the points.',
   };
 
   // Added sugar per serving.
@@ -131,6 +156,8 @@ export function proteinRating(product, parsed, settings = {}) {
     parts.sugar = {
       label: 'Added sugar', max: W.sugar, available: true, points: slide(sugar, 1, 10, W.sugar),
       details: [sugar > 0 ? `${Math.round(sugar * 10) / 10} g per serving` : 'None'],
+      rows: [draw.scale({ id: 'sugar', label: 'Added sugar', value: sugar, unit: 'g', basis: 'per serving', marks: [1, 10] })],
+      legend: 'Full points at 1 g or less per serving, none at 10 g or more.',
     };
   } else parts.sugar = { label: 'Added sugar', max: W.sugar, available: false, points: 0, details: ['Sugar per serving not known'] };
 
@@ -139,6 +166,9 @@ export function proteinRating(product, parsed, settings = {}) {
     label: 'Risky additives', max: W.additives,
     points: risky.some((a) => a.tier === 'A') ? 0 : risky.length ? 2 : W.additives,
     details: risky.length ? risky.map((a) => a.name) : ['None'],
+    rows: risky.length
+      ? risky.map((a) => draw.item({ tone: a.tier === 'A' ? 'bad' : 'poor', text: a.name, tag: a.tier === 'A' ? 'Documented risk' : 'Moderate concern' }))
+      : [draw.item({ tone: 'excellent', text: 'None' })],
   };
 
   const list = Object.values(parts);

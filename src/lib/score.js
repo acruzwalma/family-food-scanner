@@ -1,5 +1,6 @@
 // The 0-100 health score. Pure functions: product in, score and reasons out.
 import { match, has, names } from './ingredients.js';
+import * as draw from './rows.js';
 import {
   WEIGHTS, NOVA_POINTS, novaFourPoints, NUTRIENT_LINES, FIBER, SIMPLICITY_STEPS, BANDS,
   POWDER_PREPARED_ML, POWDER_DEFAULT_SERVING_G, SCALE_HEADROOM, ADDED_SUGAR_ZERO, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES,
@@ -34,12 +35,15 @@ export function countedIngredients(parsed) {
   return names(parsed.leaves.filter((l) => !l.wrapper && !FORTIFICANT.test(l.text)));
 }
 
+const NOVA_WORDS = { 1: 'Unprocessed', 2: 'Cooking ingredient', 3: 'Processed', 4: 'Ultra-processed' };
+
 function scoreProcessing(product, parsed) {
   const max = WEIGHTS.processing;
   const markers = parsed.hasText ? upfMarkers(parsed) : [];
   let nova = product.novaGroup;
   let estimated = false;
   const details = [];
+  const rows = [];
 
   if (!nova) {
     if (!parsed.hasText) return { available: false, max, points: 0, details: ['No processing data for this product'] };
@@ -59,6 +63,16 @@ function scoreProcessing(product, parsed) {
     }
     details.push('Ultra-processed (NOVA group 4)');
     if (markers.length) details.push(`Industrial ingredients: ${markers.slice(0, 6).join(', ')}${markers.length > 6 ? '…' : ''}`);
+    if (parsed.hasText) {
+      // Within group 4, fewer industrial ingredients earn a few points back.
+      const counts = [1, 3, Infinity];
+      rows.push(draw.steps({
+        id: 'markers', label: 'Industrial ingredients', value: String(markers.length),
+        word: `${points} of ${max} points`, labels: ['0 to 1', '2 to 3', '4 or more'],
+        tones: ['poor', 'bad', 'bad'], active: counts.findIndex((c) => markers.length <= c),
+      }));
+      if (markers.length) rows.push(draw.note(`${markers.slice(0, 8).join(', ')}${markers.length > 8 ? '…' : ''}`));
+    }
   } else {
     points = NOVA_POINTS[nova];
     details.push({
@@ -67,9 +81,19 @@ function scoreProcessing(product, parsed) {
       3: 'Processed (NOVA group 3)',
     }[nova]);
   }
-  if (estimated) details.push('Processing level estimated from the ingredient list');
-  return { available: true, max, points, details, estimated, nova, markers };
+  rows.unshift(draw.steps({
+    id: 'nova', label: 'NOVA group', value: String(nova), word: NOVA_WORDS[nova],
+    labels: ['1', '2', '3', '4'], tones: ['excellent', 'good', 'poor', 'bad'], active: nova - 1,
+  }));
+  if (estimated) {
+    details.push('Processing level estimated from the ingredient list');
+    rows.push(draw.note('Processing level estimated from the ingredient list'));
+  }
+  const legend = `Group 1 earns ${NOVA_POINTS[1]} points, group 2 earns ${NOVA_POINTS[2]}, group 3 earns ${NOVA_POINTS[3]}, and group 4 earns ${novaFourPoints(99)} to ${novaFourPoints(0)}.`;
+  return { available: true, max, points, details, rows, legend, estimated, nova, markers };
 }
+
+const SIMPLICITY_WORDS = ['Very short', 'Short', 'Medium', 'Long', 'Very long'];
 
 function scoreSimplicity(product, parsed) {
   const max = WEIGHTS.simplicity;
@@ -84,8 +108,20 @@ function scoreSimplicity(product, parsed) {
   const points = SIMPLICITY_STEPS.find((s) => count <= s.max).points;
   const skipped = names(parsed.leaves.filter((l) => !l.wrapper && FORTIFICANT.test(l.text))).length;
   const details = [`${count} ingredient${count === 1 ? '' : 's'}`];
-  if (skipped > 0) details.push(`${skipped} added vitamin${skipped === 1 ? '' : 's'} or mineral${skipped === 1 ? '' : 's'} not counted`);
-  return { available: true, max, points, details, estimated, count };
+  const active = SIMPLICITY_STEPS.findIndex((s) => count <= s.max);
+  const rows = [draw.steps({
+    id: 'count', label: 'Ingredients', value: String(count), word: SIMPLICITY_WORDS[active],
+    labels: SIMPLICITY_STEPS.map((s, i) => (s.max === Infinity ? `${SIMPLICITY_STEPS[i - 1].max + 1}+` : `${i ? SIMPLICITY_STEPS[i - 1].max + 1 : 1}–${s.max}`)),
+    tones: SIMPLICITY_STEPS.map((s) => draw.toneFor(s.points, max)), active,
+  })];
+  if (skipped > 0) {
+    const text = `${skipped} added vitamin${skipped === 1 ? '' : 's'} or mineral${skipped === 1 ? '' : 's'} not counted`;
+    details.push(text);
+    rows.push(draw.note(text));
+  }
+  if (estimated) rows.push(draw.note('Counted by the database, because there is no ingredient list here'));
+  const legend = `Points by number of ingredients: ${SIMPLICITY_STEPS.map((s) => s.points).join(', ')}.`;
+  return { available: true, max, points, details, rows, legend, estimated, count };
 }
 
 export function healthyFatExempt(product, parsed) {
@@ -136,16 +172,11 @@ function scoreNutrition(product, parsed) {
   const details = [];
   // The same facts as `details`, shaped for drawing: a scale per nutrient, or a plain note.
   const rows = [];
-  const note = (text) => { details.push(text); rows.push({ kind: 'note', text }); };
+  const note = (text) => { details.push(text); rows.push(draw.note(text)); };
   // Where a value sits between the "low" line (full points) and the "high" line (no points).
   const scale = (id, label, value, unit, line) => {
-    const low = line.low / div;
-    const high = line.high / div;
     details.push(`${label}: ${unit === 'mg' ? Math.round(value) : round1(value)} ${unit} ${basis.label}`);
-    rows.push({
-      kind: 'scale', id, label, value, unit, basis: basis.label, better: 'less',
-      marks: [low, high], max: high * SCALE_HEADROOM, level: value <= low ? 'low' : value >= high ? 'high' : 'medium',
-    });
+    rows.push(draw.scale({ id, label, value, unit, basis: basis.label, marks: [line.low / div, line.high / div], headroom: SCALE_HEADROOM }));
   };
   let earned = 0;
   let availableMax = 0;
@@ -225,10 +256,7 @@ function scoreNutrition(product, parsed) {
     earned += Math.min(1, fiber / FIBER.full) * FIBER.points;
     availableMax += FIBER.points;
     details.push(`Fiber: ${round1(fiber)} g ${basis.label}`);
-    rows.push({
-      kind: 'scale', id: 'fiber', label: 'Fiber', value: fiber, unit: 'g', basis: basis.label, better: 'more',
-      marks: [FIBER.some, FIBER.full], max: FIBER.full * SCALE_HEADROOM, level: fiber >= FIBER.full ? 'high' : fiber >= FIBER.some ? 'medium' : 'low',
-    });
+    rows.push(draw.scale({ id: 'fiber', label: 'Fiber', value: fiber, unit: 'g', basis: basis.label, marks: [FIBER.some, FIBER.full], better: 'more', headroom: SCALE_HEADROOM }));
   } else if (isDrink) {
     availableMax += FIBER.points;
     note('Fiber: not listed, counted as none');
@@ -239,7 +267,8 @@ function scoreNutrition(product, parsed) {
     estimated = true;
     note('Some nutrition numbers are missing');
   }
-  return { available: true, max, points: (earned / availableMax) * max, details, rows, estimated };
+  const legend = 'Low earns full points and high earns none. For fiber it is the other way round: more is better.';
+  return { available: true, max, points: (earned / availableMax) * max, details, rows, legend, estimated };
 }
 
 export function findAdditives(product, parsed) {
@@ -258,7 +287,14 @@ function scoreAdditives(product, parsed) {
   const details = found.length
     ? found.map((a) => `${a.name} (${a.tier === 'A' ? 'documented risk' : 'moderate concern'})`)
     : ['No additives of concern'];
-  return { available: true, max, points: Math.max(0, max - penalty), details, found };
+  const rows = found.length
+    ? found.map((a) => draw.item({
+      tone: a.tier === 'A' ? 'bad' : 'poor', text: a.name,
+      tag: a.tier === 'A' ? 'Documented risk' : 'Moderate concern', points: `−${ADDITIVE_PENALTY[a.tier]}`,
+    }))
+    : [draw.item({ tone: 'excellent', text: 'No additives of concern' })];
+  const legend = `Each additive with a documented risk takes off ${ADDITIVE_PENALTY.A} points, and each of moderate concern takes off ${ADDITIVE_PENALTY.B}.`;
+  return { available: true, max, points: Math.max(0, max - penalty), details, rows, legend, found };
 }
 
 export function optionalPenalties(parsed, penaltySettings = {}) {

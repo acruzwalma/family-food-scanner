@@ -42,7 +42,9 @@ export function Search({ query: fromLink }) {
   const start = fromLink ? { kind: 'text', value: fromLink } : last.request;
   const [text, setText] = useState(start.kind === 'text' ? start.value : '');
   const [request, setRequest] = useState(start);
-  const [state, setState] = useState({ status: last.products && !fromLink ? 'ready' : 'idle', products: last.products || [], error: '' });
+  // Start on the right screen straight away, so the category tiles never flash before a search loads.
+  const cached = start.kind !== 'none' && same(start, last.request) && last.products;
+  const [state, setState] = useState({ status: start.kind === 'none' ? 'idle' : cached ? 'ready' : 'loading', products: cached || [], error: '' });
   const [hideAllergens, setHideAllergens] = useState(false);
   const [completeOnly, setCompleteOnly] = useState(false);
   const [sortBy, setSortBy] = useState(null); // null = automatic

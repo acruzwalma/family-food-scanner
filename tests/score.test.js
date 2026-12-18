@@ -606,3 +606,58 @@ describe('added sugar that contradicts the ingredient list', () => {
     expect(analyze(cola({ sugars: 11.3, addedSugars: 12.5 }), none).quality.issues.map((i) => i.id)).toContain('added-sugar');
   });
 });
+
+describe('scales for processing, simplicity and additives', () => {
+  const partsOf = (p) => health(p).parts;
+  it('shows the processing group as one of four steps', () => {
+    const oats = partsOf(fx.oats).processing;
+    expect(oats.rows[0]).toMatchObject({ kind: 'steps', id: 'nova', value: '1', word: 'Unprocessed', active: 0, labels: ['1', '2', '3', '4'] });
+    expect(oats.rows[0].tones).toEqual(['excellent', 'good', 'poor', 'bad']);
+    expect(oats.legend).toMatch(/Group 1 earns 40 points/);
+  });
+  it('adds the industrial-ingredient count for ultra-processed foods', () => {
+    const p = { ...fx.granolaBar, novaGroup: 4, ingredientsText: 'Corn, vegetable oil, maltodextrin, natural flavors, monosodium glutamate, red 40, salt.' };
+    const part = partsOf(p).processing;
+    expect(part.rows[0]).toMatchObject({ id: 'nova', value: '4', word: 'Ultra-processed', active: 3 });
+    const markers = part.rows.find((r) => r.id === 'markers');
+    expect(markers.labels).toEqual(['0 to 1', '2 to 3', '4 or more']);
+    expect(markers.active).toBe([1, 3, Infinity].findIndex((c) => part.markers.length <= c));
+    expect(markers.word).toBe(`${part.points} of 40 points`);
+    expect(part.rows.some((r) => r.kind === 'note' && r.text.includes(part.markers[0]))).toBe(true);
+  });
+  it('shows the ingredient count on its five steps', () => {
+    const one = partsOf(fx.oats).simplicity.rows[0];
+    expect(one).toMatchObject({ kind: 'steps', id: 'count', labels: ['1–3', '4–5', '6–9', '10–14', '15+'], active: 0, word: 'Very short' });
+    expect(one.tones).toEqual(['excellent', 'good', 'poor', 'bad', 'bad']);
+    const long = partsOf({ ...fx.oats, ingredientsText: 'a, b, c, d, e, f, g, h, i, j, k, l.' }).simplicity.rows[0];
+    expect(long).toMatchObject({ value: '12', active: 3, word: 'Long' });
+  });
+  it('lists each flagged additive with how serious it is', () => {
+    const none = partsOf(fx.oats).additives.rows;
+    expect(none).toEqual([{ kind: 'item', tone: 'excellent', text: 'No additives of concern', tag: '', points: '' }]);
+    const p = { ...fx.granolaBar, ingredientsText: 'Sugar, corn syrup, red 40, titanium dioxide, BHT.' };
+    const rows = partsOf(p).additives.rows;
+    expect(rows.every((r) => r.kind === 'item')).toBe(true);
+    expect(rows.find((r) => /titanium/i.test(r.text))).toMatchObject({ tone: 'bad', tag: 'Documented risk', points: '−8' });
+    expect(rows.find((r) => /red 40/i.test(r.text))).toMatchObject({ tone: 'poor', tag: 'Moderate concern', points: '−3' });
+  });
+  it('gives every available part something to draw', () => {
+    for (const p of [fx.oats, fx.granolaBar, fx.dietSoda, fx.wheyIsolate, fx.rtdShake]) {
+      const r = analyze(p, none);
+      for (const part of Object.values(r.health.parts)) if (part.available) expect(part.rows.length).toBeGreaterThan(0);
+      if (r.protein && r.protein.score !== null) for (const part of Object.values(r.protein.parts)) if (part.available) expect(part.rows.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('scales for the protein rating', () => {
+  const parts = analyze(fx.wheyIsolate, none).protein.parts;
+  it('shows the protein tier, dose, density and added sugar', () => {
+    expect(parts.quality.rows[0]).toMatchObject({ kind: 'steps', id: 'tier', active: 0, word: 'Tier 1' });
+    expect(parts.dose.rows[0]).toMatchObject({ kind: 'scale', id: 'dose', unit: 'g', basis: 'per serving', better: 'more', marks: [10, 20], level: 'high' });
+    expect(parts.density.rows[0]).toMatchObject({ id: 'density', unit: '%', marks: [30, 70], better: 'more' });
+    expect(parts.sugar.rows[0]).toMatchObject({ id: 'sugar', marks: [1, 10], better: 'less' });
+    expect(parts.clean.rows[0]).toMatchObject({ kind: 'steps', id: 'extras', labels: ['0', '1–2', '3–4', '5–6', '7+'] });
+    expect(parts.additives.rows[0].kind).toBe('item');
+  });
+});

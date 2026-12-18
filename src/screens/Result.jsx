@@ -37,20 +37,19 @@ function highlight(text, analysis) {
 }
 
 const LEVEL_WORD = { low: 'Low', medium: 'Medium', high: 'High' };
-const amount = (value, unit) => `${unit === 'mg' ? Math.round(value) : Math.round(value * 10) / 10} ${unit}`;
-const cutoff = (value, unit) => `${Number(value.toFixed(2))} ${unit}`;
+const amount = (value, unit) => (unit === 'g' ? `${Math.round(value * 10) / 10} g` : unit === '%' ? `${Math.round(value)}%` : `${Math.round(value)} ${unit}`);
+const cutoff = (value, unit) => (unit === '%' ? `${Number(value.toFixed(2))}%` : `${Number(value.toFixed(2))} ${unit}`);
 
 /**
- * Where one nutrient falls between its "low" and "high" lines. The zone the food is in is drawn
+ * Where one number falls between its "low" and "high" lines. The zone the food is in is drawn
  * solid and the other two faded; a marker shows the exact spot. The level is also written out,
  * so the colors are never the only cue.
  */
-function Scale({ row }) {
+function Scale({ row, hideBasis }) {
   const [first, second] = row.marks;
   const zones = [first, second - first, row.max - second].map((w) => (w / row.max) * 100);
   const levels = ['low', 'medium', 'high'];
   const at = Math.max(0, Math.min(1, row.value / row.max)) * 100;
-  const tone = `${row.better}-${row.level}`;
   const explain = row.better === 'less'
     ? `Low is up to ${cutoff(first, row.unit)}. High is ${cutoff(second, row.unit)} or more.`
     : `High is ${cutoff(second, row.unit)} or more. More is better.`;
@@ -58,8 +57,8 @@ function Scale({ row }) {
     <div class="scale" role="img" aria-label={`${row.label}: ${amount(row.value, row.unit)} ${row.basis}, ${LEVEL_WORD[row.level].toLowerCase()}. ${explain}`}>
       <div class="scale-head" aria-hidden="true">
         <span class="scale-name">{row.label}</span>
-        <span class="scale-value">{amount(row.value, row.unit)} <span class="muted">{row.basis}</span></span>
-        <span class={`scale-level tone-${tone}`}><i />{LEVEL_WORD[row.level]}</span>
+        <span class="scale-value">{amount(row.value, row.unit)}{!hideBasis && <span class="muted"> {row.basis}</span>}</span>
+        <span class={`scale-level tone-${row.better}-${row.level}`}><i />{LEVEL_WORD[row.level]}</span>
       </div>
       <div class="scale-track" aria-hidden="true">
         {zones.map((w, i) => <span class={`zone tone-${row.better}-${levels[i]}${levels[i] === row.level ? ' on' : ''}`} style={{ width: `${w}%` }} />)}
@@ -73,12 +72,48 @@ function Scale({ row }) {
   );
 }
 
-function PartRows({ rows }) {
-  const hasScale = rows.some((r) => r.kind === 'scale');
+/** One of a few ordered levels, best on the left. The level the food is on is solid and marked. */
+function Steps({ row }) {
+  const n = row.labels.length;
+  const tone = row.tones[row.active];
+  return (
+    <div class="scale" role="img" aria-label={`${row.label}: ${row.value}, ${row.word}. Level ${row.active + 1} of ${n}, where 1 is best.`}>
+      <div class="scale-head" aria-hidden="true">
+        <span class="scale-name">{row.label}</span>
+        <span class="scale-value">{row.value}</span>
+        <span class={`scale-level wide tone-${tone}`}><i />{row.word}</span>
+      </div>
+      <div class="scale-track" aria-hidden="true">
+        {row.labels.map((_, i) => <span class={`zone tone-${row.tones[i]}${i === row.active ? ' on' : ''}`} style={{ flex: 1 }} />)}
+        <b style={{ left: `${((row.active + 0.5) / n) * 100}%` }} />
+      </div>
+      <div class="step-labels" aria-hidden="true">
+        {row.labels.map((l, i) => <span class={i === row.active ? 'on' : ''}>{l}</span>)}
+      </div>
+    </div>
+  );
+}
+
+/** One flagged thing, with a colored dot for how serious it is and the same in words. */
+function Flag({ row }) {
+  return (
+    <div class="flag">
+      <i class={`tone-${row.tone}`} />
+      <span class="flag-text">{row.text}{row.tag && <span class="flag-tag">{row.tag}</span>}</span>
+      {row.points && <span class="flag-points">{row.points}</span>}
+    </div>
+  );
+}
+
+function PartRows({ rows, legend }) {
+  const draw = { scale: Scale, steps: Steps, item: Flag };
+  // Several amounts on the same basis: say "per 100 g" once, below, instead of on every line.
+  const bases = [...new Set(rows.filter((r) => r.kind === 'scale').map((r) => r.basis))];
+  const shared = rows.filter((r) => r.kind === 'scale').length > 1 && bases.length === 1 ? bases[0] : '';
   return (
     <div class="scales">
-      {rows.map((r) => (r.kind === 'scale' ? <Scale row={r} /> : <p class="scale-note">{r.text}</p>))}
-      {hasScale && <p class="scale-note muted">Low earns full points and high earns none. For fiber it is the other way round: more is better.</p>}
+      {rows.map((r) => { const View = draw[r.kind]; return View ? <View row={r} hideBasis={Boolean(shared)} /> : <p class="scale-note">{r.text}</p>; })}
+      {(legend || shared) && <p class="scale-note legend">{shared ? `Amounts are ${shared}. ` : ''}{legend}</p>}
     </div>
   );
 }
@@ -91,7 +126,7 @@ function Part({ title, part }) {
         <span class="pts">{part.available === false ? '—' : `${part.points} / ${part.max}`}</span>
       </summary>
       {part.available !== false && <div class="bar"><i style={{ width: `${(part.points / part.max) * 100}%` }} /></div>}
-      {part.rows ? <PartRows rows={part.rows} /> : <ul>{part.details.map((d) => <li>{d}</li>)}</ul>}
+      {part.rows ? <PartRows rows={part.rows} legend={part.legend} /> : <ul>{part.details.map((d) => <li>{d}</li>)}</ul>}
     </details>
   );
 }

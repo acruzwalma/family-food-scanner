@@ -225,6 +225,7 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 .scale-value { margin-left: auto; font-variant-numeric: tabular-nums; }
 .scale-value .muted { font-size: 0.82rem; }
 .scale-level { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; min-width: 4.6em; }
+.scale-level.wide { min-width: 0; }
 .scale-level i { width: 10px; height: 10px; border-radius: 50%; background: var(--tone); flex: none; }
 .scale-track { position: relative; display: flex; gap: 2px; height: 8px; margin-top: 7px; }
 .scale-track .zone { height: 100%; background: var(--tone); opacity: 0.28; }
@@ -235,7 +236,7 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 .scale-ticks { position: relative; height: 1.15em; margin-top: 4px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .scale-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .scale-note { margin: 0 0 10px; font-size: 0.9rem; color: var(--muted); }
-.scale-note:last-child { margin-bottom: 0; font-size: 0.8rem; }
+.scale-note.legend { margin-bottom: 0; font-size: 0.8rem; }
 /* Less is better: sugar, sodium, saturated fat. */
 .tone-less-low { --tone: var(--excellent); }
 .tone-less-medium { --tone: var(--poor); }
@@ -244,3 +245,17 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 .tone-more-low { --tone: var(--muted); }
 .tone-more-medium { --tone: var(--good); }
 .tone-more-high { --tone: var(--excellent); }
+
+/* Stepped scales (processing group, ingredient count) and flagged items (additives). */
+.step-labels { display: flex; gap: 2px; margin-top: 4px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.step-labels span { flex: 1; text-align: center; white-space: nowrap; }
+.step-labels span.on { color: var(--text); font-weight: 700; }
+.flag { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; font-size: 0.92rem; }
+.flag i { width: 10px; height: 10px; border-radius: 50%; background: var(--tone); flex: none; transform: translateY(-1px); }
+.flag-text { flex: 1; font-weight: 600; }
+.flag-tag { display: block; font-weight: 400; font-size: 0.82rem; color: var(--muted); }
+.flag-points { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); }
+.tone-excellent { --tone: var(--excellent); }
+.tone-good { --tone: var(--good); }
+.tone-poor { --tone: var(--poor); }
+.tone-bad { --tone: var(--bad); }

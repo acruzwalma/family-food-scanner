@@ -45,6 +45,8 @@ function nutrients(n, suffix) {
 }
 
 const DRINK_CATEGORY = /^(beverages|drinks|sodas|juices|waters|plant-based-beverages|energy-drinks|teas|coffees)$|-(beverages|drinks|sodas|juices|milks)$/;
+const VOLUME_FOOD = /ice-cream|frozen|dessert|yogurt|soup|broth|sauce|oils?$|oils-|vinegar|condiment|dressing|syrup|honey|spread|cream/;
+const UMBRELLA_CATEGORY = /foods-and-(beverages|drinks)$/;
 const NOT_DRINK = /dried|dehydrated|powder|instant|to-be-rehydrated|mixes|syrups|capsules|tea-bags|ground|beans/;
 const POWDER_CATEGORY = /powder|dehydrated-beverages|drink-mixes|instant-beverages|to-be-rehydrated/;
 
@@ -54,8 +56,12 @@ export function detectKind(categories, name, servingText, quantity) {
     // Baking powder, cocoa powder, spices and the like are eaten as foods, not mixed into a drink.
     if (/protein|shake|drink|beverage|lemonade|electrolyte|pre-?workout|meal replacement/.test(`${text} ${categories.join(' ')}`)) return 'powder';
   }
-  if (categories.some((c) => DRINK_CATEGORY.test(c) && !NOT_DRINK.test(c)) && !categories.some((c) => NOT_DRINK.test(c))) return 'drink';
-  if (/\b(ml|fl\.? ?oz|l|cl)\b/i.test(`${servingText || ''}`) && /\b(ml|fl\.? ?oz|l|cl)\b/i.test(`${quantity || ''}`)) return 'drink';
+  // "plant-based-foods-and-beverages" and the like are umbrella groups that hold foods too.
+  const drinkCategory = (c) => DRINK_CATEGORY.test(c) && !NOT_DRINK.test(c) && !UMBRELLA_CATEGORY.test(c);
+  if (categories.some(drinkCategory) && !categories.some((c) => NOT_DRINK.test(c))) return 'drink';
+  // Sold and served by volume, and not one of the foods that also are (ice cream, oils, sauces...).
+  const byVolume = /\b(ml|fl\.? ?oz|l|cl)\b/i;
+  if (byVolume.test(`${servingText || ''}`) && byVolume.test(`${quantity || ''}`) && !categories.some((c) => VOLUME_FOOD.test(c))) return 'drink';
   return 'food';
 }
 

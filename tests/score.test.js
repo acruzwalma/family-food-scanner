@@ -4,6 +4,7 @@ import { analyze } from '../src/lib/analyze.js';
 import { parseIngredients } from '../src/lib/ingredients.js';
 import { slide, countedIngredients } from '../src/lib/score.js';
 import { normalizeUsda } from '../src/lib/usda.js';
+import { detectKind } from '../src/lib/off.js';
 import { combine } from '../src/lib/sources.js';
 import { jifNatural, jifCreamy } from './usda-fixtures.js';
 
@@ -364,16 +365,22 @@ describe('second source (USDA)', () => {
     expect(p.novaGroup).toBeNull(); // not taken from the garbled entry
     expect(analyze(p, settings).quality.level).toBe('ok');
   });
-  it('uses the more recently updated entry when both are sound, and reports a changed recipe', () => {
+  it('uses the manufacturer record when both are sound, and reports a changed recipe', () => {
     const old = { ...fx.oats, code: '0051500255162', name: 'Creamy Peanut Butter', novaGroup: 4,
       ingredientsText: 'Roasted peanuts, sugar, molasses, fully hydrogenated vegetable oils (rapeseed and soybean), mono and diglycerides, salt.',
       per100: { sugars: 9.4, sodiumMg: 150, satFat: 10.6, fiber: 2, protein: 21.2, kcal: 590, fat: 50, carbs: 24 },
       quality: { states: [], errors: [], ingredientsLang: 'en', editedAt: Date.UTC(2024, 0, 1) } };
     const p = combine(old, normalizeUsda(jifCreamy, '0051500255162'));
     expect(p.sources.used).toBe('usda');
-    expect(p.sources.reason).toMatch(/more recently/);
+    expect(p.sources.reason).toMatch(/manufacturer/);
+    // Even when the other entry was edited later.
+    expect(combine({ ...old, quality: { ...old.quality, editedAt: Date.now() } }, normalizeUsda(jifCreamy, '0051500255162')).sources.used).toBe('usda');
+    // An old manufacturer record gives way to a newer entry.
+    const agedRecord = normalizeUsda({ ...jifCreamy, modifiedDate: '2020-11-09' }, '0051500255162');
+    const newer = combine({ ...old, quality: { ...old.quality, editedAt: Date.now() } }, agedRecord);
+    expect(newer.sources).toMatchObject({ used: 'off', reason: "the manufacturer's record is more than 3 years old" });
     expect(p.sources.differences.map((d) => d.what)).toEqual(expect.arrayContaining(['Sodium', 'Fiber']));
-    expect(p.novaGroup).toBe(4); // kept from the sound Open Food Facts entry
+    expect(p.novaGroup).toBeNull(); // the lists differ, so processing is worked out from the list in use
   });
   it('reports a disagreement when one list has an ingredient that moves the score', () => {
     // The real case: Open Food Facts still lists an emulsifier that the manufacturer's record does not.
@@ -382,15 +389,23 @@ describe('second source (USDA)', () => {
       ingredientsText: 'Made from roasted peanuts and sugar, contains 2% or less of: molasses, fully hydrogenated vegetable oils (rapeseed and soybean), mono and diglycerides, salt.',
       quality: { ...creamy.quality, editedAt: Date.UTC(2027, 0, 1) } };
     const p = combine(off, creamy);
-    expect(p.sources.used).toBe('off');
+    expect(p.sources.used).toBe('usda');
+    expect(p.ingredientsText).not.toMatch(/diglycerides/);
     const texts = p.sources.differences.map((d) => d.text).join(' | ');
-    expect(texts).toMatch(/Health score: about \d+ from Open Food Facts, about \d+ from USDA FoodData Central/);
+    expect(texts).toMatch(/Health score: about \d+ from USDA FoodData Central, about \d+ from Open Food Facts/);
     expect(texts).toMatch(/Listed only in Open Food Facts: mono and diglycerides/);
+    // The score shown is the one the card quotes for the list in use.
+    expect(p.novaGroup).toBeNull();
+    expect(texts).toContain(`about ${analyze(p, { allergies: {}, penalties: {}, gut: {} }).health.score} from USDA`);
+    // The peanut warning does not depend on which list is used.
+    expect(analyze(p, settings).allergens.find((a) => a.id === 'peanut').status).toBe('contains');
   });
   it('reports no difference when the two agree', () => {
-    const same = { ...usda(), source: 'off', image: 'x.jpg', quality: { ...usda().quality, editedAt: Date.UTC(2027, 0, 1) } };
+    const same = { ...usda(), source: 'off', image: 'x.jpg', novaGroup: 3, quality: { ...usda().quality, editedAt: Date.UTC(2027, 0, 1) } };
     const p = combine(same, usda());
-    expect(p.sources.used).toBe('off');
+    expect(p.sources.used).toBe('usda');
+    expect(p.image).toBe('x.jpg'); // the photo still comes from Open Food Facts
+    expect(p.novaGroup).toBe(3); // and so does its processing group, since the lists match
     expect(p.sources.differences).toEqual([]);
   });
   it('fills gaps from the other source', () => {
@@ -422,5 +437,23 @@ describe('second source (USDA)', () => {
     expect(combine(null, usda()).sources).toMatchObject({ used: 'usda', other: null });
     expect(combine(fx.oats, null).sources).toMatchObject({ used: 'off', other: null });
     expect(combine(null, null)).toBeNull();
+  });
+});
+
+describe('food or drink', () => {
+  const kind = (categories, name = '', serving = '', quantity = '') => detectKind(categories, name, serving, quantity);
+  it('does not treat a food as a drink because of an umbrella category', () => {
+    // The database files peanut butter, bread and cereal under "plant-based foods and beverages".
+    expect(kind(['plant-based-foods-and-beverages', 'plant-based-foods', 'spreads', 'peanut-butters'], 'Creamy Peanut Butter')).toBe('food');
+    expect(kind(['plant-based-foods-and-beverages', 'cereals-and-potatoes', 'breads'], 'Whole Wheat Bread')).toBe('food');
+  });
+  it('still recognizes drinks', () => {
+    expect(kind(['beverages', 'carbonated-drinks', 'sodas'], 'Cola')).toBe('drink');
+    expect(kind(['plant-based-foods-and-beverages', 'beverages', 'plant-based-beverages', 'oat-milks'], 'Oat Drink')).toBe('drink');
+    expect(kind([], 'Sparkling Water', '1 can (355 ml)', '12 fl oz')).toBe('drink');
+  });
+  it('does not treat foods sold by volume as drinks', () => {
+    expect(kind(['desserts', 'frozen-desserts', 'ice-creams'], 'Vanilla Ice Cream', '2/3 cup (130 ml)', '1.5 l')).toBe('food');
+    expect(kind(['plant-based-foods', 'fats', 'vegetable-oils', 'olive-oils'], 'Olive Oil', '1 Tbsp (15 ml)', '500 ml')).toBe('food');
   });
 });

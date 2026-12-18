@@ -5,7 +5,7 @@ import { fetchUsda, usdaEnabled } from './usda.js';
 import { parseIngredients } from './ingredients.js';
 import { countedIngredients, healthScore } from './score.js';
 import { dataQuality } from './quality.js';
-import { SOURCE_NAMES, SOURCE_COMPARE } from './rules.js';
+import { SOURCE_NAMES, SOURCE_COMPARE, DATA_CHECKS } from './rules.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const round = (v) => Math.round(v * 10) / 10;
@@ -26,10 +26,12 @@ function choose(a, b) {
   }
   const bad = (x) => x.quality.level === 'check';
   if (bad(a) !== bad(b)) return bad(a) ? [b, a, 'the other entry failed the data checks'] : [a, b, 'the other entry failed the data checks'];
-  const at = (x) => x.quality.editedAt;
-  if (at(a) !== null && at(b) !== null && at(a) !== at(b)) return at(a) > at(b) ? [a, b, 'it was updated more recently'] : [b, a, 'it was updated more recently'];
-  // Nothing to tell them apart: the manufacturer-supplied record wins.
-  return a.product.source === 'usda' ? [a, b, 'it comes from the manufacturer'] : [b, a, 'it comes from the manufacturer'];
+  // Both are sound: the manufacturer-supplied record wins, unless it is old and the other one is not.
+  const [usda, off] = a.product.source === 'usda' ? [a, b] : [b, a];
+  if (usda.quality.stale && !off.quality.stale && off.quality.editedAt !== null) {
+    return [off, usda, `the manufacturer's record is more than ${DATA_CHECKS.staleYears} years old`];
+  }
+  return [usda, off, 'it comes from the manufacturer'];
 }
 
 /** Where two entries for the same barcode disagree enough to matter. */
@@ -87,10 +89,12 @@ export function combine(off, usda) {
   const fill = (mine, theirs) => Object.fromEntries(
     [...new Set([...Object.keys(mine || {}), ...Object.keys(theirs || {})])].map((k) => [k, num(mine?.[k]) ?? num(theirs?.[k])]),
   );
+  const diffs = differences(used, other);
   // Open Food Facts works out the processing group from its own ingredient list, so it is only
-  // kept when that list is the one being used or passed the checks.
+  // kept when that list is the one being used, or is sound and matches the one being used.
   const offInspected = used.product.source === 'off' ? used : other;
-  const trustOffList = offInspected.parsed.hasText && !offInspected.quality.ingredientsInDoubt;
+  const listsDisagree = diffs.some((d) => d.what === 'Ingredient list' || d.what === 'Health score');
+  const trustOffList = offInspected.parsed.hasText && !offInspected.quality.ingredientsInDoubt && !listsDisagree;
   const servingFromOther = num(p.servingG) === null && num(o.servingG) !== null;
   return {
     ...p,
@@ -113,7 +117,7 @@ export function combine(off, usda) {
     altIngredientsText: o.ingredientsText && o.ingredientsText !== p.ingredientsText ? o.ingredientsText : '',
     altAllergensTags: o.allergensTags || [],
     altTracesTags: o.tracesTags || [],
-    sources: { used: p.source, other: o.source, reason, differences: differences(used, other), asked: ['off', 'usda'] },
+    sources: { used: p.source, other: o.source, reason, differences: diffs, asked: ['off', 'usda'] },
   };
 }
 

@@ -60,24 +60,27 @@ npm test
 
 ## Put it online
 
-The app is hosted free on Cloudflare Workers, straight from this private repository. Every push to `main`
-rebuilds the site, and phones pick up the new version by themselves.
+The app is hosted free with GitHub Pages. `.github/workflows/deploy.yml` tests and builds it, then publishes
+the `dist` folder. Phones pick up a new version by themselves.
 
-One-time setup, in the Cloudflare dashboard:
+One-time setup in this repository's **Settings**:
 
-1. **Workers & Pages** → **Create application** → **GitHub**, and choose this repository.
-2. Keep the project name `family-food-scanner`. Build command: `npm run build`. Deploy command: `npx wrangler deploy`.
-3. **Save and Deploy**. The app's address is shown when the build finishes, ending in `workers.dev`.
+1. **General** → **Danger Zone** → **Change visibility** → **Public**. Free GitHub Pages needs a public repository.
+2. **Pages** → **Build and deployment** → **Source**: **GitHub Actions**.
 
-`wrangler.jsonc` tells Cloudflare to serve the `dist` folder, `.nvmrc` sets the Node.js version, and
-`public/_headers` asks search engines not to list the site. The address is public to anyone who has it.
-To limit it to named people, turn on Cloudflare Access for the Worker (Settings → Domains & Routes).
+The app's address is `https://<your GitHub name>.github.io/family-food-scanner/`. Anyone who has it can open
+the app. Settings and history stay on each phone and are never in this repository.
 
-To add the USDA key, open the Worker's **Settings** → **Build** → **Build variables and secrets**, add
-`VITE_USDA_API_KEY`, then retry the latest build.
+To add the USDA key: **Settings** → **Secrets and variables** → **Actions** → **New repository secret**, named
+`VITE_USDA_API_KEY`. Then run the Deploy workflow again from the **Actions** tab.
 
-The site is plain files in `dist`, so any other static host works too: build command `npm run build`,
-output folder `dist`. The camera only works over HTTPS, which these hosts provide.
+### Another host
+
+The site is plain files, so any static host works: build command `npm run build`, output folder `dist`.
+`wrangler.jsonc` is ready for Cloudflare Workers, which can build from a private repository: in the Cloudflare
+dashboard choose **Workers & Pages** → **Create application** → **GitHub**, keep the project name
+`family-food-scanner`, build command `npm run build`, deploy command `npx wrangler deploy`.
+The camera only works over HTTPS, which these hosts provide.
 
 ## Layout
 

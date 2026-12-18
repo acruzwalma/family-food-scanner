@@ -141,7 +141,7 @@ export function About() {
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
           <li>A typed search ranks the 50 most-scanned US products that match. A category ranks its {CATEGORY_POOL} most-scanned US products.</li>
           <li>Only products with complete data are ranked against each other. A score marked "Estimated" was worked out from partial data and often reads too high, so those products are listed separately, below the ranked list.</li>
-          <li>Categories come from the database, and a few products are filed under the wrong one.</li>
+          <li>Categories come from the database, which files some products under the wrong one. The app leaves out those that are clearly something else, such as a pizza sauce under pizza or a protein powder under protein bars. A few still slip through.</li>
         </ul>
       </div>
 

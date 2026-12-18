@@ -5,7 +5,7 @@ import { parseIngredients } from '../src/lib/ingredients.js';
 import { slide, countedIngredients } from '../src/lib/score.js';
 import { normalizeUsda } from '../src/lib/usda.js';
 import { detectKind, searchCategory, searchProducts } from '../src/lib/off.js';
-import { CATEGORIES } from '../src/lib/categories.js';
+import { CATEGORIES, belongsIn } from '../src/lib/categories.js';
 import { rankRows } from '../src/lib/ranking.js';
 import { photoSizes } from '../src/lib/images.js';
 import { combine } from '../src/lib/sources.js';
@@ -675,5 +675,64 @@ describe('product photo sizes', () => {
   it('leaves other addresses alone', () => {
     expect(photoSizes('https://example.org/a.png')).toEqual({ medium: 'https://example.org/a.png', full: 'https://example.org/a.png' });
     expect(photoSizes('')).toEqual({ medium: '', full: '' });
+  });
+});
+
+describe('products filed under the wrong category', () => {
+  const cat = (id) => CATEGORIES.find((c) => c.id === id);
+  const p = (name, tags, brand = '') => ({ name, brand, categoriesTags: tags });
+  it('leaves a pizza sauce out of the pizza list', () => {
+    // The real entry: a jar of sauce named "Pizza", filed under both sauces and pizzas.
+    const sauce = p('Pizza', ['condiments', 'meals', 'sauces', 'pizzas', 'pizza-sauces', 'pizzas-with-meat'], "Rao's Homemade");
+    expect(belongsIn(cat('pizza'), sauce)).toBe(false);
+    expect(belongsIn(cat('pizza'), p('Five Cheese Pizza', ['meals', 'pizzas', 'cheese-pizzas']))).toBe(true);
+    // Real pizzas often carry a stray "cheeses" or "breads" group. They stay.
+    expect(belongsIn(cat('pizza'), p('Sicilian Recipe', ['dairies', 'cheeses', 'frozen-foods', 'meals', 'pizzas', 'frozen-pizzas']))).toBe(true);
+    expect(belongsIn(cat('pizza'), p('Italian Five Cheese Pizza', ['frozen-foods', 'meals', 'breads', 'pizzas']))).toBe(true);
+  });
+  it('ignores umbrella groups, so foods are not taken for drinks', () => {
+    expect(belongsIn(cat('cereal'), p('Rolled Oats', ['plant-based-foods-and-beverages', 'plant-based-foods', 'breakfasts', 'breakfast-cereals']))).toBe(true);
+    expect(belongsIn(cat('chips'), p('Classic Potato Chips', ['plant-based-foods-and-beverages', 'snacks', 'salty-snacks', 'chips-and-fries', 'cheeses'], "Lay's"))).toBe(true);
+  });
+  it('handles the other misfilings found in the real lists', () => {
+    expect(belongsIn(cat('protein-bars'), p('100% Whey Protein', ['dietary-supplements', 'protein-bars', 'protein-powders']))).toBe(false);
+    // The real entry carries no powder group at all, only its name gives it away.
+    expect(belongsIn(cat('protein-bars'), p('100% Whey Protein', ['snacks', 'dietary-supplements', 'bodybuilding-supplements', 'protein-bars'], 'Optimum Nutrition'))).toBe(false);
+    expect(belongsIn(cat('protein-bars'), p('Whey Protein Bar Cookies and Cream', ['protein-bars'], 'Kirkland Signature'))).toBe(true);
+    expect(belongsIn(cat('frozen'), p('APPLES + BLUEBERRIES MINI FRUIT BAR', ['frozen-foods'], "That's it."))).toBe(false);
+    expect(belongsIn(cat('bread'), p('Zephyrhills', ['beverages', 'waters', 'breads']))).toBe(false);
+    expect(belongsIn(cat('cheese'), p('Classic Potato Chips', ['snacks', 'chips-and-fries', 'cheeses'], "Lay's"))).toBe(false);
+    expect(belongsIn(cat('juice'), p('APPLE SAUCE APPLE', ['beverages', 'fruit-juices'], "Mott's"))).toBe(false);
+    expect(belongsIn(cat('pasta-sauce'), p('Steel Cut Oats Quick', ['condiments', 'cereal-grains', 'sauces', 'pasta-sauces']))).toBe(false);
+    expect(belongsIn(cat('snack-bars'), p('Organic Toasted Coconut Granola', ['snacks', 'cereal-bars']))).toBe(false);
+    expect(belongsIn(cat('snack-bars'), p('Crunchy Granola Bars Oats n Honey', ['snacks', 'cereal-bars']))).toBe(true);
+    expect(belongsIn(cat('cookies'), p('Hint Of Salt', ['snacks', 'biscuits'], 'Triscuit'))).toBe(false);
+    expect(belongsIn(cat('cookies'), p('Fig Bar Blueberry', ['snacks', 'sweet-snacks', 'biscuits', 'bars']))).toBe(true);
+    expect(belongsIn(cat('cookies'), p('Honey Maid Graham Crackers', ['snacks', 'biscuits'], 'Honey Maid'))).toBe(true);
+    expect(belongsIn(cat('cookies'), p('Ritz Crackers the original', ['snacks', 'biscuits'], 'Ritz'))).toBe(false);
+    expect(belongsIn(cat('coffee-drinks'), p('Espresso Ground Coffee Dark Roast', ['beverages', 'coffee-drinks']))).toBe(false);
+  });
+  it('keeps sparkling water out of soda but not out of its own list, and keeps milk to dairy milk', () => {
+    const spindrift = p('Island Punch Sparkling Water', ['beverages', 'carbonated-drinks', 'waters', 'carbonated-waters', 'sodas'], 'Spindrift');
+    expect(belongsIn(cat('soda'), spindrift)).toBe(false);
+    expect(belongsIn(cat('sparkling-water'), spindrift)).toBe(true);
+    expect(belongsIn(cat('soda'), p('Fresca Sparkling Soda Water Grapefruit', ['beverages', 'waters', 'sodas', 'diet-sodas']))).toBe(true);
+    expect(belongsIn(cat('soda'), p('Monster Energy', ['beverages', 'sodas', 'energy-drinks']))).toBe(false);
+    expect(belongsIn(cat('milk'), p('Almondmilk', ['milks'], 'Silk'))).toBe(false);
+    expect(belongsIn(cat('milk'), p('Core Power', ['milks', 'protein-shakes']))).toBe(false);
+    expect(belongsIn(cat('milk'), p('Whole Milk', ['dairies', 'milks', 'whole-milks']))).toBe(true);
+    expect(belongsIn(cat('plant-milk'), p('Almondmilk', ['plant-based-milk-alternatives', 'milks'], 'Blue Diamond'))).toBe(true);
+    expect(belongsIn(cat('plant-milk'), p('Oatmilk Creamer', ['plant-based-milk-alternatives'], 'Planet Oat'))).toBe(false);
+  });
+  it('only names kinds that exist', () => {
+    for (const c of CATEGORIES) expect(() => belongsIn(c, p('x', ['y']))).not.toThrow();
+  });
+});
+
+describe('category settings', () => {
+  it('fetches more than it ranks, to allow for misfiled products being left out', async () => {
+    const m = await import('../src/lib/categories.js');
+    expect(m.CATEGORY_GROUPS.map((g) => g.id)).toEqual(['food', 'drink']);
+    expect(m.CATEGORY_FETCH).toBeGreaterThan(m.CATEGORY_POOL);
   });
 });

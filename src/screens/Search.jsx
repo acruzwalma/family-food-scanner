@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, go } from '../store.jsx';
 import { searchProducts, searchCategory } from '../lib/off.js';
-import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL } from '../lib/categories.js';
+import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL, CATEGORY_FETCH, belongsIn } from '../lib/categories.js';
 import { analyze } from '../lib/analyze.js';
 import { rankRows } from '../lib/ranking.js';
 import { ScoreChip, Thumb, Spinner } from '../ui.jsx';
@@ -77,7 +77,10 @@ export function Search({ query: fromLink }) {
     }
     const controller = new AbortController();
     setState({ status: 'loading', products: [], error: '' });
-    const run = category ? searchCategory(category.tag, CATEGORY_POOL, controller.signal) : searchProducts(request.value, controller.signal);
+    // A category fetches extra products, drops the ones filed there by mistake, and keeps the top of what is left.
+    const run = category
+      ? searchCategory(category.tag, CATEGORY_FETCH, controller.signal).then((found) => found.filter((p) => belongsIn(category, p)).slice(0, CATEGORY_POOL))
+      : searchProducts(request.value, controller.signal);
     run
       .then((products) => {
         last = { request, products };

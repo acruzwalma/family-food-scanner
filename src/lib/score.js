@@ -161,11 +161,23 @@ function scoreNutrition(product, parsed) {
     details.push(`Sodium: ${Math.round(sodium)} mg ${basis.label}`);
   }
 
-  const satFat = num(v.satFat);
+  // Drink labels often leave out saturated fat and fiber. Two fill-ins keep such drinks from being
+  // scored on sugar and sodium alone: saturated fat cannot exceed total fat, so a near-zero total
+  // settles it, and a drink that lists no fiber is taken to have none.
+  const isDrink = product.kind === 'drink';
+  let satFat = num(v.satFat);
+  let satFatFromTotal = false;
+  if (satFat === null && isDrink && num(v.fat) !== null && v.fat <= NUTRIENT_LINES.satFat.low / div) {
+    satFat = v.fat;
+    satFatFromTotal = true;
+  }
   if (satFat !== null) {
     const line = NUTRIENT_LINES.satFat;
     availableMax += line.points;
-    if (healthyFatExempt(product, parsed)) {
+    if (satFatFromTotal) {
+      earned += line.points;
+      details.push(`Saturated fat: not listed, at most ${round1(satFat)} g ${basis.label} (the total fat)`);
+    } else if (healthyFatExempt(product, parsed)) {
       earned += line.points;
       details.push('Saturated fat not penalized: nuts, seeds and olive oil are exempt');
     } else {
@@ -179,6 +191,9 @@ function scoreNutrition(product, parsed) {
     earned += Math.min(1, fiber / FIBER.full) * FIBER.points;
     availableMax += FIBER.points;
     details.push(`Fiber: ${round1(fiber)} g ${basis.label}`);
+  } else if (isDrink) {
+    availableMax += FIBER.points;
+    details.push('Fiber: not listed, counted as none');
   }
 
   if (availableMax === 0) return { available: false, max, points: 0, details: ['No nutrition numbers for this product'] };

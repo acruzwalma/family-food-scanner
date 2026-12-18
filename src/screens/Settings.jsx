@@ -82,6 +82,7 @@ export function About() {
         </table>
         <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
           <li>Drinks use half of each sugar, sodium and saturated fat line.</li>
+          <li>Drink labels often leave numbers out. A drink that lists no fiber is counted as having none. A drink that lists no saturated fat gets full points for it when its total fat is {NUTRIENT_LINES.satFat.low / 2} g per 100 ml or less, since saturated fat cannot exceed total fat.</li>
           <li>Sugar counts only when a sweetener or juice is in the ingredient list.</li>
           <li>Nuts, seeds, their butters and olive oil are exempt from the saturated fat penalty.</li>
           <li>Powders are scored as mixed, not as dry powder.</li>

@@ -504,3 +504,26 @@ describe('ranking search results', () => {
     expect(g.unscored.map((r) => r.name)).toEqual(['oats', 'nofacts']);
   });
 });
+
+describe('drinks with numbers left off the label', () => {
+  const soda = (per100) => ({ ...fx.dietSoda, name: 'Cola', ingredientsText: 'Carbonated water, sugar, caramel color, phosphoric acid, natural flavors, caffeine.', per100 });
+  it('fills in fiber and saturated fat for a drink, so the score is no longer an estimate', () => {
+    const listed = health(soda({ sugars: 10.6, sodiumMg: 4, satFat: 0, fiber: 0, fat: 0 }));
+    const leftOff = health(soda({ sugars: 10.6, sodiumMg: 4, fat: 0 }));
+    expect(leftOff.parts.nutrition.estimated).toBe(false);
+    expect(leftOff.score).toBe(listed.score);
+    expect(leftOff.parts.nutrition.details.join(' ')).toMatch(/Fiber: not listed, counted as none/);
+    expect(leftOff.parts.nutrition.details.join(' ')).toMatch(/Saturated fat: not listed, at most 0 g/);
+  });
+  it('does not guess saturated fat when total fat is missing or not near zero', () => {
+    expect(health(soda({ sugars: 10.6, sodiumMg: 4 })).parts.nutrition.estimated).toBe(true);
+    expect(health(soda({ sugars: 5, sodiumMg: 40, fat: 3.5 })).parts.nutrition.estimated).toBe(true);
+  });
+  it('leaves foods and powders alone', () => {
+    const food = health({ ...fx.granolaBar, per100: { sugars: 25, sodiumMg: 250, fat: 0 } });
+    expect(food.parts.nutrition.estimated).toBe(true);
+    expect(food.parts.nutrition.details.join(' ')).not.toMatch(/not listed/);
+    const powder = health({ ...fx.wheyIsolate, perServing: { sugars: 1, sodiumMg: 50, fat: 0, protein: 25, kcal: 110 }, per100: {} });
+    expect(powder.parts.nutrition.details.join(' ')).not.toMatch(/not listed/);
+  });
+});

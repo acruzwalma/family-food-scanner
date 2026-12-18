@@ -81,6 +81,9 @@ export function parseIngredients(raw) {
   let text = raw.replace(/\s+/g, ' ').trim();
   text = text.replace(/[_*†‡]/g, '');
   text = text.replace(/^ingredients?\s*[:\-]?\s*/i, '');
+  // "Made from roasted peanuts and sugar, ..." is two ingredients behind a lead-in phrase.
+  text = text.replace(/^(made (from|with|of)|prepared (from|with))\s+([^,;.()]+?)\s+and\s+/i, '$4, ');
+  text = text.replace(/^(made (from|with|of)|prepared (from|with))\s+/i, '');
 
   const listParts = [];
   const contains = [];

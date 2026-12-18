@@ -194,6 +194,11 @@ describe('protein rating', () => {
     const p = { ...fx.wheyIsolate, categoriesTags: [] };
     expect(rate(p).isProtein).toBe(true);
   });
+  it('recognizes a protein powder by its name alone, but not a protein bar', () => {
+    const hemp = { ...fx.oats, name: 'Hemp Protein Powder', ingredientsText: 'Organic hemp protein powder.' };
+    expect(rate(hemp).isProtein).toBe(true);
+    expect(rate({ ...fx.granolaBar, name: 'Protein Chewy Bar' }).isProtein).toBe(false);
+  });
   it('ranks whey above a plant blend above a single plant protein', () => {
     const whey = rate(fx.flavoredWhey).protein.score;
     const blend = rate(fx.peaRice).protein.score;
@@ -224,5 +229,14 @@ describe('protein rating', () => {
     const p = rate(gainer).protein;
     expect(p.parts.density.points).toBe(0);
     expect(p.parts.sugar.points).toBe(0);
+  });
+});
+
+describe('real-world label text', () => {
+  it('splits "made from X and Y" into two ingredients', () => {
+    const parsed = parseIngredients('MADE FROM ROASTED PEANUTS AND SUGAR, CONTAINS 2% OR LESS OF: MOLASSES, FULLY HYDROGENATED VEGETABLE OILS (RAPESEED AND SOYBEAN), MONO AND DIGLYCERIDES, SALT.');
+    expect(countedIngredients(parsed)).toEqual([
+      'roasted peanuts', 'sugar', 'molasses', 'fully hydrogenated vegetable oils (rapeseed and soybean)', 'mono and diglycerides', 'salt',
+    ]);
   });
 });

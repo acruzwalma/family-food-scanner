@@ -1,5 +1,8 @@
 // Open Food Facts: the free public food database. https://world.openfoodfacts.org
+// Barcode lookups use the product API. Text search uses the project's separate search service,
+// because the older search address on the main site now requires a signed-in account.
 const BASE = 'https://world.openfoodfacts.org';
+const SEARCH = 'https://search.openfoodfacts.org/search';
 
 const FIELDS = [
   'code', 'product_name', 'product_name_en', 'generic_name', 'brands', 'quantity',
@@ -14,6 +17,8 @@ const num = (v) => {
   return typeof n === 'number' && Number.isFinite(n) ? n : null;
 };
 const stripLang = (tags) => (Array.isArray(tags) ? tags.map((t) => String(t).replace(/^[a-z]{2}:/, '')) : []);
+// The product API names a field `brands` (text) or `x_tags` (list); the search service uses lists named `x`.
+const firstBrand = (brands) => (Array.isArray(brands) ? stripLang(brands)[0] || '' : String(brands || '').split(',')[0]).trim();
 
 function nutrients(n, suffix) {
   const get = (key) => num(n[`${key}_${suffix}`]);
@@ -52,22 +57,22 @@ export function detectKind(categories, name, servingText, quantity) {
 /** Converts a database record into the shape the scoring code expects. */
 export function normalize(p) {
   const n = p.nutriments || {};
-  const categories = stripLang(p.categories_tags);
+  const categories = stripLang(p.categories_tags || p.categories);
   const name = p.product_name_en || p.product_name || p.generic_name || '';
   const nova = num(p.nova_group);
   return {
     code: String(p.code || ''),
     name: name.trim(),
-    brand: String(p.brands || '').split(',')[0].trim(),
+    brand: firstBrand(p.brands),
     image: p.image_front_small_url || p.image_front_url || '',
     quantity: p.quantity || '',
     ingredientsText: (p.ingredients_text_en || p.ingredients_text || '').trim(),
     ingredientsCount: num(p.ingredients_n),
     novaGroup: nova >= 1 && nova <= 4 ? nova : null,
     additivesTags: stripLang(p.additives_tags),
-    allergensTags: stripLang(p.allergens_tags),
-    tracesTags: stripLang(p.traces_tags),
-    labelsTags: stripLang(p.labels_tags),
+    allergensTags: stripLang(p.allergens_tags || p.allergens),
+    tracesTags: stripLang(p.traces_tags || p.traces),
+    labelsTags: stripLang(p.labels_tags || p.labels),
     categoriesTags: categories,
     per100: nutrients(n, '100g'),
     perServing: nutrients(n, 'serving'),
@@ -97,21 +102,27 @@ export async function fetchProduct(barcode, signal) {
   return tryCode(`0${code}`); // US 12-digit codes are sometimes stored with a leading zero
 }
 
-/** The most-scanned US products matching the words typed. */
+const SEARCH_FIELDS = [
+  'code', 'product_name', 'product_name_en', 'generic_name', 'brands', 'quantity', 'image_front_small_url',
+  'ingredients_text', 'ingredients_text_en', 'ingredients_n', 'nova_group',
+  'allergens', 'traces', 'labels', 'categories', 'nutriments', 'serving_size', 'serving_quantity',
+].join(',');
+
+/**
+ * The most-scanned US products matching the words typed. These are summaries: good enough to rank,
+ * while the result screen loads the full record by barcode.
+ */
 export async function searchProducts(query, signal) {
+  const words = query.replace(/["():\\]/g, ' ').replace(/\s+/g, ' ').trim();
   const params = new URLSearchParams({
-    search_terms: query,
-    search_simple: '1',
-    action: 'process',
-    json: '1',
+    q: `${words} countries:"en:united-states"`,
+    langs: 'en',
     page_size: '50',
-    sort_by: 'unique_scans_n',
-    tagtype_0: 'countries',
-    tag_contains_0: 'contains',
-    tag_0: 'united-states',
-    fields: FIELDS,
+    sort_by: '-unique_scans_n',
+    fields: SEARCH_FIELDS,
   });
-  const data = await getJson(`${BASE}/cgi/search.pl?${params}`, signal);
-  const products = (data && data.products) || [];
-  return products.filter((p) => p.code && (p.product_name || p.product_name_en)).map(normalize);
+  const data = await getJson(`${SEARCH}?${params}`, signal);
+  if (data && data.errors && data.errors.length) throw new Error('The food database could not run that search');
+  const hits = (data && data.hits) || [];
+  return hits.filter((p) => p.code && (p.product_name || p.product_name_en)).map(normalize);
 }

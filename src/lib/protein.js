@@ -28,6 +28,8 @@ export function isProteinProduct(product, parsed, override) {
   if (override === true || override === false) return override;
   if (product.isProtein === true) return true;
   if ((product.categoriesTags || []).some((c) => PROTEIN_CATEGORY.test(c))) return true;
+  // A name such as "whey protein powder" or "protein shake" is enough on its own. Bars are not included.
+  if (/protein\s+(powder|shake|drink|isolate|concentrate)|\bwhey\b/i.test(product.name || '') && !/\bbars?\b/i.test(product.name || '')) return true;
   const first = parsed.leaves[0]?.text || '';
   const named = /protein/i.test(product.name || '');
   const basis = servingBasis(product);

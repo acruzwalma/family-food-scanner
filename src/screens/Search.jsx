@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { useStore, go, remember } from '../store.jsx';
+import { useStore, go } from '../store.jsx';
 import { searchProducts } from '../lib/off.js';
 import { analyze } from '../lib/analyze.js';
 import { ScoreChip, Thumb, Spinner } from '../ui.jsx';
@@ -26,7 +26,6 @@ export function Search({ query: fromLink }) {
     setState({ status: 'loading', products: [], error: '' });
     searchProducts(query, controller.signal)
       .then((products) => {
-        products.forEach(remember);
         last = { query, products };
         setState({ status: 'ready', products, error: '' });
       })

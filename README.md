@@ -21,6 +21,7 @@ The app never says a food is safe for an allergy. Always check the label.
 ## How it works
 
 - Food data comes from [Open Food Facts](https://world.openfoodfacts.org), a free, volunteer-run database.
+  Barcode lookups use its product API; text search uses its search service at `search.openfoodfacts.org`.
 - Settings, history and label-photo products are stored on each phone. There is no server and no account.
 - Label photos are read on the phone and are not uploaded.
 - Every scoring rule and ingredient list is in `src/lib/rules.js`. The app's "How the scores work" page

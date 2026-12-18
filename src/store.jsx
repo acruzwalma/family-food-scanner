@@ -42,6 +42,8 @@ export function useRoute() {
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onChange);
+    // The address may have changed between the first read and this listener being attached.
+    setPath(read());
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
   return path;

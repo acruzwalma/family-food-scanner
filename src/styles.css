@@ -259,3 +259,16 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 .tone-good { --tone: var(--good); }
 .tone-poor { --tone: var(--poor); }
 .tone-bad { --tone: var(--bad); }
+
+/* Product photo viewer */
+.photo-open, .photo-open body { overflow: hidden; }
+.thumb-button { padding: 0; border: 0; background: none; border-radius: 10px; flex: none; cursor: zoom-in; display: block; }
+.thumb-button .thumb { display: block; }
+.photo-viewer { position: fixed; inset: 0; z-index: 50; background: rgba(8, 10, 14, 0.94); display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+.photo-stage { flex: 1; min-height: 0; overflow: auto; display: flex; align-items: center; justify-content: center; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.photo-stage img { max-width: 100%; max-height: 100%; object-fit: contain; background: #fff; cursor: zoom-in; }
+/* Zoomed: the photo is laid out wider than the screen and the stage scrolls. */
+.photo-stage.zoomed { display: block; }
+.photo-stage.zoomed img { max-width: none; max-height: none; cursor: zoom-out; }
+.photo-close { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 12px; z-index: 1; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 1.2rem; }
+.photo-hint { margin: 0; padding: 10px 16px 14px; text-align: center; color: rgba(255, 255, 255, 0.78); font-size: 0.85rem; }

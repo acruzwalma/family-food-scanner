@@ -7,6 +7,7 @@ import { normalizeUsda } from '../src/lib/usda.js';
 import { detectKind, searchCategory, searchProducts } from '../src/lib/off.js';
 import { CATEGORIES } from '../src/lib/categories.js';
 import { rankRows } from '../src/lib/ranking.js';
+import { photoSizes } from '../src/lib/images.js';
 import { combine } from '../src/lib/sources.js';
 import { jifNatural, jifCreamy } from './usda-fixtures.js';
 
@@ -659,5 +660,20 @@ describe('scales for the protein rating', () => {
     expect(parts.sugar.rows[0]).toMatchObject({ id: 'sugar', marks: [1, 10], better: 'less' });
     expect(parts.clean.rows[0]).toMatchObject({ kind: 'steps', id: 'extras', labels: ['0', '1–2', '3–4', '5–6', '7+'] });
     expect(parts.additives.rows[0].kind).toBe('item');
+  });
+});
+
+describe('product photo sizes', () => {
+  it('finds the medium and full versions of a database photo', () => {
+    const small = 'https://images.openfoodfacts.org/images/products/005/150/025/5162/front_en.197.200.jpg';
+    expect(photoSizes(small)).toEqual({
+      medium: 'https://images.openfoodfacts.org/images/products/005/150/025/5162/front_en.197.400.jpg',
+      full: 'https://images.openfoodfacts.org/images/products/005/150/025/5162/front_en.197.full.jpg',
+    });
+    expect(photoSizes(small.replace('.200.', '.400.')).full).toMatch(/\.full\.jpg$/);
+  });
+  it('leaves other addresses alone', () => {
+    expect(photoSizes('https://example.org/a.png')).toEqual({ medium: 'https://example.org/a.png', full: 'https://example.org/a.png' });
+    expect(photoSizes('')).toEqual({ medium: '', full: '' });
   });
 });

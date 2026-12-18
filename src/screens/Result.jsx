@@ -3,7 +3,8 @@ import { useStore, go, remember, recall } from '../store.jsx';
 import { lookup, sourceName } from '../lib/sources.js';
 import { analyze } from '../lib/analyze.js';
 import { ALLERGENS } from '../lib/rules.js';
-import { ScoreRing, Thumb, TopBar, Spinner } from '../ui.jsx';
+import { ScoreRing, TopBar, Spinner } from '../ui.jsx';
+import { ProductPhoto } from '../photo.jsx';
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -327,7 +328,7 @@ export function Result({ code }) {
       <AllergyBanners allergens={allergens} />
 
       <div class="product-head">
-        <Thumb src={product.image} alt="" />
+        <ProductPhoto src={product.image} name={product.name} />
         <div class="grow">
           <div class="product-name">{product.name || 'Unnamed product'}</div>
           <div class="muted small">{[product.brand, product.quantity].filter(Boolean).join(' · ')}</div>

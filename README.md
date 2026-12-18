@@ -12,7 +12,8 @@ and costs nothing to run.
 - **Optional penalties** each person can switch on: seed oils, artificial sweeteners, emulsifiers and gums, "natural flavors".
 - **Gut comfort add-on**: a Low / Moderate / High rating for common digestive triggers, with a person's known triggers highlighted.
 - **Protein rating** out of 100, shown automatically on protein drinks, powders, bars and snacks.
-- **Search** a food and see brands ranked best first.
+- **Search** a food and see brands ranked best first, or pick one of about 30 food and drink categories to see its
+  most-scanned products ranked.
 - **Label photo**: when a barcode is not in the database, photograph the ingredient list and the phone reads it.
 - **History**, light and dark themes, and accent colors.
 
@@ -92,6 +93,7 @@ The camera only works over HTTPS, which these hosts provide.
 | `src/lib/gut.js` | Gut comfort rating |
 | `src/lib/protein.js` | Protein rating |
 | `src/lib/quality.js` | Data checks |
+| `src/lib/categories.js`, `src/lib/ranking.js` | Search categories and how lists are ranked |
 | `src/lib/usda.js`, `src/lib/sources.js` | Second source and cross-check |
 | `src/lib/ingredients.js` | Ingredient text parser |
 | `src/lib/off.js` | Open Food Facts lookups and search |

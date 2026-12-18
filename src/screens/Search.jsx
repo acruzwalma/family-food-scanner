@@ -1,39 +1,76 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, go } from '../store.jsx';
-import { searchProducts } from '../lib/off.js';
+import { searchProducts, searchCategory } from '../lib/off.js';
+import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL } from '../lib/categories.js';
 import { analyze } from '../lib/analyze.js';
+import { rankRows } from '../lib/ranking.js';
 import { ScoreChip, Thumb, Spinner } from '../ui.jsx';
 
 // The last search stays on screen when you come back from a result.
-let last = { query: '', products: null };
+// A request is either words that were typed or a category that was picked.
+const NOTHING = { kind: 'none', value: '' };
+let last = { request: NOTHING, products: null };
+const same = (a, b) => a.kind === b.kind && a.value === b.value;
+
+function Row({ r, rank }) {
+  const p = r.product;
+  const band = r.health.band;
+  return (
+    <button class="list-item" onClick={() => go(`/product/${p.code}`)}>
+      {rank ? <span class="rank">{rank}</span> : <span class="rank" aria-hidden="true">·</span>}
+      <Thumb src={p.image} />
+      <span class="grow">
+        <span class="product-name" style={{ display: 'block' }}>{p.name}</span>
+        <span class="muted small" style={{ display: 'block' }}>{p.brand}</span>
+        <span class="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+          <ScoreChip score={r.health.score} band={band} />
+          {band && <span class="small" style={{ fontWeight: 700 }}>{band.label}</span>}
+          {r.health.estimated && r.health.score !== null && <span class="chip">Estimated</span>}
+          {r.isProtein && r.protein.score !== null && <span class="chip">Protein {r.protein.score}</span>}
+          {r.gut && r.gut.level !== 'unknown' && <span class={`chip gut-${r.gut.level}`}>Gut: {r.gut.label}</span>}
+          {r.allergenSeverity === 'danger' && <span class="chip danger">⚠ Allergen</span>}
+          {r.allergenSeverity === 'warn' && <span class="chip warn">⚠ Check label</span>}
+          {r.quality.level === 'check' && <span class="chip">Data in doubt</span>}
+        </span>
+      </span>
+    </button>
+  );
+}
 
 export function Search({ query: fromLink }) {
   const { settings, proteinOverride } = useStore();
-  const [text, setText] = useState(fromLink || last.query);
-  const [query, setQuery] = useState(fromLink || last.query);
+  const start = fromLink ? { kind: 'text', value: fromLink } : last.request;
+  const [text, setText] = useState(start.kind === 'text' ? start.value : '');
+  const [request, setRequest] = useState(start);
   const [state, setState] = useState({ status: last.products && !fromLink ? 'ready' : 'idle', products: last.products || [], error: '' });
   const [hideAllergens, setHideAllergens] = useState(false);
   const [completeOnly, setCompleteOnly] = useState(false);
   const [sortBy, setSortBy] = useState(null); // null = automatic
+  const [attempt, setAttempt] = useState(0);
+  const category = request.kind === 'category' ? CATEGORIES.find((c) => c.id === request.value) : null;
 
   useEffect(() => {
-    if (!query) return undefined;
-    if (query === last.query && last.products) {
+    if (request.kind === 'none') {
+      setState({ status: 'idle', products: [], error: '' });
+      return undefined;
+    }
+    if (same(request, last.request) && last.products) {
       setState({ status: 'ready', products: last.products, error: '' });
       return undefined;
     }
     const controller = new AbortController();
     setState({ status: 'loading', products: [], error: '' });
-    searchProducts(query, controller.signal)
+    const run = category ? searchCategory(category.tag, CATEGORY_POOL, controller.signal) : searchProducts(request.value, controller.signal);
+    run
       .then((products) => {
-        last = { query, products };
+        last = { request, products };
         setState({ status: 'ready', products, error: '' });
       })
       .catch((e) => {
         if (e.name !== 'AbortError') setState({ status: 'error', products: [], error: navigator.onLine ? e.message : 'You appear to be offline.' });
       });
     return () => controller.abort();
-  }, [query]);
+  }, [request, attempt]);
 
   const rows = useMemo(
     () => state.products.map((p) => analyze(p, settings, proteinOverride[p.code])),
@@ -44,37 +81,50 @@ export function Search({ query: fromLink }) {
   const autoSort = proteinCount > 0 && proteinCount >= rows.length / 2 ? 'protein' : 'health';
   const sort = sortBy || autoSort;
 
-  const shown = useMemo(() => {
-    const value = (r) => (sort === 'protein' ? (r.isProtein ? r.protein.score : null) : r.health.score);
-    return rows
-      .filter((r) => !hideAllergens || !['danger', 'warn'].includes(r.allergenSeverity))
-      .filter((r) => !completeOnly || (r.health.score !== null && !r.health.estimated))
-      .sort((a, b) => {
-        const va = value(a);
-        const vb = value(b);
-        if (va === null || vb === null) return (vb === null ? 0 : 1) - (va === null ? 0 : 1);
-        return vb - va || Number(a.health.estimated) - Number(b.health.estimated);
-      });
-  }, [rows, hideAllergens, completeOnly, sort]);
+  const groups = useMemo(
+    () => rankRows(rows.filter((r) => !hideAllergens || !['danger', 'warn'].includes(r.allergenSeverity)), sort),
+    [rows, hideAllergens, sort],
+  );
+  const shownCount = groups.ranked.length + (completeOnly ? 0 : groups.estimated.length + groups.unscored.length);
 
+  const begin = (next) => {
+    setSortBy(null);
+    setHideAllergens(false);
+    setCompleteOnly(false);
+    setRequest(next);
+  };
   const submit = (e) => {
     e.preventDefault();
     const q = text.trim();
-    if (q) {
-      setSortBy(null);
-      setQuery(q);
-    }
+    if (q) begin({ kind: 'text', value: q });
+  };
+  const pick = (c) => {
+    setText('');
+    begin({ kind: 'category', value: c.id });
+    window.scrollTo(0, 0);
+  };
+  const clear = () => {
+    last = { request: NOTHING, products: null };
+    setText('');
+    begin(NOTHING);
   };
 
   return (
     <div class="screen">
       <h1>Search</h1>
-      <p class="muted">Type a food to rank brands by score.</p>
+      <p class="muted">Type a food to rank brands by score, or pick a category.</p>
       <form class="row" onSubmit={submit} style={{ marginBottom: 12 }}>
         <input type="search" placeholder="peanut butter, granola, protein powder…" value={text}
           onInput={(e) => setText(e.currentTarget.value)} enterkeyhint="search" aria-label="Food to search for" />
         <button class="btn primary">Search</button>
       </form>
+
+      {request.kind !== 'none' && (
+        <div class="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
+          <h2 style={{ margin: 0 }}>{category ? category.label : `"${request.value}"`}</h2>
+          <button class="linkish" onClick={clear}>‹ All categories</button>
+        </div>
+      )}
 
       {state.status === 'ready' && rows.length > 0 && (
         <div class="toolbar">
@@ -88,41 +138,53 @@ export function Search({ query: fromLink }) {
         </div>
       )}
 
-      {state.status === 'idle' && <p class="muted small">Results come from the most-scanned US products in the Open Food Facts database. It covers packaged foods, so fresh produce will not appear.</p>}
-      {state.status === 'loading' && <Spinner label="Searching and scoring…" />}
-      {state.status === 'error' && <div class="card"><p class="error">{state.error}</p><button class="btn" onClick={() => { last = { query: '', products: null }; setQuery(''); setTimeout(() => setQuery(text.trim()), 0); }}>Try again</button></div>}
-      {state.status === 'ready' && rows.length === 0 && <div class="card"><p>No products found for "{query}".</p><p class="muted small">Try a simpler word, or scan the barcode instead.</p></div>}
-      {state.status === 'ready' && rows.length > 0 && shown.length === 0 && <div class="card"><p class="muted">Every result is hidden by your filters.</p></div>}
-
-      {state.status === 'ready' && shown.length > 0 && (
+      {state.status === 'idle' && (
         <div>
-          <p class="muted small">{shown.length} product{shown.length === 1 ? '' : 's'}, best first{sort === 'protein' ? ' by protein rating' : ''}.</p>
-          <div class="card flush">
-            {shown.map((r, i) => {
-              const p = r.product;
-              const band = r.health.band;
-              return (
-                <button class="list-item" onClick={() => go(`/product/${p.code}`)}>
-                  <span class="rank">{i + 1}</span>
-                  <Thumb src={p.image} />
-                  <span class="grow">
-                    <span class="product-name" style={{ display: 'block' }}>{p.name}</span>
-                    <span class="muted small" style={{ display: 'block' }}>{p.brand}</span>
-                    <span class="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-                      <ScoreChip score={r.health.score} band={band} />
-                      {band && <span class="small" style={{ fontWeight: 700 }}>{band.label}</span>}
-                      {r.health.estimated && r.health.score !== null && <span class="chip">Estimated</span>}
-                      {r.isProtein && r.protein.score !== null && <span class="chip">Protein {r.protein.score}</span>}
-                      {r.gut && r.gut.level !== 'unknown' && <span class={`chip gut-${r.gut.level}`}>Gut: {r.gut.label}</span>}
-                      {r.allergenSeverity === 'danger' && <span class="chip danger">⚠ Allergen</span>}
-                      {r.allergenSeverity === 'warn' && <span class="chip warn">⚠ Check label</span>}
-                      {r.quality.level === 'check' && <span class="chip">Data in doubt</span>}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+          {CATEGORY_GROUPS.map((g) => (
+            <section>
+              <h2 style={{ margin: '14px 0 8px' }}>{g.label}</h2>
+              <div class="cat-grid">
+                {CATEGORIES.filter((c) => c.group === g.id).map((c) => (
+                  <button class="cat-tile" onClick={() => pick(c)}>{c.label}</button>
+                ))}
+              </div>
+            </section>
+          ))}
+          <p class="muted small" style={{ marginTop: 14 }}>
+            A category shows its {CATEGORY_POOL} most-scanned US products, ranked best first. Results come from the Open Food Facts
+            database, which covers packaged foods, so fresh produce will not appear.
+          </p>
+        </div>
+      )}
+      {state.status === 'loading' && <Spinner label="Searching and scoring…" />}
+      {state.status === 'error' && <div class="card"><p class="error">{state.error}</p><button class="btn" onClick={() => setAttempt(attempt + 1)}>Try again</button></div>}
+      {state.status === 'ready' && rows.length === 0 && (
+        <div class="card"><p>No products found for {category ? category.label.toLowerCase() : `"${request.value}"`}.</p><p class="muted small">Try a simpler word, or scan the barcode instead.</p></div>
+      )}
+      {state.status === 'ready' && rows.length > 0 && shownCount === 0 && <div class="card"><p class="muted">Every result is hidden by your filters.</p></div>}
+
+      {state.status === 'ready' && shownCount > 0 && (
+        <div>
+          <p class="muted small">
+            {category ? `The ${rows.length} most-scanned US products in this category.` : `${rows.length} product${rows.length === 1 ? '' : 's'}.`}
+            {' '}{groups.ranked.length > 0
+              ? `${groups.ranked.length} with complete data, ranked best first${sort === 'protein' ? ' by protein rating' : ''}.`
+              : 'None has complete data, so none is ranked.'}
+          </p>
+          {groups.ranked.length > 0 && <div class="card flush">{groups.ranked.map((r, i) => <Row r={r} rank={i + 1} />)}</div>}
+          {!completeOnly && groups.estimated.length > 0 && (
+            <section>
+              <h2 style={{ margin: '16px 0 4px' }}>Incomplete data ({groups.estimated.length})</h2>
+              <p class="muted small">These scores are estimates worked out from partial data, so they are not ranked against the list above. Highest estimate first.</p>
+              <div class="card flush">{groups.estimated.map((r) => <Row r={r} />)}</div>
+            </section>
+          )}
+          {!completeOnly && groups.unscored.length > 0 && (
+            <section>
+              <h2 style={{ margin: '16px 0 4px' }}>{sort === 'protein' ? 'No protein rating' : 'No score'} ({groups.unscored.length})</h2>
+              <div class="card flush">{groups.unscored.map((r) => <Row r={r} />)}</div>
+            </section>
+          )}
         </div>
       )}
     </div>

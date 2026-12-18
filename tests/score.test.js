@@ -4,7 +4,9 @@ import { analyze } from '../src/lib/analyze.js';
 import { parseIngredients } from '../src/lib/ingredients.js';
 import { slide, countedIngredients } from '../src/lib/score.js';
 import { normalizeUsda } from '../src/lib/usda.js';
-import { detectKind } from '../src/lib/off.js';
+import { detectKind, searchCategory, searchProducts } from '../src/lib/off.js';
+import { CATEGORIES } from '../src/lib/categories.js';
+import { rankRows } from '../src/lib/ranking.js';
 import { combine } from '../src/lib/sources.js';
 import { jifNatural, jifCreamy } from './usda-fixtures.js';
 
@@ -455,5 +457,50 @@ describe('food or drink', () => {
   it('does not treat foods sold by volume as drinks', () => {
     expect(kind(['desserts', 'frozen-desserts', 'ice-creams'], 'Vanilla Ice Cream', '2/3 cup (130 ml)', '1.5 l')).toBe('food');
     expect(kind(['plant-based-foods', 'fats', 'vegetable-oils', 'olive-oils'], 'Olive Oil', '1 Tbsp (15 ml)', '500 ml')).toBe('food');
+  });
+});
+
+describe('search categories', () => {
+  it('lists each category once, as a food or a drink', () => {
+    expect(new Set(CATEGORIES.map((c) => c.id)).size).toBe(CATEGORIES.length);
+    expect(new Set(CATEGORIES.map((c) => c.tag)).size).toBe(CATEGORIES.length);
+    for (const c of CATEGORIES) {
+      expect(c.tag).toMatch(/^[a-z0-9-]+$/);
+      expect(['food', 'drink']).toContain(c.group);
+      expect(c.label.length).toBeGreaterThan(2);
+    }
+  });
+  it('asks the database for the category\'s products that are scanned mainly in the US', async () => {
+    const asked = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = async (url) => { asked.push(new URL(url)); return { ok: true, status: 200, json: async () => ({ hits: [{ code: '1', product_name: 'Corn Flakes', categories: ['en:breakfast-cereals'] }, { code: '', product_name: 'No barcode' }] }) }; };
+    try {
+      const found = await searchCategory('breakfast-cereals', 100, undefined, 2026);
+      expect(asked[0].searchParams.get('q')).toBe('categories:"en:breakfast-cereals" popularity_tags:("top-country-us-scans-2026" OR "top-country-us-scans-2025" OR "top-country-us-scans-2024")');
+      expect(asked[0].searchParams.get('page_size')).toBe('100');
+      expect(asked[0].searchParams.get('sort_by')).toBe('-unique_scans_n');
+      expect(found.map((p) => p.name)).toEqual(['Corn Flakes']);
+      await searchProducts('peanut "butter"');
+      expect(asked[1].searchParams.get('q')).toBe('peanut butter countries:"en:united-states"');
+      expect(asked[1].searchParams.get('page_size')).toBe('50');
+    } finally { globalThis.fetch = original; }
+  });
+});
+
+describe('ranking search results', () => {
+  const row = (name, score, estimated, protein) => ({ name, health: { score, estimated }, isProtein: Boolean(protein), protein: protein || null });
+  it('ranks complete data best first and keeps estimates apart', () => {
+    const rows = [row('a', 60, false), row('b', 100, true), row('c', 80, false), row('d', null, false), row('e', 70, true)];
+    const g = rankRows(rows, 'health');
+    expect(g.ranked.map((r) => r.name)).toEqual(['c', 'a']);
+    expect(g.estimated.map((r) => r.name)).toEqual(['b', 'e']);
+    expect(g.unscored.map((r) => r.name)).toEqual(['d']);
+  });
+  it('ranks by protein rating when asked, leaving other products unranked', () => {
+    const rows = [row('bar', 40, false, { score: 70, estimated: false }), row('oats', 100, false), row('whey', 50, false, { score: 95, estimated: false }), row('mystery', 45, false, { score: 99, estimated: true }), row('nofacts', 45, false, { score: null })];
+    const g = rankRows(rows, 'protein');
+    expect(g.ranked.map((r) => r.name)).toEqual(['whey', 'bar']);
+    expect(g.estimated.map((r) => r.name)).toEqual(['mystery']);
+    expect(g.unscored.map((r) => r.name)).toEqual(['oats', 'nofacts']);
   });
 });

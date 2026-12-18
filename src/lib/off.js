@@ -127,21 +127,28 @@ const SEARCH_FIELDS = [
   ...QUALITY_FIELDS,
 ].join(',');
 
-/**
- * The most-scanned US products matching the words typed. These are summaries: good enough to rank,
- * while the result screen loads the full record by barcode.
- */
-export async function searchProducts(query, signal) {
-  const words = query.replace(/["():\\]/g, ' ').replace(/\s+/g, ' ').trim();
-  const params = new URLSearchParams({
-    q: `${words} countries:"en:united-states"`,
-    langs: 'en',
-    page_size: '50',
-    sort_by: '-unique_scans_n',
-    fields: SEARCH_FIELDS,
-  });
+// Search results are summaries: good enough to rank, while the result screen loads the full record by barcode.
+async function runSearch(q, size, signal) {
+  const params = new URLSearchParams({ q, langs: 'en', page_size: String(size), sort_by: '-unique_scans_n', fields: SEARCH_FIELDS });
   const data = await getJson(`${SEARCH}?${params}`, signal);
   if (data && data.errors && data.errors.length) throw new Error('The food database could not run that search');
   const hits = (data && data.hits) || [];
   return hits.filter((p) => p.code && (p.product_name || p.product_name_en)).map(normalize);
+}
+
+/** The most-scanned US products matching the words typed. */
+export function searchProducts(query, signal) {
+  const words = query.replace(/["():\\]/g, ' ').replace(/\s+/g, ' ').trim();
+  return runSearch(`${words} countries:"en:united-states"`, 50, signal);
+}
+
+/**
+ * The most-scanned products filed under one category, limited to those scanned mainly in the US.
+ * The plain "sold in the US" tag is not enough here: many entries from other countries carry it too.
+ * The database marks its US-scanned products per year, so the last three years are accepted.
+ */
+export function searchCategory(tag, size, signal, year = new Date().getFullYear()) {
+  const safe = String(tag).replace(/[^a-z0-9-]/g, '');
+  const years = [year, year - 1, year - 2].map((y) => `"top-country-us-scans-${y}"`).join(' OR ');
+  return runSearch(`categories:"en:${safe}" popularity_tags:(${years})`, size, signal);
 }

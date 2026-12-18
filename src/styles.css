@@ -211,3 +211,8 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 
 /* Data check: neutral, so it is never mistaken for an allergy warning */
 .card.data-check { background: var(--note-bg); border-left: 4px solid var(--muted); }
+
+/* Category tiles on the empty search screen */
+.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cat-tile { min-height: 52px; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; font-size: 0.95rem; text-align: left; line-height: 1.2; }
+.cat-tile:active { background: var(--accent-soft); border-color: var(--accent); }

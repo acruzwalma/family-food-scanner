@@ -6,6 +6,7 @@ import {
   WEIGHTS, NUTRIENT_LINES, FIBER, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
   PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS, SOURCE_COMPARE,
 } from '../lib/rules.js';
+import { CATEGORY_POOL } from '../lib/categories.js';
 
 export function Settings() {
   const { settings, setSettings, history, clearHistory } = useStore();
@@ -131,6 +132,15 @@ export function About() {
           <li>An ingredient list that contains nutrition-panel text or another language.</li>
           <li>Ingredients or nutrition facts the database itself marks as incomplete or impossible.</li>
           <li>The date the entry was last edited is shown on every result. Entries older than {DATA_CHECKS.staleYears} years are pointed out.</li>
+        </ul>
+      </div>
+
+      <h2>Search lists</h2>
+      <div class="card">
+        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+          <li>A typed search ranks the 50 most-scanned US products that match. A category ranks its {CATEGORY_POOL} most-scanned US products.</li>
+          <li>Only products with complete data are ranked against each other. A score marked "Estimated" was worked out from partial data and often reads too high, so those products are listed separately, below the ranked list.</li>
+          <li>Categories come from the database, and a few products are filed under the wrong one.</li>
         </ul>
       </div>
 

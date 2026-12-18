@@ -1,0 +1,172 @@
+// Protein rating: how good a protein drink or powder is at its job.
+// 70 points for usable protein at an effective dose, 30 for a clean formula.
+import { names } from './ingredients.js';
+import { findAdditives, optionalPenalties, slide } from './score.js';
+import {
+  PROTEIN_WEIGHTS, PROTEIN_TIER_POINTS, COLLAGEN_CAP, PROTEIN_SOURCES, AMINO_PADDING,
+  PROTEIN_EXTRAS, cleanFormulaPoints, PROTEIN_CATEGORY, PROTEIN_FIRST_INGREDIENT, ADDED_SUGAR,
+} from './rules.js';
+
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+
+function sourceOf(leaf) {
+  return PROTEIN_SOURCES.find((s) => s.pattern.test(leaf.text) && !(s.except && s.except.test(leaf.text)));
+}
+
+/** Protein sources in label order, first one being the largest by weight. */
+export function proteinSources(parsed) {
+  const seen = new Map();
+  for (const leaf of parsed.leaves) {
+    const source = sourceOf(leaf);
+    if (source && !seen.has(source.id)) seen.set(source.id, source);
+  }
+  return [...seen.values()];
+}
+
+/** Should the protein rating be shown for this product? */
+export function isProteinProduct(product, parsed, override) {
+  if (override === true || override === false) return override;
+  if (product.isProtein === true) return true;
+  if ((product.categoriesTags || []).some((c) => PROTEIN_CATEGORY.test(c))) return true;
+  const first = parsed.leaves[0]?.text || '';
+  const named = /protein/i.test(product.name || '');
+  const basis = servingBasis(product);
+  const share = basis.protein !== null && basis.kcal ? (basis.protein * 4) / basis.kcal : null;
+  return named && PROTEIN_FIRST_INGREDIENT.test(first) && share !== null && share >= 0.4;
+}
+
+/** Protein, calories and sugar for one serving, falling back to per-100 values. */
+export function servingBasis(product) {
+  const s = product.perServing || {};
+  const h = product.per100 || {};
+  const grams = num(product.servingG);
+  const pick = (key) => {
+    if (num(s[key]) !== null) return s[key];
+    if (num(h[key]) !== null && grams) return (h[key] * grams) / 100;
+    return null;
+  };
+  return {
+    protein: pick('protein'),
+    kcal: pick('kcal'),
+    sugars: pick('sugars'),
+    addedSugars: pick('addedSugars'),
+    hasServing: num(s.protein) !== null || Boolean(grams),
+    // Density does not depend on serving size, so per-100 values work as a fallback.
+    densityProtein: num(s.protein) ?? num(h.protein),
+    densityKcal: num(s.kcal) ?? num(h.kcal),
+  };
+}
+
+export function proteinRating(product, parsed, settings = {}) {
+  const W = PROTEIN_WEIGHTS;
+  const parts = {};
+  const notes = [];
+  if (!parsed.hasText) {
+    return { score: null, reason: 'The protein rating needs an ingredient list', parts: {}, notes: [] };
+  }
+
+  // Quality: the first-listed protein decides the tier.
+  const sources = proteinSources(parsed);
+  const first = sources[0];
+  let tier = first ? first.tier : 3;
+  const plants = sources.filter((s) => s.plant);
+  if (first?.plant && plants.length >= 2) tier = 2;
+  let quality = PROTEIN_TIER_POINTS[tier];
+  const qualityDetails = [];
+  if (!first) qualityDetails.push('Protein source not recognized, rated as a single plant protein');
+  else if (tier === 4) qualityDetails.push(`${first.label}: not a complete protein and does not build muscle like whey`);
+  else if (first.plant && plants.length >= 2) qualityDetails.push(`Plant blend: ${plants.map((s) => s.label.toLowerCase()).join(', ')}`);
+  else qualityDetails.push(`Main protein: ${first.label.toLowerCase()}`);
+  const padding = names(parsed.leaves.filter((l) => AMINO_PADDING.test(l.text)));
+  if (padding.length && tier !== 4) {
+    quality = Math.max(0, quality - 5);
+    qualityDetails.push(`Free amino acids listed (${padding.join(', ')}): these can inflate the protein number`);
+  }
+  parts.quality = { label: 'Protein quality', max: W.quality, points: quality, details: qualityDetails, tier };
+
+  const basis = servingBasis(product);
+
+  // Dose: 20 to 40 g per serving (ISSN position stand, 2017).
+  if (basis.protein !== null && basis.hasServing) {
+    parts.dose = {
+      label: 'Effective dose', max: W.dose, available: true,
+      points: Math.min(1, basis.protein / 20) * W.dose,
+      details: [`${Math.round(basis.protein)} g protein per serving (20 to 40 g is the effective range)`],
+    };
+  } else parts.dose = { label: 'Effective dose', max: W.dose, available: false, points: 0, details: ['Protein per serving not known'] };
+
+  // Density: share of calories that come from protein.
+  if (basis.densityProtein !== null && basis.densityKcal) {
+    const share = Math.min(1, (basis.densityProtein * 4) / basis.densityKcal);
+    parts.density = {
+      label: 'Protein density', max: W.density, available: true,
+      points: W.density - slide(share, 0.3, 0.7, W.density),
+      details: [`${Math.round(share * 100)}% of calories from protein`],
+      share,
+    };
+  } else parts.density = { label: 'Protein density', max: W.density, available: false, points: 0, details: ['Calories not known'] };
+
+  // Clean formula.
+  const extras = names(parsed.leaves.filter((l) => PROTEIN_EXTRAS.some((re) => re.test(l.text))));
+  parts.clean = {
+    label: 'Clean formula', max: W.clean, points: cleanFormulaPoints(extras.length),
+    details: extras.length ? [`${extras.length} extra${extras.length === 1 ? '' : 's'}: ${extras.slice(0, 6).join(', ')}${extras.length > 6 ? '…' : ''}`] : ['No sweeteners, gums, flavors, fillers or added oils'],
+  };
+
+  // Added sugar per serving.
+  const hasSweetener = parsed.leaves.some((l) => ADDED_SUGAR.test(l.text));
+  let sugar = basis.addedSugars;
+  if (sugar === null) sugar = hasSweetener ? basis.sugars : 0;
+  if (sugar !== null) {
+    parts.sugar = {
+      label: 'Added sugar', max: W.sugar, available: true, points: slide(sugar, 1, 10, W.sugar),
+      details: [sugar > 0 ? `${Math.round(sugar * 10) / 10} g per serving` : 'None'],
+    };
+  } else parts.sugar = { label: 'Added sugar', max: W.sugar, available: false, points: 0, details: ['Sugar per serving not known'] };
+
+  const risky = findAdditives(product, parsed);
+  parts.additives = {
+    label: 'Risky additives', max: W.additives,
+    points: risky.some((a) => a.tier === 'A') ? 0 : risky.length ? 2 : W.additives,
+    details: risky.length ? risky.map((a) => a.name) : ['None'],
+  };
+
+  const list = Object.values(parts);
+  for (const p of list) {
+    if (p.available === undefined) p.available = true;
+    p.points = Math.round(p.points);
+  }
+  const available = list.filter((p) => p.available);
+  let score = (available.reduce((s, p) => s + p.points, 0) / available.reduce((s, p) => s + p.max, 0)) * 100;
+
+  const optional = optionalPenalties(parsed, settings.penalties);
+  score -= optional.reduce((s, p) => s + p.points, 0);
+  let cap = null;
+  if (tier === 4 && score > COLLAGEN_CAP) {
+    score = COLLAGEN_CAP;
+    cap = { limit: COLLAGEN_CAP, reason: `Collagen as the main protein limits the rating to ${COLLAGEN_CAP}` };
+  }
+  score = Math.max(0, Math.min(100, Math.round(score)));
+
+  // Estimated leucine per serving, against the ISSN target of 700 to 3,000 mg.
+  let leucineMg = null;
+  if (basis.protein !== null && basis.hasServing && first && tier !== 4) {
+    const used = first.plant && plants.length >= 2 ? plants : [first];
+    const known = used.filter((s) => s.leucine);
+    if (known.length) {
+      const pct = known.reduce((s, x) => s + x.leucine, 0) / known.length;
+      leucineMg = Math.round((basis.protein * pct * 10) / 10) * 10;
+    }
+  }
+  notes.push('Heavy metals such as lead are not on the label and cannot be scored. Look for a third-party testing seal.');
+
+  return {
+    score, parts, optional, cap, notes,
+    estimated: product.source === 'label' || available.length < list.length,
+    facts: {
+      proteinPerServing: basis.hasServing ? basis.protein : null,
+      proteinPer100kcal: basis.densityProtein !== null && basis.densityKcal ? (basis.densityProtein / basis.densityKcal) * 100 : null,
+      leucineMg,
+    },
+  };
+}

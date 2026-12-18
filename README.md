@@ -1,1 +1,76 @@
-# family-food-scanner
+# Family Food Scanner
+
+A private web app for scanning packaged foods. It gives each product a 0-100 health score, warns about
+gluten and peanut, and ranks brands when you search for a food. It installs to a phone's home screen
+and costs nothing to run.
+
+## What it does
+
+- **Scan** a barcode with the phone camera, or type the number.
+- **Health score** out of 100: processing (40), nutrition (30), ingredient simplicity (15), additives (15).
+- **Allergy warnings** for gluten and peanut, each set to off, relaxed or strict per person.
+- **Optional penalties** each person can switch on: seed oils, artificial sweeteners, emulsifiers and gums, "natural flavors".
+- **Gut comfort add-on**: a Low / Moderate / High rating for common digestive triggers, with a person's known triggers highlighted.
+- **Protein rating** out of 100, shown automatically on protein drinks and powders.
+- **Search** a food and see brands ranked best first.
+- **Label photo**: when a barcode is not in the database, photograph the ingredient list and the phone reads it.
+- **History**, light and dark themes, and accent colors.
+
+The app never says a food is safe for an allergy. Always check the label.
+
+## How it works
+
+- Food data comes from [Open Food Facts](https://world.openfoodfacts.org), a free, volunteer-run database.
+- Settings, history and label-photo products are stored on each phone. There is no server and no account.
+- Label photos are read on the phone and are not uploaded.
+- Every scoring rule and ingredient list is in `src/lib/rules.js`. The app's "How the scores work" page
+  (Settings) shows the same rules in plain words.
+
+## Run it on a computer
+
+Requires Node.js 20 or newer.
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Run the scoring tests:
+
+```bash
+npm test
+```
+
+## Put it online
+
+The app is a static site. Build it with:
+
+```bash
+npm run build
+```
+
+The finished site is the `dist` folder. Any static host works; set the build command to `npm run build`
+and the output folder to `dist`. The camera only works over HTTPS, which these hosts provide.
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `src/lib/rules.js` | Score weights, thresholds, additive lists, allergen and trigger patterns |
+| `src/lib/score.js` | Health score |
+| `src/lib/allergens.js` | Gluten and peanut checks |
+| `src/lib/gut.js` | Gut comfort rating |
+| `src/lib/protein.js` | Protein rating |
+| `src/lib/ingredients.js` | Ingredient text parser |
+| `src/lib/off.js` | Open Food Facts lookups and search |
+| `src/lib/scanner.js`, `src/lib/ocr.js` | Camera barcode reader and label text reader |
+| `src/screens/` | The app's screens |
+| `tests/` | Scoring tests and sample products |
+
+## Planned for version 2
+
+Favorites and recipes, healthier swaps for uploaded recipes, trigger discovery from a food log, a shared
+family database with sign-in, and a store finder by zip code.

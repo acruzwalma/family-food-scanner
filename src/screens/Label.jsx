@@ -1,0 +1,154 @@
+import { useState } from 'preact/hooks';
+import { useStore, go } from '../store.jsx';
+import { Segmented, TopBar } from '../ui.jsx';
+
+const toNum = (v) => {
+  const n = parseFloat(String(v).replace(',', '.'));
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
+const show = (v) => (v === null || v === undefined ? '' : String(Math.round(v * 10) / 10));
+
+export function Label({ code }) {
+  const { custom, saveCustom } = useStore();
+  const existing = custom[code];
+  const [step, setStep] = useState(existing ? 2 : 1);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [error, setError] = useState('');
+  const [text, setText] = useState(existing?.ingredientsText || '');
+  const [form, setForm] = useState(() => ({
+    name: existing?.name || '',
+    kind: existing?.kind || 'food',
+    serving: show(existing?.servingG),
+    sugars: show(existing?.perServing?.sugars),
+    sodium: show(existing?.perServing?.sodiumMg),
+    satFat: show(existing?.perServing?.satFat),
+    fiber: show(existing?.perServing?.fiber),
+    isProtein: Boolean(existing?.isProtein),
+    protein: show(existing?.perServing?.protein),
+    kcal: show(existing?.perServing?.kcal),
+  }));
+  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.currentTarget.type === 'checkbox' ? e.currentTarget.checked : e.currentTarget.value }));
+
+  const onPhoto = async (e) => {
+    const file = e.currentTarget.files && e.currentTarget.files[0];
+    if (!file) return;
+    setBusy(true);
+    setError('');
+    setProgress(0);
+    try {
+      const { readText, extractIngredients } = await import('../lib/ocr.js');
+      const raw = await readText(file, setProgress);
+      const found = extractIngredients(raw);
+      setText(found);
+      if (!found) setError('No text could be read from that photo. Try again in better light, or type the ingredients.');
+      setStep(2);
+    } catch {
+      setError('The photo could not be read. You can type the ingredients instead.');
+      setStep(2);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const finish = () => {
+    const serving = toNum(form.serving);
+    const perServing = {
+      sugars: toNum(form.sugars), addedSugars: null, sodiumMg: toNum(form.sodium), satFat: toNum(form.satFat),
+      fiber: toNum(form.fiber), protein: form.isProtein ? toNum(form.protein) : null, kcal: form.isProtein ? toNum(form.kcal) : null, fat: null,
+    };
+    // The health score compares per 100 g, which needs the serving size.
+    const per100 = Object.fromEntries(Object.entries(perServing).map(([k, v]) => [k, v === null || !serving ? null : (v / serving) * 100]));
+    saveCustom({
+      code, name: form.name.trim() || 'Product from label photo', brand: '', image: '', quantity: '',
+      ingredientsText: text.trim(), ingredientsCount: null, novaGroup: null, additivesTags: [], allergensTags: [],
+      tracesTags: [], labelsTags: [], categoriesTags: [], per100, perServing, servingText: serving ? `${serving} ${form.kind === 'drink' ? 'ml' : 'g'}` : '',
+      servingG: serving, kind: form.kind, isProtein: form.isProtein, source: 'label',
+    });
+    go(`/product/${code}`);
+  };
+
+  const unit = form.kind === 'drink' ? 'ml' : 'g';
+  const numbersNeedServing = !toNum(form.serving) && [form.sugars, form.sodium, form.satFat, form.fiber].some((v) => toNum(v) !== null) && form.kind !== 'powder';
+
+  return (
+    <div class="screen no-nav">
+      <TopBar title="Label photo" onBack={step > 1 && !existing ? () => setStep(step - 1) : undefined} />
+      <div class="steps" aria-hidden="true">{[1, 2, 3].map((i) => <i class={i <= step ? 'on' : ''} />)}</div>
+
+      {step === 1 && (
+        <div class="stack">
+          <h2>1. Photo the ingredient list</h2>
+          <p class="muted">Fill the frame with the ingredients, keep the package flat, and avoid glare. The photo is read on your phone and is not uploaded anywhere.</p>
+          {busy ? (
+            <div class="card">
+              <p>Reading the label… {Math.round(progress * 100)}%</p>
+              <div class="progress"><i style={{ width: `${progress * 100}%` }} /></div>
+              <p class="muted small" style={{ margin: '8px 0 0' }}>The first photo takes longer while the reader loads.</p>
+            </div>
+          ) : (
+            <div class="stack">
+              <label class="btn primary block">
+                Take a photo
+                <input type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} />
+              </label>
+              <label class="btn block">
+                Choose from photos
+                <input type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} />
+              </label>
+              <button class="btn quiet block" onClick={() => setStep(2)}>Type the ingredients instead</button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {step === 2 && (
+        <div class="stack">
+          <h2>2. Check the text</h2>
+          <p class="muted">Fix any misread words. Keep "contains" and "may contain" statements: the allergy check uses them.</p>
+          {error && <p class="error">{error}</p>}
+          <label class="field"><span>Ingredients</span>
+            <textarea value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder="Peanuts, salt." />
+          </label>
+          <label class="field"><span>Product name <small>(optional)</small></span>
+            <input type="text" value={form.name} onInput={set('name')} placeholder="Brand and product" />
+          </label>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: 4 }}>What is it?</div>
+            <Segmented label="Kind of product" value={form.kind} onChange={(kind) => setForm((f) => ({ ...f, kind }))}
+              options={[{ value: 'food', label: 'Food' }, { value: 'drink', label: 'Drink' }, { value: 'powder', label: 'Powder to mix' }]} />
+          </div>
+          <button class="btn primary block" disabled={!text.trim()} onClick={() => setStep(3)}>Next</button>
+          {!existing && <button class="btn quiet block" onClick={() => setStep(1)}>Retake the photo</button>}
+        </div>
+      )}
+
+      {step === 3 && (
+        <div class="stack">
+          <h2>3. Nutrition numbers</h2>
+          <p class="muted">Copy these from the Nutrition Facts panel, per serving. You can skip this step: the score will then use processing, simplicity and additives only.</p>
+          <div class="grid2">
+            <label class="field"><span>Serving size ({unit})</span><input type="number" inputmode="decimal" min="0" value={form.serving} onInput={set('serving')} /></label>
+            <label class="field"><span>Total sugars (g)</span><input type="number" inputmode="decimal" min="0" value={form.sugars} onInput={set('sugars')} /></label>
+            <label class="field"><span>Sodium (mg)</span><input type="number" inputmode="decimal" min="0" value={form.sodium} onInput={set('sodium')} /></label>
+            <label class="field"><span>Saturated fat (g)</span><input type="number" inputmode="decimal" min="0" value={form.satFat} onInput={set('satFat')} /></label>
+            <label class="field"><span>Fiber (g)</span><input type="number" inputmode="decimal" min="0" value={form.fiber} onInput={set('fiber')} /></label>
+          </div>
+          {numbersNeedServing && <p class="error small">Add the serving size so the numbers can be compared fairly.</p>}
+          <label class="check-row">
+            <input type="checkbox" checked={form.isProtein} onChange={set('isProtein')} />
+            <span><b style={{ fontWeight: 600 }}>This is a protein drink or powder</b> <span class="muted small">adds the protein rating</span></span>
+          </label>
+          {form.isProtein && (
+            <div class="grid2">
+              <label class="field"><span>Protein (g)</span><input type="number" inputmode="decimal" min="0" value={form.protein} onInput={set('protein')} /></label>
+              <label class="field"><span>Calories</span><input type="number" inputmode="decimal" min="0" value={form.kcal} onInput={set('kcal')} /></label>
+            </div>
+          )}
+          <button class="btn primary block" disabled={numbersNeedServing} onClick={finish}>See the score</button>
+          <button class="btn quiet block" onClick={() => setStep(2)}>Back to the text</button>
+        </div>
+      )}
+    </div>
+  );
+}

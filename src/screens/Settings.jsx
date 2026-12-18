@@ -1,0 +1,134 @@
+import { useState } from 'preact/hooks';
+import { useStore, go } from '../store.jsx';
+import { AllergyEditor, PenaltyEditor, GutEditor, ThemeEditor } from '../prefs.jsx';
+import { TopBar } from '../ui.jsx';
+import {
+  WEIGHTS, NUTRIENT_LINES, FIBER, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
+  PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP,
+} from '../lib/rules.js';
+
+export function Settings() {
+  const { settings, setSettings, history, clearHistory } = useStore();
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div class="screen">
+      <h1>Settings</h1>
+      <p class="muted">Saved on this phone only.</p>
+
+      <h2 style={{ marginTop: 16 }}>Allergies</h2>
+      <div class="card"><AllergyEditor settings={settings} setSettings={setSettings} /></div>
+
+      <h2>Optional score penalties</h2>
+      <div class="card"><PenaltyEditor settings={settings} setSettings={setSettings} /></div>
+
+      <h2>Add-ons</h2>
+      <div class="card"><GutEditor settings={settings} setSettings={setSettings} /></div>
+
+      <h2>Appearance</h2>
+      <div class="card"><ThemeEditor settings={settings} setSettings={setSettings} /></div>
+
+      <h2>History</h2>
+      <div class="card">
+        {confirming ? (
+          <div class="stack">
+            <p>Remove all {history.length} scans from this phone?</p>
+            <div class="row">
+              <button class="btn grow" onClick={() => setConfirming(false)}>Cancel</button>
+              <button class="btn grow" style={{ borderColor: 'var(--bad)', color: 'var(--bad)' }} onClick={() => { clearHistory(); setConfirming(false); }}>Clear history</button>
+            </div>
+          </div>
+        ) : (
+          <button class="btn block" disabled={history.length === 0} onClick={() => setConfirming(true)}>
+            {history.length === 0 ? 'History is empty' : `Clear history (${history.length})`}
+          </button>
+        )}
+      </div>
+
+      <button class="btn block" onClick={() => go('/about')}>How the scores work</button>
+      <p class="center small muted" style={{ marginTop: 14 }}>Food data from Open Food Facts. Always check the label for allergies.</p>
+    </div>
+  );
+}
+
+export function About() {
+  const tier = (t) => ADDITIVES.filter((a) => a.tier === t);
+  return (
+    <div class="screen no-nav">
+      <TopBar title="How the scores work" />
+
+      <h2>Health score (0 to 100)</h2>
+      <div class="card">
+        <table class="plain">
+          <tr><th>Part</th><th>Points</th><th>Full points for</th></tr>
+          <tr><td>Processing</td><td>{WEIGHTS.processing}</td><td>Whole or minimally processed food (NOVA group 1). Ultra-processed foods earn 0 to 10.</td></tr>
+          <tr><td>Nutrition</td><td>{WEIGHTS.nutrition}</td><td>Low sugar, sodium and saturated fat; high fiber</td></tr>
+          <tr><td>Simplicity</td><td>{WEIGHTS.simplicity}</td><td>Three ingredients or fewer. Added vitamins and minerals are not counted.</td></tr>
+          <tr><td>Additives</td><td>{WEIGHTS.additives}</td><td>No additives from the lists below</td></tr>
+        </table>
+        <p class="small muted" style={{ margin: '10px 0 0' }}>
+          {BANDS.map((b) => `${b.min}+ ${b.label}`).join(' · ')}
+        </p>
+      </div>
+
+      <h2>Nutrition lines (per 100 g)</h2>
+      <div class="card">
+        <table class="plain">
+          <tr><th>Nutrient</th><th>Points</th><th>Full at</th><th>Zero at</th></tr>
+          <tr><td>Sugar</td><td>{NUTRIENT_LINES.sugar.points}</td><td>{NUTRIENT_LINES.sugar.low} g</td><td>{NUTRIENT_LINES.sugar.high} g</td></tr>
+          <tr><td>Sodium</td><td>{NUTRIENT_LINES.sodium.points}</td><td>{NUTRIENT_LINES.sodium.low} mg</td><td>{NUTRIENT_LINES.sodium.high} mg</td></tr>
+          <tr><td>Saturated fat</td><td>{NUTRIENT_LINES.satFat.points}</td><td>{NUTRIENT_LINES.satFat.low} g</td><td>{NUTRIENT_LINES.satFat.high} g</td></tr>
+          <tr><td>Fiber</td><td>{FIBER.points}</td><td>{FIBER.full} g or more</td><td>0 g</td></tr>
+        </table>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+          <li>Drinks use half of each sugar, sodium and saturated fat line.</li>
+          <li>Sugar counts only when a sweetener or juice is in the ingredient list.</li>
+          <li>Nuts, seeds, their butters and olive oil are exempt from the saturated fat penalty.</li>
+          <li>Powders are scored as mixed, not as dry powder.</li>
+        </ul>
+      </div>
+
+      <h2>Additives</h2>
+      <div class="card">
+        <p><b>Documented risk, −{ADDITIVE_PENALTY.A} each</b></p>
+        <ul class="small" style={{ marginTop: 0, paddingLeft: 18 }}>{tier('A').map((a) => <li>{a.name}{a.cap ? ` (also limits the score to ${a.cap})` : ''}</li>)}</ul>
+        <p><b>Moderate concern, −{ADDITIVE_PENALTY.B} each</b></p>
+        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>{tier('B').map((a) => <li>{a.name}</li>)}</ul>
+      </div>
+
+      <h2>Optional penalties</h2>
+      <div class="card">
+        <p class="small muted">Precautionary. Each applies only if you turn it on in Settings.</p>
+        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>{OPTIONAL_PENALTIES.map((p) => <li><b>{p.label}</b> −{p.points}: {p.blurb}</li>)}</ul>
+      </div>
+
+      <h2>Protein rating (0 to 100)</h2>
+      <div class="card">
+        <p class="small muted">Shown only on protein drinks and powders, next to the health score.</p>
+        <table class="plain">
+          <tr><th>Part</th><th>Points</th><th>Full points for</th></tr>
+          <tr><td>Protein quality</td><td>{PROTEIN_WEIGHTS.quality}</td><td>Whey, milk protein, casein or egg</td></tr>
+          <tr><td>Effective dose</td><td>{PROTEIN_WEIGHTS.dose}</td><td>20 g or more protein per serving</td></tr>
+          <tr><td>Protein density</td><td>{PROTEIN_WEIGHTS.density}</td><td>70% or more of calories from protein</td></tr>
+          <tr><td>Clean formula</td><td>{PROTEIN_WEIGHTS.clean}</td><td>No sweeteners, gums, flavors, fillers or added oils</td></tr>
+          <tr><td>Added sugar</td><td>{PROTEIN_WEIGHTS.sugar}</td><td>1 g or less per serving</td></tr>
+          <tr><td>Risky additives</td><td>{PROTEIN_WEIGHTS.additives}</td><td>None from the additive lists</td></tr>
+        </table>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+          <li>Quality: soy or a blend of plant proteins earns {PROTEIN_TIER_POINTS[2]}; a single plant protein earns {PROTEIN_TIER_POINTS[3]}; collagen earns {PROTEIN_TIER_POINTS[4]} and limits the rating to {COLLAGEN_CAP}.</li>
+          <li>Leucine is estimated from the protein source: {PROTEIN_SOURCES.filter((s) => s.leucine).map((s) => `${s.label.toLowerCase()} ${s.leucine}%`).join(', ')}.</li>
+          <li>Sources: ISSN position stand on protein (2017); Gorissen 2018; Mathai 2017; Reid-McCann 2025; Oikawa 2020.</li>
+        </ul>
+      </div>
+
+      <h2>Limits</h2>
+      <div class="card">
+        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+          <li>Data comes from Open Food Facts, which volunteers fill in. It can be wrong, incomplete or out of date.</li>
+          <li>The app never says a food is safe for an allergy. Always read the label.</li>
+          <li>Gut comfort is a guide to likely triggers, not a diagnosis.</li>
+          <li>A score marked "Estimated" was worked out with some data missing.</li>
+        </ul>
+      </div>
+    </div>
+  );
+}

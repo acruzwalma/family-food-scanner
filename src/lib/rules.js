@@ -1,0 +1,207 @@
+// Every list the scores depend on lives here, so it can be reviewed and changed in one place.
+
+// ---------- Health score weights ----------
+export const WEIGHTS = { processing: 40, nutrition: 30, simplicity: 15, additives: 15 };
+
+export const NOVA_POINTS = { 1: 40, 2: 34, 3: 26 };
+// Ultra-processed foods earn 0 to 10 depending on how many industrial markers they contain.
+export function novaFourPoints(markerCount) {
+  if (markerCount <= 1) return 10;
+  if (markerCount <= 3) return 5;
+  return 0;
+}
+
+// Per 100 g. Full points at or below `low`, none at or above `high`. Drinks use half of each line.
+// Source: UK front-of-pack nutrition label thresholds.
+export const NUTRIENT_LINES = {
+  sugar: { points: 12, low: 5, high: 22.5 },
+  sodium: { points: 8, low: 120, high: 600 }, // mg
+  satFat: { points: 5, low: 1.5, high: 5 },
+};
+export const FIBER = { points: 5, full: 6 }; // g per 100 g, more is better
+
+export const SIMPLICITY_STEPS = [
+  { max: 3, points: 15 },
+  { max: 5, points: 12 },
+  { max: 9, points: 8 },
+  { max: 14, points: 4 },
+  { max: Infinity, points: 0 },
+];
+
+export const BANDS = [
+  { min: 75, id: 'excellent', label: 'Excellent' },
+  { min: 50, id: 'good', label: 'Good' },
+  { min: 25, id: 'poor', label: 'Poor' },
+  { min: 0, id: 'bad', label: 'Bad' },
+];
+
+// A powder is scored as mixed: one serving stirred into this much liquid.
+export const POWDER_PREPARED_ML = 250;
+export const POWDER_DEFAULT_SERVING_G = 30;
+
+// ---------- Additives ----------
+// tier A: documented risk, minus 8 each. tier B: moderate concern, minus 3 each.
+export const ADDITIVES = [
+  { id: 'nitrite', name: 'Nitrites / nitrates', tier: 'A', e: ['e249', 'e250', 'e251', 'e252'], pattern: /\b(sodium|potassium) nitr(ite|ate)\b/ },
+  { id: 'pho', name: 'Partially hydrogenated oil', tier: 'A', e: [], pattern: /partially[- ]hydrogenated/, cap: 30 },
+  { id: 'bromate', name: 'Potassium bromate', tier: 'A', e: ['e924', 'e924a'], pattern: /\bbromated?\b/ },
+  { id: 'red3', name: 'Red 3 (erythrosine)', tier: 'A', e: ['e127'], pattern: /\bred\s*(no\.?\s*|#\s*)?3\b|erythrosine/ },
+  { id: 'tio2', name: 'Titanium dioxide', tier: 'A', e: ['e171'], pattern: /titanium dioxide/ },
+  { id: 'bvo', name: 'Brominated vegetable oil', tier: 'A', e: ['e443'], pattern: /brominated vegetable oil/ },
+  { id: 'bha', name: 'BHA', tier: 'B', e: ['e320'], pattern: /\bbha\b|butylated hydroxyanisole/ },
+  { id: 'bht', name: 'BHT', tier: 'B', e: ['e321'], pattern: /\bbht\b|butylated hydroxytoluene/ },
+  { id: 'yellow5', name: 'Yellow 5 (tartrazine)', tier: 'B', e: ['e102'], pattern: /\byellow\s*(no\.?\s*|#\s*)?5\b|tartrazine/ },
+  { id: 'quinoline', name: 'Quinoline yellow', tier: 'B', e: ['e104'], pattern: /quinoline yellow/ },
+  { id: 'yellow6', name: 'Yellow 6 (sunset yellow)', tier: 'B', e: ['e110'], pattern: /\byellow\s*(no\.?\s*|#\s*)?6\b|sunset yellow/ },
+  { id: 'carmoisine', name: 'Carmoisine', tier: 'B', e: ['e122'], pattern: /carmoisine|azorubine/ },
+  { id: 'ponceau', name: 'Ponceau 4R', tier: 'B', e: ['e124'], pattern: /ponceau/ },
+  { id: 'red40', name: 'Red 40 (allura red)', tier: 'B', e: ['e129'], pattern: /\bred\s*(no\.?\s*|#\s*)?40\b|allura red/ },
+];
+export const ADDITIVE_PENALTY = { A: 8, B: 3 };
+
+// ---------- Optional, per-person penalties (precautionary) ----------
+export const OPTIONAL_PENALTIES = [
+  {
+    id: 'seedOils', label: 'Seed oils', points: 5,
+    blurb: 'Soybean, canola, corn, sunflower and similar oils. The evidence is debated.',
+    pattern: /\b(soy(bean)?|canola|rapeseed|corn|cottonseed|sunflower|safflower|grapeseed|rice bran|vegetable)\s+oil\b/,
+  },
+  {
+    id: 'sweeteners', label: 'Artificial sweeteners', points: 5,
+    blurb: 'Sucralose, aspartame, acesulfame K and saccharin. Stevia and monk fruit are not counted.',
+    pattern: /sucralose|aspartame|acesulfame|saccharin|neotame|advantame/,
+  },
+  {
+    id: 'emulsifiers', label: 'Emulsifiers and gums', points: 3,
+    blurb: 'Lecithin, mono- and diglycerides, polysorbates, carrageenan, xanthan and guar gum.',
+    pattern: /lecithin|mono-?\s*(and|&)?\s*-?\s*diglycerides|monoglycerides|diglycerides|polysorbate|stearoyl lactylate|\bdatem\b|polyglycerol|sorbitan|carboxymethyl|cellulose (gum|gel)|carrageenan|\b(xanthan|guar|gellan|locust bean|acacia|arabic|tara)\b/,
+  },
+  {
+    id: 'naturalFlavors', label: '"Natural flavors"', points: 2,
+    blurb: 'A catch-all term that can cover many undisclosed ingredients.',
+    pattern: /natural(ly)?\s+(\w+\s+)?flavou?r/,
+  },
+];
+
+// ---------- Ingredient patterns ----------
+// Signs of ultra-processing: substances not used in home cooking.
+export const UPF_MARKERS = [
+  /flavou?r(s|ing|ings)?\b/,
+  /sucralose|aspartame|acesulfame|saccharin|neotame|advantame|cyclamate|stevi(a|ol)|rebaudioside|\breb [a-m]\b|monk fruit|luo han guo/,
+  /sorbitol|maltitol|xylitol|erythritol|mannitol|isomalt|lactitol/,
+  /high[- ]fructose|corn syrup|glucose[- ]fructose|glucose syrup|maltodextrin|\bdextrose\b|invert(ed)? sugar|\bfructose\b|polydextrose/,
+  /protein (isolate|concentrate)|hydroly[sz]ed|collagen|peptides|caseinate|\b(whey|soy|pea|milk|rice|wheat) protein\b|textured (vegetable|soy)/,
+  /modified .*starch/,
+  /hydrogenated|interesterified/,
+  /lecithin|mono-?\s*(and|&)?\s*-?\s*diglycerides|monoglycerides|diglycerides|polysorbate|stearoyl lactylate|\bdatem\b|polyglycerol|sorbitan/,
+  /carboxymethyl|cellulose (gum|gel)|carrageenan|\b(xanthan|guar|gellan|locust bean|tara) gum\b|gum (arabic|acacia)/,
+  /\bcolou?r(s|ed|ing|ings)?\b|\b(red|yellow|blue|green)\s*(no\.?\s*|#\s*)?\d+\b|titanium dioxide|\blake\b/,
+  /monosodium glutamate|\bmsg\b|disodium (inosinate|guanylate)/,
+];
+
+// Carbonation is an ultra-processing marker in soft drinks, but plain sparkling water is not
+// ultra-processed, so it only counts alongside at least one other marker.
+export const CARBONATION = /carbonated|carbon dioxide|soda water|seltzer/;
+
+export const ADDED_SUGAR = /\bsugars?\b|syrup|\bhoney\b|molasses|\bdextrose\b|\bfructose\b|\bglucose\b|maltose|sucrose|\bagave\b|nectar|cane juice|caramel\b|treacle|jaggery|panela/;
+export const JUICE = /\bjuice\b|\bpuree concentrate\b/;
+export const ADDED_SALT = /\bsalt\b/;
+export const ADDED_FAT = /\boil\b|\bbutter\b|shortening|\blard\b|margarine/;
+export const CULINARY = /^(organic |extra virgin |virgin |refined |unrefined |pure |raw |sea |kosher |iodized |granulated |cane |brown |powdered )*(olive oil|[a-z ]*\boil|butter|ghee|sugar|salt|honey|maple syrup|vinegar|[a-z ]*starch|lard)$/;
+
+// Added vitamins and minerals are not counted as ingredients.
+export const FORTIFICANT = /vitamin|niacin|riboflavin|thiamin|folic acid|folate|\biron\b|ferrous|ferric|\bzinc\b|pyridoxine|cobalamin|ascorb|tocopher|biotin|pantothen|calciferol|retinyl|palmitate|potassium iodide|magnesium (oxide|phosphate|sulfate|citrate)|manganese|\bcopper\b|cupric|selenite|selenium|chromium|molybd|phytonadione|menaquinone|beta[- ]carotene|calcium (carbonate|phosphate|citrate|pantothenate)|tricalcium phosphate|dicalcium phosphate|\biodine\b|choline|inositol|minerals?\b/;
+
+// Foods whose fat is supported by evidence: exempt from the saturated fat penalty.
+export const HEALTHY_FAT_FIRST = /\b(almonds?|peanuts?|cashews?|walnuts?|pecans?|pistachios?|hazelnuts?|macadamias?|brazil nuts?|pine nuts?|nuts|sunflower (seeds?|kernels?)|pumpkin seeds?|pepitas|sesame( seeds?)?|tahini|chia( seeds?)?|flax(seeds?)?|hemp (seeds?|hearts)|olive oil)\b/;
+export const UNHEALTHY_FAT = /hydrogenated|\bpalm\b|shortening|coconut oil|\blard\b|tallow|cocoa butter|chocolate|\bcream\b|cheese|\bbutter\b(?! *(milk))/;
+export const NUT_BUTTER_NAME = /(peanut|almond|cashew|sunflower|hazelnut|walnut|pecan|seed|nut) butter/;
+
+// ---------- Allergens ----------
+export const ALLERGENS = {
+  gluten: {
+    label: 'Gluten',
+    tag: /gluten|wheat|barley|rye|spelt|kamut|oats/,
+    contains: /\bwheat\b(?![- ]free)|\bbarley\b|\brye\b|\bmalt(ed)?\b|\bspelt\b|semolina|\bdurum\b|\bfarro\b|kamut|khorasan|triticale|einkorn|\bemmer\b|bulgur|couscous|seitan|\bgraham\b|\bfarina\b|brewer'?s yeast|\bgluten\b(?![- ]free)/,
+    // In US labeling, plain "flour" means wheat flour.
+    exact: /^(organic |enriched |unbleached |bleached |all[- ]purpose |white |whole[- ]grain |unbromated )*flour$/,
+    crossContact: /\boats?\b|oatmeal|\boat (flour|bran|fiber|fibre)\b/,
+    crossContactNote: 'Oats are often contaminated with gluten unless certified gluten-free',
+    freeLabel: /gluten[- ]free|no[- ]gluten/,
+  },
+  peanut: {
+    label: 'Peanut',
+    tag: /peanut/,
+    contains: /\bpeanuts?\b(?![- ]free)|groundnut|arachis|monkey nuts?/,
+    exact: null,
+    crossContact: null,
+    freeLabel: /peanut[- ]free/,
+  },
+};
+
+// ---------- Gut comfort ----------
+// `fodmap: true` groups drive the Low / Moderate / High rating.
+export const GUT_TRIGGERS = [
+  { id: 'polyols', label: 'Sugar alcohols', examples: 'sorbitol, maltitol, xylitol', fodmap: true, strong: true,
+    pattern: /sorbitol|maltitol|xylitol|mannitol|isomalt|lactitol|erythritol|sugar alcohol/ },
+  { id: 'fibers', label: 'Added fibers', examples: 'inulin, chicory root', fodmap: true,
+    pattern: /inulin|chicory|oligofructose|fructo-?oligosaccharide|galacto-?oligosaccharide|\bfos\b|\bgos\b/ },
+  { id: 'lactose', label: 'Lactose', examples: 'milk, whey, cream', fodmap: true,
+    pattern: /\b(milk|whey|cream|lactose|buttermilk|yogurt|yoghurt|dairy)\b/,
+    except: /(coconut|almond|oat|soy|rice|cashew|hemp|pea|macadamia|nut)\s*(milk|cream)|cream of tartar|whey protein isolate|milk protein isolate|lactose[- ]free|non-?\s?dairy|cocoa butter|milk thistle/ },
+  { id: 'fructose', label: 'Excess fructose', examples: 'high-fructose corn syrup, agave, honey', fodmap: true,
+    pattern: /high[- ]fructose|\bagave\b|\bhoney\b|\bfructose\b|(apple|pear|mango) (juice|puree|concentrate)|fruit juice concentrate/ },
+  { id: 'fructans', label: 'Wheat, onion and garlic', examples: 'wheat flour, onion powder, garlic', fodmap: true,
+    pattern: /\bwheat\b|\brye\b|\bbarley\b|\bonions?\b|\bgarlic\b|shallot|\bleeks?\b/,
+    exact: /^(organic |enriched |unbleached |bleached |all[- ]purpose |white |whole[- ]grain )*flour$/ },
+  { id: 'legumes', label: 'Beans and legumes', examples: 'chickpeas, lentils, soy flour', fodmap: true,
+    pattern: /\bbeans?\b|chickpeas?|garbanzo|lentils?|soy flour|soybeans?\b|split peas?|hummus|cashews?|pistachios?/,
+    except: /\boils?\b|lecithin|green beans?|vanilla beans?|cocoa beans?|coffee beans?|locust bean|bean gum/ },
+  { id: 'fat', label: 'High-fat foods', examples: 'from the nutrition panel', fodmap: false, nutrient: true },
+  { id: 'caffeine', label: 'Caffeine', examples: 'coffee, tea, guarana', fodmap: false,
+    pattern: /caffeine|\bcoffee\b|espresso|guarana|yerba mate|\b(black|green|white|oolong) tea\b|matcha|\btea\b|kola nut/ },
+  { id: 'carbonation', label: 'Carbonation', examples: 'carbonated water', fodmap: false,
+    pattern: /carbonated|sparkling|soda water|seltzer|carbon dioxide/ },
+  { id: 'spicy', label: 'Spicy ingredients', examples: 'chili, cayenne, jalapeño', fodmap: false,
+    pattern: /chil(i|e|li)(es|s)?\b|cayenne|jalape|habanero|capsaicin|hot sauce|red pepper|sriracha|serrano|chipotle|wasabi|horseradish/ },
+  { id: 'reflux', label: 'Reflux triggers', examples: 'tomato, citrus, mint, chocolate', fodmap: false,
+    pattern: /tomato|\b(orange|lemon|lime|grapefruit)\b|peppermint|spearmint|\bmint\b|chocolate|\bcocoa\b|cacao/,
+    except: /cocoa butter/ },
+];
+export const HIGH_FAT_PER_100G = 17.5;
+
+// ---------- Protein rating ----------
+export const PROTEIN_WEIGHTS = { quality: 35, dose: 20, density: 15, clean: 15, sugar: 10, additives: 5 };
+export const PROTEIN_TIER_POINTS = { 1: 35, 2: 28, 3: 18, 4: 0 };
+export const COLLAGEN_CAP = 40;
+
+// leucine: percent of protein, from Gorissen et al. 2018 (doi:10.1007/s00726-018-2640-5).
+export const PROTEIN_SOURCES = [
+  { id: 'collagen', label: 'Collagen', tier: 4, plant: false, leucine: null, pattern: /collagen|gelatin/ },
+  { id: 'whey', label: 'Whey', tier: 1, plant: false, leucine: 11.0, pattern: /\bwhey\b/ },
+  { id: 'casein', label: 'Casein', tier: 1, plant: false, leucine: 8.0, pattern: /casein/ },
+  { id: 'milk', label: 'Milk protein', tier: 1, plant: false, leucine: 9.0, pattern: /milk protein|\b(skim |nonfat |ultra-?filtered )?milk\b/, except: /(coconut|almond|oat|soy|rice|cashew|pea)\s*milk/ },
+  { id: 'egg', label: 'Egg', tier: 1, plant: false, leucine: 7.0, pattern: /\begg(s| whites?| albumen| protein)?\b|albumen/ },
+  { id: 'soy', label: 'Soy', tier: 2, plant: true, leucine: 6.8, pattern: /soy protein|soy(a)? (isolate|concentrate)|isolated soy/ },
+  { id: 'pea', label: 'Pea', tier: 3, plant: true, leucine: 7.1, pattern: /pea protein|\bpea (isolate|concentrate)/ },
+  { id: 'rice', label: 'Rice', tier: 3, plant: true, leucine: 7.3, pattern: /rice protein/ },
+  { id: 'hemp', label: 'Hemp', tier: 3, plant: true, leucine: 5.1, pattern: /hemp (protein|seed protein)/ },
+  { id: 'oat', label: 'Oat', tier: 3, plant: true, leucine: 5.7, pattern: /oat protein/ },
+  { id: 'potato', label: 'Potato', tier: 3, plant: true, leucine: 8.3, pattern: /potato protein/ },
+  { id: 'otherPlant', label: 'Other plant protein', tier: 3, plant: true, leucine: null,
+    pattern: /(pumpkin|sunflower|chia|fava|faba|mung|quinoa|sacha inchi|watermelon|flax|almond|peanut|chickpea|lentil|plant|vegetable|wheat) (seed )?protein/ },
+];
+export const AMINO_PADDING = /^(l-)?(glycine|taurine|glutamine|creatine( monohydrate)?|arginine)\b/;
+export const PROTEIN_EXTRAS = [
+  /sucralose|aspartame|acesulfame|saccharin|stevi(a|ol)|rebaudioside|monk fruit|luo han guo|erythritol|sorbitol|maltitol|xylitol/,
+  /flavou?r/,
+  /lecithin|mono-?\s*(and|&)?\s*-?\s*diglycerides|polysorbate|carboxymethyl|cellulose|carrageenan|\b(xanthan|guar|gellan|acacia|arabic|locust bean)\b/,
+  /maltodextrin|\bdextrin\b|silicon dioxide|corn syrup solids|creamer|modified .*starch/,
+  /\boil\b|triglycerides/,
+  /\bcolou?r|\b(red|yellow|blue)\s*(no\.?\s*|#\s*)?\d+\b|titanium dioxide/,
+];
+export function cleanFormulaPoints(extras) {
+  return [15, 12, 10, 8, 6, 4, 2][extras] ?? 0;
+}
+export const PROTEIN_CATEGORY = /protein[- ](powder|shake|drink|supplement|beverage)|bodybuilding|dietary-supplements-for-bodybuilding|whey/;
+export const PROTEIN_FIRST_INGREDIENT = /protein (isolate|concentrate|blend)|\bwhey\b|casein|collagen|\b(pea|soy|rice|hemp|milk|egg) protein/;

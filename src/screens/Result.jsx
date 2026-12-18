@@ -1,0 +1,261 @@
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useStore, go, remember, recall } from '../store.jsx';
+import { fetchProduct } from '../lib/off.js';
+import { analyze } from '../lib/analyze.js';
+import { ALLERGENS } from '../lib/rules.js';
+import { ScoreRing, Thumb, TopBar, Spinner } from '../ui.jsx';
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Splits the label text into plain and highlighted pieces. Allergens win over additives, which win over gut triggers. */
+function highlight(text, analysis) {
+  const rules = [];
+  for (const a of analysis.allergens) {
+    if (a.status === 'contains') rules.push({ re: new RegExp(ALLERGENS[a.id].contains.source, 'gi'), cls: 'm-allergen' });
+  }
+  for (const add of analysis.health.parts.additives.found || []) rules.push({ re: new RegExp(add.pattern.source, 'gi'), cls: 'm-additive' });
+  for (const f of analysis.gut?.found || []) {
+    for (const hit of f.hits) if (!/ g fat /.test(hit)) rules.push({ re: new RegExp(escapeRe(hit), 'gi'), cls: 'm-gut' });
+  }
+  const ranges = [];
+  rules.forEach((rule, priority) => {
+    for (const m of text.matchAll(rule.re)) {
+      if (m[0]) ranges.push({ start: m.index, end: m.index + m[0].length, cls: rule.cls, priority });
+    }
+  });
+  ranges.sort((a, b) => a.start - b.start || a.priority - b.priority);
+  const out = [];
+  let pos = 0;
+  for (const r of ranges) {
+    if (r.start < pos) continue;
+    if (r.start > pos) out.push(text.slice(pos, r.start));
+    out.push(<mark class={r.cls}>{text.slice(r.start, r.end)}</mark>);
+    pos = r.end;
+  }
+  out.push(text.slice(pos));
+  return out;
+}
+
+function Part({ title, part }) {
+  return (
+    <details class="part">
+      <summary>
+        {title}
+        <span class="pts">{part.available === false ? '—' : `${part.points} / ${part.max}`}</span>
+      </summary>
+      {part.available !== false && <div class="bar"><i style={{ width: `${(part.points / part.max) * 100}%` }} /></div>}
+      <ul>{part.details.map((d) => <li>{d}</li>)}</ul>
+    </details>
+  );
+}
+
+function AllergyBanners({ allergens }) {
+  if (!allergens.length) return null;
+  const loud = allergens.filter((a) => a.severity !== 'quiet');
+  const quiet = allergens.filter((a) => a.severity === 'quiet');
+  return (
+    <div>
+      {loud.map((a) => (
+        <div class={`banner ${a.severity}`} role={a.severity === 'danger' ? 'alert' : 'status'}>
+          {a.severity === 'danger' || a.severity === 'warn' ? '⚠ ' : ''}{a.status === 'contains' ? a.message.toUpperCase() : a.message}
+          {a.why && <small>{a.why}</small>}
+        </div>
+      ))}
+      {quiet.length > 0 && (
+        <div class="banner quiet">{quiet.map((a) => a.message).join(' · ')}. Always check the label.</div>
+      )}
+    </div>
+  );
+}
+
+function GutBlock({ gut }) {
+  if (!gut) return null;
+  return (
+    <div class="card">
+      <div class="row">
+        <div class="grow" style={{ fontWeight: 700 }}>Gut comfort</div>
+        <div class={`gut-${gut.level}`} style={{ fontWeight: 800 }}>{gut.label}</div>
+      </div>
+      {gut.note && <p class="muted small" style={{ margin: '6px 0 0' }}>{gut.note}</p>}
+      {gut.found.length > 0 && (
+        <ul style={{ margin: '8px 0 0', paddingLeft: 20 }} class="small">
+          {gut.found.map((f) => (
+            <li style={{ fontWeight: f.selected ? 700 : 400 }}>
+              {f.selected ? '★ ' : ''}{f.label}: <span class="muted">{f.hits.join(', ')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {gut.level === 'low' && gut.found.length === 0 && <p class="muted small" style={{ margin: '6px 0 0' }}>No common triggers found in the ingredient list.</p>}
+      {gut.highlighted.length > 0 && <p class="muted small" style={{ margin: '8px 0 0' }}>★ marks a trigger you selected.</p>}
+    </div>
+  );
+}
+
+function ProteinCard({ protein }) {
+  if (protein.score === null) return <div class="card"><b>Protein rating</b><p class="muted small" style={{ margin: '6px 0 0' }}>{protein.reason}</p></div>;
+  const f = protein.facts;
+  return (
+    <div>
+      <h2 style={{ margin: '18px 0 8px' }}>Protein rating</h2>
+      <div class="card">
+        <div class="facts">
+          <div class="fact"><b>{f.proteinPerServing === null ? '—' : `${Math.round(f.proteinPerServing)} g`}</b><span>protein per serving</span></div>
+          <div class="fact"><b>{f.proteinPer100kcal === null ? '—' : `${Math.round(f.proteinPer100kcal)} g`}</b><span>protein per 100 calories</span></div>
+          <div class="fact" style={{ gridColumn: '1 / -1' }}>
+            <b>{f.leucineMg === null ? 'Not estimated' : `about ${f.leucineMg.toLocaleString()} mg`}</b>
+            <span>estimated leucine per serving (target 700 to 3,000 mg)</span>
+          </div>
+        </div>
+      </div>
+      <div class="card flush">
+        {Object.values(protein.parts).map((p) => <Part title={p.label} part={p} />)}
+        {protein.optional.map((o) => (
+          <details class="part"><summary>{o.label} <span class="tag-precaution">precautionary</span><span class="pts">−{o.points}</span></summary><ul><li>{o.hits.join(', ')}</li></ul></details>
+        ))}
+      </div>
+      {protein.cap && <p class="small"><b>{protein.cap.reason}.</b></p>}
+      {protein.notes.map((n) => <p class="muted small">{n}</p>)}
+    </div>
+  );
+}
+
+function suggestQuery(product) {
+  const tags = (product.categoriesTags || []).filter((t) => !/:/.test(t));
+  const last = tags[tags.length - 1];
+  return (last ? last.replace(/-/g, ' ') : product.name || '').trim();
+}
+
+export function Result({ code }) {
+  const store = useStore();
+  const { settings, custom, history, proteinOverride } = store;
+  const [state, setState] = useState({ status: 'loading', product: null, error: '' });
+
+  useEffect(() => {
+    const local = custom[code] || recall(code) || history.find((h) => h.code === code)?.product;
+    if (local) {
+      setState({ status: 'ready', product: local, error: '' });
+      store.addHistory(local);
+      return undefined;
+    }
+    const controller = new AbortController();
+    setState({ status: 'loading', product: null, error: '' });
+    fetchProduct(code, controller.signal)
+      .then((product) => {
+        if (!product) return setState({ status: 'missing', product: null, error: '' });
+        remember(product);
+        store.addHistory(product);
+        setState({ status: 'ready', product, error: '' });
+      })
+      .catch((e) => {
+        if (e.name !== 'AbortError') setState({ status: 'error', product: null, error: navigator.onLine ? e.message : 'You appear to be offline.' });
+      });
+    return () => controller.abort();
+  }, [code, custom[code]]);
+
+  const analysis = useMemo(
+    () => (state.product ? analyze(state.product, settings, proteinOverride[code]) : null),
+    [state.product, settings, proteinOverride[code]],
+  );
+
+  if (state.status === 'loading') return <div class="screen"><TopBar title="Looking it up" /><Spinner label="Checking the food database…" /></div>;
+  if (state.status === 'error') {
+    return (
+      <div class="screen"><TopBar title="Something went wrong" />
+        <div class="card"><p class="error">{state.error}</p><p class="muted">The food database could not be reached. Check your connection and try again.</p>
+          <button class="btn primary block" onClick={() => window.location.reload()}>Try again</button></div>
+      </div>
+    );
+  }
+  if (state.status === 'missing') {
+    return (
+      <div class="screen"><TopBar title="Not in the database" />
+        <div class="card stack">
+          <p>Barcode <b>{code}</b> is not in the food database yet.</p>
+          <p class="muted">Take a photo of the ingredient list and the app will read and score it on your phone.</p>
+          <button class="btn primary block" onClick={() => go(`/label/${code}`)}>Photo the label</button>
+          <button class="btn block" onClick={() => go('/scan')}>Scan something else</button>
+        </div>
+      </div>
+    );
+  }
+
+  const { product, health, allergens, gut, isProtein, protein } = analysis;
+  const missingParts = Object.entries(health.parts).filter(([, p]) => !p.available).map(([k]) => k);
+  const query = suggestQuery(product);
+
+  return (
+    <div class="screen">
+      <TopBar title="Result" />
+      <AllergyBanners allergens={allergens} />
+
+      <div class="product-head">
+        <Thumb src={product.image} alt="" />
+        <div class="grow">
+          <div class="product-name">{product.name || 'Unnamed product'}</div>
+          <div class="muted small">{[product.brand, product.quantity].filter(Boolean).join(' · ')}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row" style={{ justifyContent: 'space-around' }}>
+          <div class={`row band-${health.band ? health.band.id : 'none'}`}>
+            <ScoreRing score={health.score} band={health.band} />
+            <div>
+              <div class="muted small">Health score</div>
+              <div class="band-label">{health.band ? health.band.label : 'No score'}</div>
+              {health.estimated && health.score !== null && <span class="chip">Estimated</span>}
+            </div>
+          </div>
+          {isProtein && protein.score !== null && (
+            <div class="center">
+              <ScoreRing score={protein.score} band={{ id: 'none' }} size={72} />
+              <div class="muted small">Protein rating</div>
+            </div>
+          )}
+        </div>
+        {health.score === null && <p class="muted small" style={{ margin: '10px 0 0' }}>{health.reason}. A label photo adds what is missing.</p>}
+        {health.score !== null && missingParts.length > 0 && (
+          <p class="muted small" style={{ margin: '10px 0 0' }}>Scored without {missingParts.join(' and ')} data.</p>
+        )}
+        {health.cap && <p class="small" style={{ margin: '10px 0 0' }}><b>{health.cap.reason}.</b></p>}
+      </div>
+
+      <GutBlock gut={gut} />
+
+      {health.score !== null && (
+        <div class="card flush">
+          <Part title="Processing" part={health.parts.processing} />
+          <Part title="Nutrition" part={health.parts.nutrition} />
+          <Part title="Simplicity" part={health.parts.simplicity} />
+          <Part title="Additives" part={health.parts.additives} />
+          {health.optional.map((o) => (
+            <details class="part"><summary>{o.label} <span class="tag-precaution">precautionary</span><span class="pts">−{o.points}</span></summary><ul><li>{o.hits.join(', ')}</li></ul></details>
+          ))}
+        </div>
+      )}
+
+      {isProtein && <ProteinCard protein={protein} />}
+
+      <h2 style={{ margin: '18px 0 8px' }}>Ingredients</h2>
+      <div class="card ingredients">
+        {product.ingredientsText ? highlight(product.ingredientsText, analysis) : <span class="muted">No ingredient list in the database for this product.</span>}
+      </div>
+
+      <div class="stack">
+        {query && <button class="btn primary block" onClick={() => go(`/search?q=${encodeURIComponent(query)}`)}>See healthier options ›</button>}
+        {(product.source === 'label' || !product.ingredientsText || health.score === null) && (
+          <button class="btn block" onClick={() => go(`/label/${code}`)}>{product.source === 'label' ? 'Edit label details' : 'Add a label photo'}</button>
+        )}
+        <p class="center small muted">
+          <button class="linkish" onClick={() => store.setProteinOverride(code, !isProtein)}>
+            {isProtein ? 'This is not a protein product' : 'This is a protein drink or powder'}
+          </button>
+        </p>
+        <p class="center small muted">
+          {product.source === 'label' ? 'Entered from a label photo on this phone.' : 'Data from Open Food Facts, a volunteer-run database.'} Always check the label.
+        </p>
+      </div>
+    </div>
+  );
+}

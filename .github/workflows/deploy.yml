@@ -1,8 +1,10 @@
-# Builds the app and publishes it with GitHub Pages.
+# Builds the app and publishes it with GitHub Pages, on every change to main.
 # Needs Pages switched on once: Settings → Pages → Source: GitHub Actions.
 name: Deploy
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

@@ -60,8 +60,8 @@ npm test
 
 ## Put it online
 
-The app is hosted free with GitHub Pages. `.github/workflows/deploy.yml` tests and builds it, then publishes
-the `dist` folder. Phones pick up a new version by themselves.
+The app is hosted free with GitHub Pages. On every change to `main`, `.github/workflows/deploy.yml` tests and
+builds it, then publishes the `dist` folder. Phones pick up a new version by themselves.
 
 One-time setup in this repository's **Settings**:
 

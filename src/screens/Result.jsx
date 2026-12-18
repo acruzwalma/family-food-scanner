@@ -255,7 +255,7 @@ function suggestQuery(product) {
   return (last ? last.replace(/-/g, ' ') : product.name || '').trim();
 }
 
-export function Result({ code }) {
+export function Result({ code, lead = 'health' }) {
   const store = useStore();
   const { settings, custom, history, proteinOverride } = store;
   const [state, setState] = useState({ status: 'loading', product: null, error: '' });
@@ -319,6 +319,7 @@ export function Result({ code }) {
   }
 
   const { product, health, allergens, gut, isProtein, protein, quality } = analysis;
+  const proteinFirst = lead === 'protein' && isProtein && protein.score !== null;
   const missingParts = Object.entries(health.parts).filter(([, p]) => !p.available).map(([k]) => k);
   const query = suggestQuery(product);
 
@@ -336,22 +337,41 @@ export function Result({ code }) {
       </div>
 
       <div class="card">
-        <div class="row" style={{ justifyContent: 'space-around' }}>
-          <div class={`row band-${health.band ? health.band.id : 'none'}`}>
-            <ScoreRing score={health.score} band={health.band} />
-            <div>
-              <div class="muted small">Health score</div>
-              <div class="band-label">{health.band ? health.band.label : 'No score'}</div>
-              {health.estimated && health.score !== null && <span class="chip">Estimated</span>}
+        {proteinFirst ? (
+          // Opened from a list ranked by protein rating: that rating leads, the health score follows.
+          <div class="row" style={{ justifyContent: 'space-around' }}>
+            <div class="row band-protein" style={{ gap: 10 }}>
+              <ScoreRing score={protein.score} band={{ id: 'protein' }} />
+              <div>
+                <div class="lead-label">Protein rating</div>
+                <div class="muted small">out of 100</div>
+                {protein.estimated && <span class="chip">Estimated</span>}
+              </div>
+            </div>
+            <div class={`center band-${health.band ? health.band.id : 'none'}`}>
+              <ScoreRing score={health.score} band={health.band} size={72} />
+              <div class="muted small" style={{ whiteSpace: 'nowrap' }}>Health score</div>
+              <div class="small" style={{ fontWeight: 700, color: 'var(--band)' }}>{health.band ? health.band.label : 'No score'}</div>
             </div>
           </div>
-          {isProtein && protein.score !== null && (
-            <div class="center">
-              <ScoreRing score={protein.score} band={{ id: 'none' }} size={72} />
-              <div class="muted small">Protein rating</div>
+        ) : (
+          <div class="row" style={{ justifyContent: 'space-around' }}>
+            <div class={`row band-${health.band ? health.band.id : 'none'}`}>
+              <ScoreRing score={health.score} band={health.band} />
+              <div>
+                <div class="muted small">Health score</div>
+                <div class="band-label">{health.band ? health.band.label : 'No score'}</div>
+                {health.estimated && health.score !== null && <span class="chip">Estimated</span>}
+              </div>
             </div>
-          )}
-        </div>
+            {isProtein && protein.score !== null && (
+              <div class="center">
+                <ScoreRing score={protein.score} band={{ id: 'protein' }} size={72} />
+                <div class="muted small">Protein rating</div>
+              </div>
+            )}
+          </div>
+        )}
         {health.score === null && <p class="muted small" style={{ margin: '10px 0 0' }}>{health.reason}. A label photo adds what is missing.</p>}
         {health.score !== null && missingParts.length > 0 && (
           <p class="muted small" style={{ margin: '10px 0 0' }}>Scored without {missingParts.join(' and ')} data.</p>
@@ -362,7 +382,11 @@ export function Result({ code }) {
       <DataCheck quality={quality} allergyOn={allergens.length > 0} />
       <SourcesCard sources={product.sources} allergyOn={allergens.length > 0} />
 
+      {proteinFirst && <ProteinCard protein={protein} />}
+
       <GutBlock gut={gut} />
+
+      {proteinFirst && health.score !== null && <h2 style={{ margin: '18px 0 8px' }}>Health score</h2>}
 
       {health.score !== null && (
         <div class="card flush">
@@ -376,7 +400,7 @@ export function Result({ code }) {
         </div>
       )}
 
-      {isProtein && <ProteinCard protein={protein} />}
+      {isProtein && !proteinFirst && <ProteinCard protein={protein} />}
 
       <h2 style={{ margin: '18px 0 8px' }}>Ingredients</h2>
       <div class="card ingredients">

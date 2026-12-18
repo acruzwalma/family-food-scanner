@@ -12,21 +12,36 @@ const NOTHING = { kind: 'none', value: '' };
 let last = { request: NOTHING, products: null };
 const same = (a, b) => a.kind === b.kind && a.value === b.value;
 
-function Row({ r, rank }) {
+/**
+ * One product in a list. In a list ranked by protein rating, the protein rating is the main
+ * number and the health score sits beside it; opening the product then leads with protein too.
+ */
+function Row({ r, rank, lead }) {
   const p = r.product;
   const band = r.health.band;
+  const proteinFirst = lead === 'protein' && r.isProtein && r.protein.score !== null;
+  const estimated = proteinFirst ? r.protein.estimated : r.health.estimated && r.health.score !== null;
   return (
-    <button class="list-item" onClick={() => go(`/product/${p.code}`)}>
+    <button class="list-item" onClick={() => go(`/product/${p.code}${proteinFirst ? '?lead=protein' : ''}`)}>
       {rank ? <span class="rank">{rank}</span> : <span class="rank" aria-hidden="true">·</span>}
       <Thumb src={p.image} />
       <span class="grow">
         <span class="product-name" style={{ display: 'block' }}>{p.name}</span>
         <span class="muted small" style={{ display: 'block' }}>{p.brand}</span>
         <span class="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
-          <ScoreChip score={r.health.score} band={band} />
-          {band && <span class="small" style={{ fontWeight: 700 }}>{band.label}</span>}
-          {r.health.estimated && r.health.score !== null && <span class="chip">Estimated</span>}
-          {r.isProtein && r.protein.score !== null && <span class="chip">Protein {r.protein.score}</span>}
+          {proteinFirst ? (
+            <>
+              <span class="chip score protein">Protein {r.protein.score}</span>
+              <span class="chip health-mini"><i class={`band-${band ? band.id : 'none'}`} />{r.health.score === null ? 'No health score' : `Health ${r.health.score}`}</span>
+            </>
+          ) : (
+            <>
+              <ScoreChip score={r.health.score} band={band} />
+              {band && <span class="small" style={{ fontWeight: 700 }}>{band.label}</span>}
+              {r.isProtein && r.protein.score !== null && <span class="chip">Protein {r.protein.score}</span>}
+            </>
+          )}
+          {estimated && <span class="chip">Estimated</span>}
           {r.gut && r.gut.level !== 'unknown' && <span class={`chip gut-${r.gut.level}`}>Gut: {r.gut.label}</span>}
           {r.allergenSeverity === 'danger' && <span class="chip danger">⚠ Allergen</span>}
           {r.allergenSeverity === 'warn' && <span class="chip warn">⚠ Check label</span>}
@@ -173,18 +188,18 @@ export function Search({ query: fromLink }) {
               ? `${groups.ranked.length} with complete data, ranked best first${sort === 'protein' ? ' by protein rating' : ''}.`
               : 'None has complete data, so none is ranked.'}
           </p>
-          {groups.ranked.length > 0 && <div class="card flush">{groups.ranked.map((r, i) => <Row r={r} rank={i + 1} />)}</div>}
+          {groups.ranked.length > 0 && <div class="card flush">{groups.ranked.map((r, i) => <Row r={r} rank={i + 1} lead={sort} />)}</div>}
           {!completeOnly && groups.estimated.length > 0 && (
             <section>
               <h2 style={{ margin: '16px 0 4px' }}>Incomplete data ({groups.estimated.length})</h2>
               <p class="muted small">These scores are estimates worked out from partial data, so they are not ranked against the list above. Highest estimate first.</p>
-              <div class="card flush">{groups.estimated.map((r) => <Row r={r} />)}</div>
+              <div class="card flush">{groups.estimated.map((r) => <Row r={r} lead={sort} />)}</div>
             </section>
           )}
           {!completeOnly && groups.unscored.length > 0 && (
             <section>
               <h2 style={{ margin: '16px 0 4px' }}>{sort === 'protein' ? 'No protein rating' : 'No score'} ({groups.unscored.length})</h2>
-              <div class="card flush">{groups.unscored.map((r) => <Row r={r} />)}</div>
+              <div class="card flush">{groups.unscored.map((r) => <Row r={r} lead={sort} />)}</div>
             </section>
           )}
         </div>

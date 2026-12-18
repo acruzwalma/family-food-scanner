@@ -272,3 +272,10 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 .photo-stage.zoomed img { max-width: none; max-height: none; cursor: zoom-out; }
 .photo-close { position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 12px; z-index: 1; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; font-size: 1.2rem; }
 .photo-hint { margin: 0; padding: 10px 16px 14px; text-align: center; color: rgba(255, 255, 255, 0.78); font-size: 0.85rem; }
+
+/* Protein rating as the leading number: the theme color, since it is not a health band. */
+.band-protein { --band: var(--accent); }
+.chip.score.protein { background: var(--accent); color: var(--accent-text); }
+.chip.health-mini { gap: 5px; }
+.chip.health-mini i { width: 9px; height: 9px; border-radius: 50%; background: var(--band); flex: none; }
+.lead-label { font-weight: 800; font-size: 1.05rem; white-space: nowrap; }

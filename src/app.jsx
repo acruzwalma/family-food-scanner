@@ -20,7 +20,7 @@ function Screens() {
   let nav = true;
   const product = path.match(/^\/product\/([\w-]+)$/);
   const label = path.match(/^\/label\/([\w-]+)$/);
-  if (product) screen = <Result key={product[1]} code={product[1]} />;
+  if (product) screen = <Result key={product[1]} code={product[1]} lead={params.get('lead') === 'protein' ? 'protein' : 'health'} />;
   else if (label) { screen = <Label key={label[1]} code={label[1]} />; nav = false; }
   else if (path === '/search') screen = <Search key={params.get('q') || ''} query={params.get('q') || ''} />;
   else if (path === '/history') screen = <History />;

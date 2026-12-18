@@ -454,6 +454,24 @@ describe('food or drink', () => {
     expect(kind(['plant-based-foods-and-beverages', 'beverages', 'plant-based-beverages', 'oat-milks'], 'Oat Drink')).toBe('drink');
     expect(kind([], 'Sparkling Water', '1 can (355 ml)', '12 fl oz')).toBe('drink');
   });
+  it('scores liquid milk as a drink, whatever umbrella group it carries', () => {
+    // Every carton of milk is filed under "milks, liquid and powder".
+    expect(kind(['dairies', 'milks-liquid-and-powder', 'milks', 'whole-milks'], 'Whole Milk')).toBe('drink');
+    expect(kind(['dairies', 'milks-liquid-and-powder', 'milks'], '2% Reduced Fat Milk')).toBe('drink');
+    expect(kind(['beverages', 'milks-liquid-and-powder', 'dairy-drinks', 'milks', 'flavoured-milks'], 'Chocolate Ultra-filtered Milk')).toBe('drink');
+    expect(kind(['milks-liquid-and-powder', 'milks', 'dietary-supplements', 'protein-shakes'], 'Core Power Protein Shake')).toBe('drink');
+  });
+  it('keeps condensed, evaporated, powdered and infant milks out of the drinks', () => {
+    expect(kind(['milks-liquid-and-powder', 'milks', 'condensed-milks'], 'Sweetened Condensed Milk')).toBe('food');
+    expect(kind(['milks-liquid-and-powder', 'milks'], 'Sweetened Condensed Milk')).toBe('food');
+    expect(kind(['milks-liquid-and-powder', 'milks', 'evaporated-milks'], 'Evaporated Milk', '2 Tbsp (30 ml)', '12 fl oz')).toBe('food');
+    expect(kind(['milks-liquid-and-powder', 'milks', 'powdered-milks'], 'Nonfat Milk')).toBe('food');
+    expect(kind(['baby-foods', 'milks-liquid-and-powder', 'milks', 'baby-milks', 'infant-formulas'], 'First Infant Milk')).toBe('food');
+  });
+  it('still treats real powders as powders', () => {
+    expect(kind(['dietary-supplements', 'protein-powders'], 'Whey Protein Isolate')).toBe('powder');
+    expect(kind(['beverages', 'dehydrated-beverages'], 'Lemonade Drink Mix')).toBe('powder');
+  });
   it('does not treat foods sold by volume as drinks', () => {
     expect(kind(['desserts', 'frozen-desserts', 'ice-creams'], 'Vanilla Ice Cream', '2/3 cup (130 ml)', '1.5 l')).toBe('food');
     expect(kind(['plant-based-foods', 'fats', 'vegetable-oils', 'olive-oils'], 'Olive Oil', '1 Tbsp (15 ml)', '500 ml')).toBe('food');

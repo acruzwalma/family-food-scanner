@@ -44,21 +44,26 @@ function nutrients(n, suffix) {
   };
 }
 
-const DRINK_CATEGORY = /^(beverages|drinks|sodas|juices|waters|plant-based-beverages|energy-drinks|teas|coffees)$|-(beverages|drinks|sodas|juices|milks)$/;
-const VOLUME_FOOD = /ice-cream|frozen|dessert|yogurt|soup|broth|sauce|oils?$|oils-|vinegar|condiment|dressing|syrup|honey|spread|cream/;
-const UMBRELLA_CATEGORY = /foods-and-(beverages|drinks)$/;
-const NOT_DRINK = /dried|dehydrated|powder|instant|to-be-rehydrated|mixes|syrups|capsules|tea-bags|ground|beans/;
+// Milk counts as a drink, like juice and soda.
+const DRINK_CATEGORY = /^(beverages|drinks|sodas|juices|waters|plant-based-beverages|energy-drinks|teas|coffees|milks)$|-(beverages|drinks|sodas|juices|milks)$/;
+const VOLUME_FOOD = /ice-cream|frozen|dessert|yogurt|soup|broth|sauce|oils?$|oils-|vinegar|condiment|dressing|syrup|honey|spread|cream|condensed|evaporated/;
+// Umbrella groups say nothing about one product: "plant-based foods and beverages" holds foods too,
+// and "milks, liquid and powder" is on every carton of liquid milk.
+const UMBRELLA_CATEGORY = /foods-and-(beverages|drinks)$|^milks-liquid-and-powder$/;
+// Not drunk as sold: dry goods, concentrates, and infant formula (mostly sold as powder).
+const NOT_DRINK = /dried|dehydrated|powder|instant|to-be-rehydrated|mixes|syrups|capsules|tea-bags|ground|beans|condensed|evaporated|infant|baby-milks|formulas/;
+const NOT_DRINK_NAME = /\b(condensed|evaporated|dry milk|formula)\b/;
 const POWDER_CATEGORY = /powder|dehydrated-beverages|drink-mixes|instant-beverages|to-be-rehydrated/;
 
-export function detectKind(categories, name, servingText, quantity) {
+export function detectKind(allCategories, name, servingText, quantity) {
   const text = `${name || ''}`.toLowerCase();
+  const categories = allCategories.filter((c) => !UMBRELLA_CATEGORY.test(c));
   if (categories.some((c) => POWDER_CATEGORY.test(c)) || /\b(powder|drink mix)\b/.test(text)) {
     // Baking powder, cocoa powder, spices and the like are eaten as foods, not mixed into a drink.
     if (/protein|shake|drink|beverage|lemonade|electrolyte|pre-?workout|meal replacement/.test(`${text} ${categories.join(' ')}`)) return 'powder';
   }
-  // "plant-based-foods-and-beverages" and the like are umbrella groups that hold foods too.
-  const drinkCategory = (c) => DRINK_CATEGORY.test(c) && !NOT_DRINK.test(c) && !UMBRELLA_CATEGORY.test(c);
-  if (categories.some(drinkCategory) && !categories.some((c) => NOT_DRINK.test(c))) return 'drink';
+  if (NOT_DRINK_NAME.test(text)) return 'food';
+  if (categories.some((c) => DRINK_CATEGORY.test(c)) && !categories.some((c) => NOT_DRINK.test(c))) return 'drink';
   // Sold and served by volume, and not one of the foods that also are (ice cream, oils, sauces...).
   const byVolume = /\b(ml|fl\.? ?oz|l|cl)\b/i;
   if (byVolume.test(`${servingText || ''}`) && byVolume.test(`${quantity || ''}`) && !categories.some((c) => VOLUME_FOOD.test(c))) return 'drink';

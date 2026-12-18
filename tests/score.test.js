@@ -9,6 +9,7 @@ import { CATEGORIES, belongsIn } from '../src/lib/categories.js';
 import { rankRows } from '../src/lib/ranking.js';
 import { photoSizes } from '../src/lib/images.js';
 import { extractIngredients } from '../src/lib/label-text.js';
+import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections, cleanCorrection } from '../src/lib/corrections.js';
 import { readFileSync } from 'node:fs';
 import { combine } from '../src/lib/sources.js';
 import { jifNatural, jifCreamy } from './usda-fixtures.js';
@@ -830,5 +831,61 @@ describe('preparing a label photo for reading', () => {
     expect(scaleFor(1179, 2556)).toBe(1);
     expect(scaleFor(719, 414)).toBeCloseTo(LONGEST_SIDE.min / 719);
     expect(scaleFor(200, 100)).toBe(LONGEST_SIDE.maxEnlarge);
+  });
+});
+
+describe('sharing corrections', () => {
+  const pizza = {
+    code: '0072180501356', name: 'Stuffed Pepperoni Pizza', brand: 'Red Baron', image: 'https://images.openfoodfacts.org/images/products/007/218/050/1356/front_en.3.200.jpg',
+    quantity: '22.75 oz', ingredientsText: 'Enriched flour, water, mozzarella cheese, pepperoni (pork, salt, sodium nitrite). Contains: wheat, milk.',
+    allergensTags: ['gluten'], tracesTags: [], labelsTags: [], categoriesTags: ['meals', 'pizzas'],
+    per100: { sugars: 3.9, sodiumMg: 589, satFat: 7, fiber: 1.6 }, perServing: { sugars: 5, sodiumMg: 760, satFat: 9, fiber: 2 },
+    servingG: 129, kind: 'food', isProtein: false, source: 'label', corrects: 'off', savedAt: 1000,
+  };
+  const bar = { code: '123456789012', name: 'Oat Bar', ingredientsText: 'Oats, honey.', kind: 'food', source: 'label', corrects: null, savedAt: 500 };
+
+  it('exports product details only, and reads the same file back', () => {
+    const file = exportCorrections({ [pizza.code]: pizza, [bar.code]: bar }, Date.UTC(2026, 11, 18));
+    expect(file).toMatchObject({ app: 'family-food-scanner', kind: 'corrections', format: 1, exportedAt: '2026-12-18T00:00:00.000Z' });
+    expect(file.corrections.map((c) => c.name)).toEqual(['Oat Bar', 'Stuffed Pepperoni Pizza']);
+    expect(JSON.stringify(file)).not.toMatch(/allergies|history|settings|theme/);
+    const back = readCorrectionsFile(JSON.stringify(file));
+    expect(back).toMatchObject({ ok: true, skipped: 0 });
+    expect(back.corrections.find((c) => c.code === pizza.code)).toMatchObject({ name: pizza.name, brand: 'Red Baron', servingG: 129, corrects: 'off', source: 'label', image: pizza.image });
+    // A shared correction scores the same on the other phone.
+    const there = back.corrections.find((c) => c.code === pizza.code);
+    expect(analyze(there, none).health.score).toBe(analyze(pizza, none).health.score);
+    expect(exportFileName(Date.UTC(2026, 11, 18))).toBe('food-scanner-corrections-2026-12-18.json');
+  });
+  it('writes them as plain text for a message', () => {
+    const text = correctionsText({ [pizza.code]: pizza, [bar.code]: bar });
+    expect(text).toContain('Red Baron Stuffed Pepperoni Pizza (barcode 0072180501356)\nCorrects the database entry.\nIngredients: Enriched flour');
+    expect(text).toContain('Per serving: serving 129 g, sugars 5 g, sodium 760 mg, saturated fat 9 g, fiber 2 g');
+    expect(text).toContain('Oat Bar (barcode 123456789012)\nNot in the database.');
+  });
+  it('refuses files that are not corrections, and drops entries it cannot trust', () => {
+    expect(readCorrectionsFile('not json')).toMatchObject({ ok: false });
+    expect(readCorrectionsFile(JSON.stringify({ app: 'other', corrections: [] }))).toMatchObject({ ok: false });
+    expect(readCorrectionsFile(JSON.stringify({ app: 'family-food-scanner', kind: 'corrections', format: 99, corrections: [] })).error).toMatch(/newer version/);
+    const odd = { app: 'family-food-scanner', kind: 'corrections', format: 1, corrections: [
+      { ...pizza, image: 'https://example.org/track.gif', extra: '<script>', per100: { sugars: 'lots', sodiumMg: -5 }, allergensTags: ['gluten', { bad: 1 }] },
+      { code: 'abc', name: 'No barcode', ingredientsText: 'x' }, { code: '123456789012', name: 'No ingredients' }, 'nonsense',
+    ] };
+    const read = readCorrectionsFile(JSON.stringify(odd));
+    expect(read).toMatchObject({ ok: true, skipped: 3 });
+    expect(read.corrections[0]).toMatchObject({ image: '', allergensTags: ['gluten'] });
+    expect(read.corrections[0].per100).toMatchObject({ sugars: null, sodiumMg: null });
+    expect(read.corrections[0].extra).toBeUndefined();
+  });
+  it('merges by keeping the newer of two versions, and the phone\'s own on a tie', () => {
+    const mine = { [pizza.code]: pizza };
+    const newer = { ...cleanCorrection(pizza), name: 'Newer', savedAt: 2000 };
+    const older = { ...cleanCorrection(pizza), name: 'Older', savedAt: 10 };
+    const same = { ...cleanCorrection(pizza), name: 'Same age', savedAt: 1000 };
+    expect(mergeCorrections(mine, [newer, cleanCorrection(bar)])).toMatchObject({ added: 1, updated: 1, kept: 0 });
+    expect(mergeCorrections(mine, [newer]).custom[pizza.code].name).toBe('Newer');
+    expect(mergeCorrections(mine, [older])).toMatchObject({ added: 0, updated: 0, kept: 1 });
+    expect(mergeCorrections(mine, [same]).custom[pizza.code].name).toBe('Stuffed Pepperoni Pizza');
+    expect(mine[pizza.code].name).toBe('Stuffed Pepperoni Pizza');
   });
 });

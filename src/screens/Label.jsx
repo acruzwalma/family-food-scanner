@@ -159,6 +159,8 @@ export function Label({ code }) {
       servingG: serving, kind: form.kind, isProtein: form.isProtein, source: 'label',
       // Set when this replaces a database entry, so it can be undone.
       corrects: known ? known.source || 'off' : existing?.corrects || null,
+      // When it was saved, so that a shared copy can tell which of two versions is newer.
+      savedAt: Date.now(),
     });
     go(`/product/${code}`);
   };

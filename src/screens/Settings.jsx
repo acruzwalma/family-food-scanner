@@ -7,6 +7,88 @@ import {
   PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS, SOURCE_COMPARE,
 } from '../lib/rules.js';
 import { CATEGORY_POOL } from '../lib/categories.js';
+import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections } from '../lib/corrections.js';
+
+/** Products entered or fixed from a label on this phone: see them, send them to someone, or bring some in. */
+function Corrections() {
+  const { custom, replaceCustom } = useStore();
+  const [note, setNote] = useState('');
+  const [failed, setFailed] = useState(false);
+  const list = Object.values(custom).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  const say = (text, bad = false) => { setNote(text); setFailed(bad); };
+
+  const file = () => {
+    const data = exportCorrections(custom);
+    return new File([JSON.stringify(data, null, 2)], exportFileName(), { type: 'application/json' });
+  };
+  const share = async () => {
+    const f = file();
+    // The phone's share sheet, where there is one: Messages, AirDrop, Mail, Save to Files.
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      try {
+        await navigator.share({ files: [f], title: 'Food scanner corrections' });
+        return say('');
+      } catch (e) {
+        if (e && e.name === 'AbortError') return say('');
+      }
+    }
+    const url = URL.createObjectURL(f);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = f.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return say(`Saved as ${f.name}.`);
+  };
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(correctionsText(custom));
+      say('Copied. Paste it into a message or an email.');
+    } catch {
+      say('Copying is not allowed here. Use "Share the file" instead.', true);
+    }
+  };
+  const bringIn = async (e) => {
+    const chosen = e.currentTarget.files && e.currentTarget.files[0];
+    e.currentTarget.value = '';
+    if (!chosen) return;
+    const read = readCorrectionsFile(await chosen.text());
+    if (!read.ok) return say(read.error, true);
+    const merged = mergeCorrections(custom, read.corrections);
+    replaceCustom(merged.custom);
+    const parts = [
+      merged.added ? `${merged.added} added` : '', merged.updated ? `${merged.updated} updated` : '',
+      merged.kept ? `${merged.kept} already here and kept` : '', read.skipped ? `${read.skipped} could not be read` : '',
+    ].filter(Boolean);
+    return say(parts.length ? `Done: ${parts.join(', ')}.` : 'That file has no corrections in it.');
+  };
+
+  return (
+    <div class="card stack">
+      <p class="muted small" style={{ margin: 0 }}>
+        Products you entered or fixed from a label. They are kept on this phone. A shared file holds the product details only, nothing about you.
+      </p>
+      {list.length === 0 ? (
+        <p style={{ margin: 0 }}>None yet. Open a product and choose "Correct it from the label" to make one.</p>
+      ) : (
+        <>
+          <ul class="plain-list">
+            {list.map((p) => (
+              <li><button class="linkish" onClick={() => go(`/product/${p.code}`)}>{[p.brand, p.name].filter(Boolean).join(' ') || p.code}</button> <span class="muted small">{p.corrects ? 'corrected' : 'added'}</span></li>
+            ))}
+          </ul>
+          <button class="btn primary block" onClick={share}>Share the file ({list.length})</button>
+          <button class="btn block" onClick={copy}>Copy as text</button>
+        </>
+      )}
+      <label class="btn block">
+        Bring in a corrections file
+        <input type="file" accept="application/json,.json" onChange={bringIn} style={{ display: 'none' }} />
+      </label>
+      {note && <p class={failed ? 'error small' : 'small'} style={{ margin: 0 }} role="status">{note}</p>}
+    </div>
+  );
+}
 
 export function Settings() {
   const { settings, setSettings, history, clearHistory } = useStore();
@@ -44,6 +126,9 @@ export function Settings() {
           </button>
         )}
       </div>
+
+      <h2>Your corrections</h2>
+      <Corrections />
 
       <button class="btn block" onClick={() => go('/about')}>How the scores work</button>
       <p class="center small muted" style={{ marginTop: 14 }}>Food data from Open Food Facts. Always check the label for allergies.</p>

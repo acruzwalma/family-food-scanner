@@ -287,3 +287,6 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 .mark-frame img { display: block; max-width: 100%; max-height: 64vh; pointer-events: none; }
 .mark-box { position: absolute; border: 2px solid var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); border-radius: 4px; pointer-events: none; }
 .mark-frame { overflow: hidden; border-radius: 8px; }
+
+/* Lists of the person's own items in Settings */
+.plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow: auto; }

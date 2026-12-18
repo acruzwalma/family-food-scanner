@@ -822,3 +822,13 @@ describe('allergen statements at the end of a label', () => {
     expect(extractIngredients('Ingredients: Oats, honey. Contains: tree nuts')).toBe('Oats, honey. Contains: tree nuts');
   });
 });
+
+describe('preparing a label photo for reading', () => {
+  it('reduces huge photos, enlarges small parts, and leaves the rest alone', async () => {
+    const { scaleFor, LONGEST_SIDE } = await import('../src/lib/ocr.js');
+    expect(scaleFor(4032, 3024)).toBeCloseTo(LONGEST_SIDE.max / 4032);
+    expect(scaleFor(1179, 2556)).toBe(1);
+    expect(scaleFor(719, 414)).toBeCloseTo(LONGEST_SIDE.min / 719);
+    expect(scaleFor(200, 100)).toBe(LONGEST_SIDE.maxEnlarge);
+  });
+});

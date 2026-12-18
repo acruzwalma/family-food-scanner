@@ -178,7 +178,7 @@ function GutBlock({ gut }) {
 const monthYear = (ms) => new Date(ms).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 
 /** Shown only when the database entry looks wrong. Uses the neutral note style, never an allergy color. */
-function DataCheck({ quality, allergyOn }) {
+function DataCheck({ quality, allergyOn, onCorrect }) {
   if (quality.level !== 'check') return null;
   return (
     <div class="card data-check">
@@ -191,6 +191,7 @@ function DataCheck({ quality, allergyOn }) {
         The scores here use the database entry as it is.
         {quality.ingredientsInDoubt && allergyOn ? ' Allergy checks depend on this ingredient list, so read the package.' : ''}
       </p>
+      {onCorrect && <button class="btn primary block" style={{ marginTop: 10 }} onClick={onCorrect}>Enter the real ingredients</button>}
     </div>
   );
 }
@@ -379,7 +380,7 @@ export function Result({ code, lead = 'health' }) {
         {health.cap && <p class="small" style={{ margin: '10px 0 0' }}><b>{health.cap.reason}.</b></p>}
       </div>
 
-      <DataCheck quality={quality} allergyOn={allergens.length > 0} />
+      <DataCheck quality={quality} allergyOn={allergens.length > 0} onCorrect={product.source === 'label' ? null : () => go(`/label/${code}`)} />
       <SourcesCard sources={product.sources} allergyOn={allergens.length > 0} />
 
       {proteinFirst && <ProteinCard protein={protein} />}

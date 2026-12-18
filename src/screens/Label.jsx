@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore, go, recall } from '../store.jsx';
 import { Segmented, TopBar } from '../ui.jsx';
 
@@ -7,6 +7,61 @@ const toNum = (v) => {
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 const show = (v) => (v === null || v === undefined ? '' : String(Math.round(v * 10) / 10));
+
+const clamp = (v) => Math.max(0, Math.min(1, v));
+
+/**
+ * Shows the photo so the ingredient list can be marked with a dragged box. Reading only that part
+ * leaves out the nutrition panel and the rest of the package, which gives a cleaner result.
+ */
+function MarkArea({ file, onRead, onCancel }) {
+  const [url, setUrl] = useState('');
+  const [box, setBox] = useState(null); // {x, y, w, h} as fractions of the picture
+  const frame = useRef(null);
+  const from = useRef(null);
+
+  useEffect(() => {
+    const made = URL.createObjectURL(file);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
+
+  const at = (e) => {
+    const r = frame.current.getBoundingClientRect();
+    return { x: clamp((e.clientX - r.left) / r.width), y: clamp((e.clientY - r.top) / r.height) };
+  };
+  const between = (a, b) => ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+  const down = (e) => {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    from.current = at(e);
+    setBox(null);
+  };
+  const move = (e) => { if (from.current) setBox(between(from.current, at(e))); };
+  const up = (e) => {
+    if (!from.current) return;
+    const made = between(from.current, at(e));
+    from.current = null;
+    // A tap, or a sliver, is not a box.
+    setBox(made.w > 0.05 && made.h > 0.03 ? made : null);
+  };
+  const pct = (v) => `${v * 100}%`;
+
+  return (
+    <div class="stack">
+      <p style={{ margin: 0 }}><b>Drag a box around the ingredient list.</b> <span class="muted">Leave out the nutrition panel. Reading only the list gives the best result.</span></p>
+      <div class="mark-frame-wrap">
+        <div class="mark-frame" ref={frame} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+          {url && <img src={url} alt="The photo you chose" draggable={false} />}
+          {box && <div class="mark-box" style={{ left: pct(box.x), top: pct(box.y), width: pct(box.w), height: pct(box.h) }} />}
+        </div>
+      </div>
+      <button class="btn primary block" disabled={!box} onClick={() => onRead(box)}>Read the marked part</button>
+      <button class="btn block" onClick={() => onRead(null)}>Read the whole photo</button>
+      <button class="btn quiet block" onClick={onCancel}>Choose another photo</button>
+    </div>
+  );
+}
 
 export function Label({ code }) {
   const { custom, saveCustom, history } = useStore();
@@ -39,15 +94,24 @@ export function Label({ code }) {
   }));
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.currentTarget.type === 'checkbox' ? e.currentTarget.checked : e.currentTarget.value }));
 
-  const onPhoto = async (e) => {
+  const [photo, setPhoto] = useState(null);
+
+  const onPhoto = (e) => {
     const file = e.currentTarget.files && e.currentTarget.files[0];
     if (!file) return;
+    setError('');
+    setPhoto(file);
+  };
+
+  /** Reads the photo: all of it, or only the part the person marked. */
+  const read = async (crop) => {
     setBusy(true);
     setError('');
     setProgress(0);
     try {
       const { readText, extractIngredients } = await import('../lib/ocr.js');
-      const raw = await readText(file, setProgress);
+      const raw = await readText(photo, setProgress, crop);
+      // A marked part is the list itself, so there may be no "Ingredients:" heading to look for.
       const found = extractIngredients(raw);
       setText(found);
       if (!found) setError('No text could be read from that photo. Try again in better light, or type the ingredients.');
@@ -57,7 +121,22 @@ export function Label({ code }) {
       setStep(2);
     } finally {
       setBusy(false);
+      setPhoto(null);
     }
+  };
+
+  /** Text copied from elsewhere, such as from a photo in the phone's own photo app. */
+  const paste = async () => {
+    let pasted = '';
+    try { pasted = await navigator.clipboard.readText(); } catch { /* the phone said no, or has no such feature */ }
+    if (pasted.trim()) {
+      const { extractIngredients } = await import('../lib/label-text.js');
+      setText(extractIngredients(pasted));
+      setError('');
+    } else {
+      setError('Nothing could be pasted automatically. Press and hold in the box below and choose Paste.');
+    }
+    setStep(2);
   };
 
   const finish = () => {
@@ -94,15 +173,18 @@ export function Label({ code }) {
 
       {step === 1 && (
         <div class="stack">
-          <h2>1. Photo the ingredient list</h2>
-          {known && <p class="card" style={{ margin: 0 }}>You are correcting <b>{known.name || 'this product'}</b> on this phone. Its name and nutrition numbers are copied in for you to check. The food database itself is not changed.</p>}
-          <p class="muted">Fill the frame with the ingredients, keep the package flat, and avoid glare. A screenshot of the label works too. The photo is read on your phone and is not uploaded anywhere.</p>
+          <h2>{photo && !busy ? '1. Mark the ingredient list' : '1. Photo the ingredient list'}</h2>
+          {/* Once a photo is chosen, the picture needs the room. */}
+          {!photo && known && <p class="card" style={{ margin: 0 }}>You are correcting <b>{known.name || 'this product'}</b> on this phone. Its name and nutrition numbers are copied in for you to check. The food database itself is not changed.</p>}
+          {!photo && <p class="muted">Fill the frame with the ingredients, keep the package flat, and avoid glare. A screenshot of the label works too. The photo is read on your phone and is not uploaded anywhere.</p>}
           {busy ? (
             <div class="card">
               <p>Reading the label… {Math.round(progress * 100)}%</p>
               <div class="progress"><i style={{ width: `${progress * 100}%` }} /></div>
               <p class="muted small" style={{ margin: '8px 0 0' }}>The first photo takes longer while the reader loads.</p>
             </div>
+          ) : photo ? (
+            <MarkArea file={photo} onRead={read} onCancel={() => setPhoto(null)} />
           ) : (
             <div class="stack">
               <label class="btn primary block">
@@ -113,6 +195,7 @@ export function Label({ code }) {
                 Choose from photos
                 <input type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} />
               </label>
+              <button class="btn block" onClick={paste}>Paste copied text</button>
               <button class="btn quiet block" onClick={() => { if (known && !text) setText(known.ingredientsText || ''); setStep(2); }}>{known ? 'Edit the ingredients by hand' : 'Type the ingredients instead'}</button>
             </div>
           )}
@@ -127,6 +210,7 @@ export function Label({ code }) {
           <label class="field"><span>Ingredients</span>
             <textarea value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder="Peanuts, salt." />
           </label>
+          <p class="muted small" style={{ margin: 0 }}>On an iPhone you can also press and hold in the box and choose Scan Text to read the label with the camera, or copy the text from a photo in the Photos app and paste it here.</p>
           <label class="field"><span>Product name <small>(optional)</small></span>
             <input type="text" value={form.name} onInput={set('name')} placeholder="Brand and product" />
           </label>

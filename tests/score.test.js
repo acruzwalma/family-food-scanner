@@ -545,3 +545,64 @@ describe('drinks with numbers left off the label', () => {
     expect(powder.parts.nutrition.details.join(' ')).not.toMatch(/not listed/);
   });
 });
+
+describe('nutrient scales', () => {
+  const rowsOf = (p) => health(p).parts.nutrition.rows;
+  const cereal = { ...fx.granolaBar, ingredientsText: 'Whole grain oats, corn starch, sugar, salt.', per100: { sugars: 2.6, sodiumMg: 487, satFat: 1.3, fiber: 10.3 } };
+  it('places each nutrient between its low and high lines', () => {
+    const rows = rowsOf(cereal);
+    expect(rows.map((r) => r.id)).toEqual(['sugar', 'sodium', 'satFat', 'fiber']);
+    expect(rows.find((r) => r.id === 'sugar')).toMatchObject({ kind: 'scale', value: 2.6, unit: 'g', marks: [5, 22.5], level: 'low', better: 'less', basis: 'per 100 g' });
+    expect(rows.find((r) => r.id === 'sodium')).toMatchObject({ marks: [120, 600], level: 'medium', unit: 'mg' });
+    expect(rows.find((r) => r.id === 'satFat')).toMatchObject({ marks: [1.5, 5], level: 'low' });
+    expect(rows.find((r) => r.id === 'fiber')).toMatchObject({ marks: [3, 6], level: 'high', better: 'more' });
+    for (const r of rows) expect(r.max).toBeGreaterThan(r.marks[1]);
+  });
+  it('marks a value at or past the high line as high', () => {
+    const rows = rowsOf({ ...cereal, per100: { sugars: 22.5, sodiumMg: 900, satFat: 5.1, fiber: 1 } });
+    expect(rows.map((r) => r.level)).toEqual(['high', 'high', 'high', 'low']);
+  });
+  it('uses the halved lines for drinks', () => {
+    const rows = rowsOf({ ...fx.dietSoda, ingredientsText: 'Carbonated water, sugar, natural flavors.', per100: { sugars: 10.6, sodiumMg: 4, satFat: 0, fiber: 0 } });
+    expect(rows.find((r) => r.id === 'sugar')).toMatchObject({ marks: [2.5, 11.25], level: 'medium', basis: 'per 100 ml' });
+    expect(rows.find((r) => r.id === 'sodium').marks).toEqual([60, 300]);
+  });
+  it('writes a plain note where there is nothing to place on a scale', () => {
+    const milk = rowsOf({ ...fx.oats, name: 'Whole Milk', kind: 'drink', ingredientsText: 'Milk, vitamin D3.', per100: { sugars: 4.8, sodiumMg: 44, fat: 3.3, satFat: 1.9 } });
+    expect(milk[0]).toEqual({ kind: 'note', text: '4.8 g natural sugar, not counted' });
+    expect(milk.find((r) => r.kind === 'note' && /Fiber: not listed/.test(r.text))).toBeTruthy();
+    const nuts = rowsOf(fx.peanutButter || { ...fx.oats, name: 'Peanut Butter', ingredientsText: 'Peanuts.', per100: { sugars: 6, sodiumMg: 5, satFat: 10, fiber: 6 } });
+    expect(nuts.some((r) => r.kind === 'note' && /Saturated fat not penalized/.test(r.text))).toBe(true);
+    expect(nuts.some((r) => r.id === 'satFat')).toBe(false);
+  });
+  it('keeps the written details in step with the scales', () => {
+    const part = health(cereal).parts.nutrition;
+    expect(part.details).toEqual(['Sugar: 2.6 g per 100 g', 'Sodium: 487 mg per 100 g', 'Saturated fat: 1.3 g per 100 g', 'Fiber: 10.3 g per 100 g']);
+  });
+});
+
+describe('added sugar that contradicts the ingredient list', () => {
+  const cola = (per100, text = 'Water, fructose-glucose syrup, carbon dioxide, caramel color, phosphoric acid, natural flavorings, caffeine.') =>
+    ({ ...fx.dietSoda, name: 'Cola', ingredientsText: text, per100: { sodiumMg: 0, satFat: 0, fiber: 0, fat: 0, ...per100 } });
+  it('counts all the sugar when the entry says none is added but a sweetener is a main ingredient', () => {
+    // A real entry for a full-sugar cola: 10.6 g sugar, "added sugars 0".
+    const wrong = analyze(cola({ sugars: 10.6, addedSugars: 0 }), none);
+    const right = analyze(cola({ sugars: 10.6, addedSugars: 10.6 }), none);
+    expect(wrong.health.score).toBe(right.health.score);
+    const rows = wrong.health.parts.nutrition.rows;
+    expect(rows[0]).toMatchObject({ id: 'sugar', label: 'Sugar', value: 10.6, level: 'medium' });
+    expect(rows[1].text).toMatch(/Added sugar is listed as 0/);
+    expect(wrong.quality.issues.map((i) => i.id)).toContain('added-sugar');
+    expect(right.quality.level).toBe('ok');
+  });
+  it('still trusts 0 g added sugar when the sweetener is a minor ingredient or the food is not sugary', () => {
+    const bread = { ...fx.granolaBar, name: 'Bread', ingredientsText: 'Whole wheat flour, water, yeast, wheat gluten, salt, sugar, vinegar.', per100: { sugars: 6, addedSugars: 0, sodiumMg: 400, satFat: 0.5, fiber: 7 } };
+    expect(health(bread).parts.nutrition.rows[0]).toMatchObject({ label: 'Added sugar', value: 0, level: 'low' });
+    const lowSugar = cola({ sugars: 1, addedSugars: 0 });
+    expect(health(lowSugar).parts.nutrition.rows[0]).toMatchObject({ label: 'Added sugar', value: 0 });
+    expect(analyze(lowSugar, none).quality.issues.map((i) => i.id)).not.toContain('added-sugar');
+  });
+  it('flags added sugar above total sugar', () => {
+    expect(analyze(cola({ sugars: 11.3, addedSugars: 12.5 }), none).quality.issues.map((i) => i.id)).toContain('added-sugar');
+  });
+});

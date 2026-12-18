@@ -2,7 +2,7 @@
 import { match, has, names } from './ingredients.js';
 import {
   WEIGHTS, NOVA_POINTS, novaFourPoints, NUTRIENT_LINES, FIBER, SIMPLICITY_STEPS, BANDS,
-  POWDER_PREPARED_ML, POWDER_DEFAULT_SERVING_G, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES,
+  POWDER_PREPARED_ML, POWDER_DEFAULT_SERVING_G, SCALE_HEADROOM, ADDED_SUGAR_ZERO, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES,
   UPF_MARKERS, CARBONATION, ADDED_SUGAR, JUICE, ADDED_SALT, ADDED_FAT, CULINARY, FORTIFICANT,
   HEALTHY_FAT_FIRST, UNHEALTHY_FAT, NUT_BUTTER_NAME,
 } from './rules.js';
@@ -117,12 +117,36 @@ export function scoringBasis(product) {
   return { values, drink: true, label: 'per 100 ml as mixed', estimated };
 }
 
+/**
+ * A database entry that lists no added sugar, although a sweetener is one of the first three
+ * ingredients and the total sugar is above the "low" line. A sweetener far down the list can
+ * honestly round to 0 g, so only a main ingredient counts as a contradiction.
+ */
+export function addedSugarContradicted(added, sugars, parsed, lowLine) {
+  if (added === null || sugars === null || !parsed.hasText) return false;
+  if (added > ADDED_SUGAR_ZERO || sugars <= lowLine) return false;
+  return parsed.leaves.some((l) => l.top < 3 && !l.wrapper && ADDED_SUGAR.test(l.text));
+}
+
 function scoreNutrition(product, parsed) {
   const max = WEIGHTS.nutrition;
   const basis = scoringBasis(product);
   const v = basis.values;
   const div = basis.drink ? 2 : 1;
   const details = [];
+  // The same facts as `details`, shaped for drawing: a scale per nutrient, or a plain note.
+  const rows = [];
+  const note = (text) => { details.push(text); rows.push({ kind: 'note', text }); };
+  // Where a value sits between the "low" line (full points) and the "high" line (no points).
+  const scale = (id, label, value, unit, line) => {
+    const low = line.low / div;
+    const high = line.high / div;
+    details.push(`${label}: ${unit === 'mg' ? Math.round(value) : round1(value)} ${unit} ${basis.label}`);
+    rows.push({
+      kind: 'scale', id, label, value, unit, basis: basis.label, better: 'less',
+      marks: [low, high], max: high * SCALE_HEADROOM, level: value <= low ? 'low' : value >= high ? 'high' : 'medium',
+    });
+  };
   let earned = 0;
   let availableMax = 0;
   let estimated = basis.estimated;
@@ -135,11 +159,20 @@ function scoreNutrition(product, parsed) {
   const added = num(v.addedSugars);
   const hasJuice = parsed.hasText && has(parsed, JUICE);
   const hasSweetener = parsed.hasText && has(parsed, ADDED_SUGAR);
+  const sugarLine = NUTRIENT_LINES.sugar;
   let countedSugar = null;
+  let sugarLabel = 'Sugar';
   let sugarNote = '';
+  let sugarAfter = '';
   if (hasJuice && sugars !== null) countedSugar = sugars;
-  else if (added !== null) countedSugar = added;
-  else if (parsed.hasText && !hasSweetener && !hasJuice) {
+  else if (added !== null && addedSugarContradicted(added, sugars, parsed, sugarLine.low / div)) {
+    // The entry says no added sugar, yet a sweetener is a main ingredient and the food is sugary.
+    countedSugar = sugars;
+    sugarAfter = 'Added sugar is listed as 0, but a sweetener is a main ingredient, so all the sugar is counted';
+  } else if (added !== null) {
+    countedSugar = added;
+    sugarLabel = 'Added sugar';
+  } else if (parsed.hasText && !hasSweetener && !hasJuice) {
     countedSugar = 0;
     sugarNote = sugars ? `${round1(sugars)} g natural sugar, not counted` : 'No added sugar';
   } else if (sugars !== null) {
@@ -147,10 +180,11 @@ function scoreNutrition(product, parsed) {
     if (!parsed.hasText) estimated = true;
   }
   if (countedSugar !== null) {
-    const line = NUTRIENT_LINES.sugar;
-    earned += slide(countedSugar, line.low / div, line.high / div, line.points);
-    availableMax += line.points;
-    details.push(sugarNote || `Sugar: ${round1(countedSugar)} g ${basis.label}`);
+    earned += slide(countedSugar, sugarLine.low / div, sugarLine.high / div, sugarLine.points);
+    availableMax += sugarLine.points;
+    if (sugarNote) note(sugarNote);
+    else scale('sugar', sugarLabel, countedSugar, 'g', sugarLine);
+    if (sugarAfter) note(sugarAfter);
   }
 
   const sodium = num(v.sodiumMg);
@@ -158,7 +192,7 @@ function scoreNutrition(product, parsed) {
     const line = NUTRIENT_LINES.sodium;
     earned += slide(sodium, line.low / div, line.high / div, line.points);
     availableMax += line.points;
-    details.push(`Sodium: ${Math.round(sodium)} mg ${basis.label}`);
+    scale('sodium', 'Sodium', sodium, 'mg', line);
   }
 
   // Drink labels often leave out saturated fat and fiber. Two fill-ins keep such drinks from being
@@ -176,13 +210,13 @@ function scoreNutrition(product, parsed) {
     availableMax += line.points;
     if (satFatFromTotal) {
       earned += line.points;
-      details.push(`Saturated fat: not listed, at most ${round1(satFat)} g ${basis.label} (the total fat)`);
+      note(`Saturated fat: not listed, at most ${round1(satFat)} g ${basis.label} (the total fat)`);
     } else if (healthyFatExempt(product, parsed)) {
       earned += line.points;
-      details.push('Saturated fat not penalized: nuts, seeds and olive oil are exempt');
+      note('Saturated fat not penalized: nuts, seeds and olive oil are exempt');
     } else {
       earned += slide(satFat, line.low / div, line.high / div, line.points);
-      details.push(`Saturated fat: ${round1(satFat)} g ${basis.label}`);
+      scale('satFat', 'Saturated fat', satFat, 'g', line);
     }
   }
 
@@ -191,17 +225,21 @@ function scoreNutrition(product, parsed) {
     earned += Math.min(1, fiber / FIBER.full) * FIBER.points;
     availableMax += FIBER.points;
     details.push(`Fiber: ${round1(fiber)} g ${basis.label}`);
+    rows.push({
+      kind: 'scale', id: 'fiber', label: 'Fiber', value: fiber, unit: 'g', basis: basis.label, better: 'more',
+      marks: [FIBER.some, FIBER.full], max: FIBER.full * SCALE_HEADROOM, level: fiber >= FIBER.full ? 'high' : fiber >= FIBER.some ? 'medium' : 'low',
+    });
   } else if (isDrink) {
     availableMax += FIBER.points;
-    details.push('Fiber: not listed, counted as none');
+    note('Fiber: not listed, counted as none');
   }
 
   if (availableMax === 0) return { available: false, max, points: 0, details: ['No nutrition numbers for this product'] };
   if (availableMax < max) {
     estimated = true;
-    details.push('Some nutrition numbers are missing');
+    note('Some nutrition numbers are missing');
   }
-  return { available: true, max, points: (earned / availableMax) * max, details, estimated };
+  return { available: true, max, points: (earned / availableMax) * max, details, rows, estimated };
 }
 
 export function findAdditives(product, parsed) {

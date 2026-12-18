@@ -216,3 +216,31 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .cat-tile { min-height: 52px; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 600; font-size: 0.95rem; text-align: left; line-height: 1.2; }
 .cat-tile:active { background: var(--accent-soft); border-color: var(--accent); }
+
+/* Nutrient scales in the nutrition breakdown. Zone colors are the fixed meaning colors. */
+.scales { padding: 0 14px 12px; }
+.scale { margin: 0 0 14px; }
+.scale-head { display: flex; align-items: baseline; gap: 8px; font-size: 0.92rem; }
+.scale-name { font-weight: 600; }
+.scale-value { margin-left: auto; font-variant-numeric: tabular-nums; }
+.scale-value .muted { font-size: 0.82rem; }
+.scale-level { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; min-width: 4.6em; }
+.scale-level i { width: 10px; height: 10px; border-radius: 50%; background: var(--tone); flex: none; }
+.scale-track { position: relative; display: flex; gap: 2px; height: 8px; margin-top: 7px; }
+.scale-track .zone { height: 100%; background: var(--tone); opacity: 0.28; }
+.scale-track .zone.on { opacity: 1; }
+.scale-track .zone:first-child { border-radius: 4px 0 0 4px; }
+.scale-track .zone:nth-child(3) { border-radius: 0 4px 4px 0; }
+.scale-track b { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 2px var(--surface); }
+.scale-ticks { position: relative; height: 1.15em; margin-top: 4px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.scale-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.scale-note { margin: 0 0 10px; font-size: 0.9rem; color: var(--muted); }
+.scale-note:last-child { margin-bottom: 0; font-size: 0.8rem; }
+/* Less is better: sugar, sodium, saturated fat. */
+.tone-less-low { --tone: var(--excellent); }
+.tone-less-medium { --tone: var(--poor); }
+.tone-less-high { --tone: var(--bad); }
+/* More is better: fiber. Low fiber is neutral, not a warning. */
+.tone-more-low { --tone: var(--muted); }
+.tone-more-medium { --tone: var(--good); }
+.tone-more-high { --tone: var(--excellent); }

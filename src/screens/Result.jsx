@@ -36,6 +36,53 @@ function highlight(text, analysis) {
   return out;
 }
 
+const LEVEL_WORD = { low: 'Low', medium: 'Medium', high: 'High' };
+const amount = (value, unit) => `${unit === 'mg' ? Math.round(value) : Math.round(value * 10) / 10} ${unit}`;
+const cutoff = (value, unit) => `${Number(value.toFixed(2))} ${unit}`;
+
+/**
+ * Where one nutrient falls between its "low" and "high" lines. The zone the food is in is drawn
+ * solid and the other two faded; a marker shows the exact spot. The level is also written out,
+ * so the colors are never the only cue.
+ */
+function Scale({ row }) {
+  const [first, second] = row.marks;
+  const zones = [first, second - first, row.max - second].map((w) => (w / row.max) * 100);
+  const levels = ['low', 'medium', 'high'];
+  const at = Math.max(0, Math.min(1, row.value / row.max)) * 100;
+  const tone = `${row.better}-${row.level}`;
+  const explain = row.better === 'less'
+    ? `Low is up to ${cutoff(first, row.unit)}. High is ${cutoff(second, row.unit)} or more.`
+    : `High is ${cutoff(second, row.unit)} or more. More is better.`;
+  return (
+    <div class="scale" role="img" aria-label={`${row.label}: ${amount(row.value, row.unit)} ${row.basis}, ${LEVEL_WORD[row.level].toLowerCase()}. ${explain}`}>
+      <div class="scale-head" aria-hidden="true">
+        <span class="scale-name">{row.label}</span>
+        <span class="scale-value">{amount(row.value, row.unit)} <span class="muted">{row.basis}</span></span>
+        <span class={`scale-level tone-${tone}`}><i />{LEVEL_WORD[row.level]}</span>
+      </div>
+      <div class="scale-track" aria-hidden="true">
+        {zones.map((w, i) => <span class={`zone tone-${row.better}-${levels[i]}${levels[i] === row.level ? ' on' : ''}`} style={{ width: `${w}%` }} />)}
+        <b style={{ left: `clamp(7px, ${at}%, calc(100% - 7px))` }} />
+      </div>
+      <div class="scale-ticks" aria-hidden="true">
+        <span style={{ left: `${zones[0]}%` }}>{cutoff(first, row.unit)}</span>
+        <span style={{ left: `${zones[0] + zones[1]}%` }}>{cutoff(second, row.unit)}</span>
+      </div>
+    </div>
+  );
+}
+
+function PartRows({ rows }) {
+  const hasScale = rows.some((r) => r.kind === 'scale');
+  return (
+    <div class="scales">
+      {rows.map((r) => (r.kind === 'scale' ? <Scale row={r} /> : <p class="scale-note">{r.text}</p>))}
+      {hasScale && <p class="scale-note muted">Low earns full points and high earns none. For fiber it is the other way round: more is better.</p>}
+    </div>
+  );
+}
+
 function Part({ title, part }) {
   return (
     <details class="part">
@@ -44,7 +91,7 @@ function Part({ title, part }) {
         <span class="pts">{part.available === false ? '—' : `${part.points} / ${part.max}`}</span>
       </summary>
       {part.available !== false && <div class="bar"><i style={{ width: `${(part.points / part.max) * 100}%` }} /></div>}
-      <ul>{part.details.map((d) => <li>{d}</li>)}</ul>
+      {part.rows ? <PartRows rows={part.rows} /> : <ul>{part.details.map((d) => <li>{d}</li>)}</ul>}
     </details>
   );
 }

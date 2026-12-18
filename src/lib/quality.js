@@ -1,6 +1,7 @@
 // Data checks: is this database entry believable? These never change a score.
 // They tell the person when to trust the package over the app.
-import { DATA_CHECKS } from './rules.js';
+import { DATA_CHECKS, NUTRIENT_LINES } from './rules.js';
+import { addedSugarContradicted } from './score.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const round = (v) => Math.round(v * 10) / 10;
@@ -28,6 +29,12 @@ function numberIssues(product, parsed) {
   }
   if (sugars !== null && carbs !== null && sugars > carbs + tol) {
     issues.push({ id: 'sugar-carbs', about: 'numbers', text: `Sugar (${round(sugars)} g) is higher than total carbohydrate (${round(carbs)} g)` });
+  }
+  const addedSugars = num(n.addedSugars);
+  if (addedSugars !== null && sugars !== null && addedSugars > sugars + tol) {
+    issues.push({ id: 'added-sugar', about: 'numbers', text: `Added sugar (${round(addedSugars)} g) is higher than total sugar (${round(sugars)} g)` });
+  } else if (addedSugarContradicted(addedSugars, sugars, parsed, NUTRIENT_LINES.sugar.low / (product.kind === 'drink' ? 2 : 1))) {
+    issues.push({ id: 'added-sugar', about: 'numbers', text: `Added sugar is listed as 0, but a sweetener is a main ingredient and total sugar is ${round(sugars)} g` });
   }
   if (satFat !== null && fat !== null && satFat > fat + tol) {
     issues.push({ id: 'satfat-fat', about: 'numbers', text: `Saturated fat (${round(satFat)} g) is higher than total fat (${round(fat)} g)` });

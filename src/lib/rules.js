@@ -18,7 +18,11 @@ export const NUTRIENT_LINES = {
   sodium: { points: 8, low: 120, high: 600 }, // mg
   satFat: { points: 5, low: 1.5, high: 5 },
 };
-export const FIBER = { points: 5, full: 6 }; // g per 100 g, more is better
+export const FIBER = { points: 5, full: 6, some: 3 }; // g per 100 g, more is better. `some` only labels the scale: points rise evenly from 0 to `full`.
+// Added sugar at or below this (g) counts as "listed as none" when checking it against the ingredients.
+export const ADDED_SUGAR_ZERO = 0.5;
+// How far each nutrient's scale is drawn past its last line, so the top zone has room.
+export const SCALE_HEADROOM = 1.25;
 
 export const SIMPLICITY_STEPS = [
   { max: 3, points: 15 },

@@ -83,7 +83,7 @@ export function About() {
         <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
           <li>Drinks use half of each sugar, sodium and saturated fat line. Milk counts as a drink; condensed, evaporated and powdered milk and infant formula do not.</li>
           <li>Drink labels often leave numbers out. A drink that lists no fiber is counted as having none. A drink that lists no saturated fat gets full points for it when its total fat is {NUTRIENT_LINES.satFat.low / 2} g per 100 ml or less, since saturated fat cannot exceed total fat.</li>
-          <li>Sugar counts only when a sweetener or juice is in the ingredient list.</li>
+          <li>Sugar counts only when a sweetener or juice is in the ingredient list. When the label gives added sugar, that is the number used. If it says 0 while a sweetener is one of the first three ingredients and the food is sugary, all the sugar is counted and the entry is marked "Data in doubt".</li>
           <li>Nuts, seeds, their butters and olive oil are exempt from the saturated fat penalty.</li>
           <li>Powders are scored as mixed, not as dry powder.</li>
         </ul>
@@ -126,7 +126,7 @@ export function About() {
       <div class="card">
         <p class="small muted">A product is marked "Data in doubt" when its database entry looks wrong. This never changes a score. It tells you to go by the package.</p>
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
-          <li>Sugar higher than total carbohydrate, or saturated fat higher than total fat.</li>
+          <li>Sugar higher than total carbohydrate, saturated fat higher than total fat, or added sugar higher than total sugar.</li>
           <li>Impossible amounts: more than 100 g of a nutrient per 100 g, more sodium than pure salt, more calories than pure fat, or fat, carbohydrate and protein adding up to more than {DATA_CHECKS.macroSumMax} g.</li>
           <li>Calories far from what the fat, carbohydrate and protein can supply (more than {Math.round((DATA_CHECKS.kcalHighFactor - 1) * 100)}% above, or less than half). The usual cause is per-serving amounts entered as per-100 g amounts. Alcohol, fiber and low-calorie sweeteners are allowed for.</li>
           <li>An ingredient list that repeats itself, which usually means several flavors in one entry.</li>

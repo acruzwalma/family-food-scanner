@@ -46,6 +46,7 @@ function Row({ r, rank, lead }) {
           {r.allergenSeverity === 'danger' && <span class="chip danger">⚠ Allergen</span>}
           {r.allergenSeverity === 'warn' && <span class="chip warn">⚠ Check label</span>}
           {r.quality.level === 'check' && <span class="chip">Data in doubt</span>}
+          {p.corrects && <span class="chip">Your correction</span>}
         </span>
       </span>
     </button>
@@ -53,7 +54,7 @@ function Row({ r, rank, lead }) {
 }
 
 export function Search({ query: fromLink }) {
-  const { settings, proteinOverride } = useStore();
+  const { settings, proteinOverride, custom } = useStore();
   const start = fromLink ? { kind: 'text', value: fromLink } : last.request;
   const [text, setText] = useState(start.kind === 'text' ? start.value : '');
   const [request, setRequest] = useState(start);
@@ -93,8 +94,9 @@ export function Search({ query: fromLink }) {
   }, [request, attempt]);
 
   const rows = useMemo(
-    () => state.products.map((p) => analyze(p, settings, proteinOverride[p.code])),
-    [state.products, settings, proteinOverride],
+    // A product the person has corrected from its label is shown as corrected.
+    () => state.products.map((p) => analyze(custom[p.code] || p, settings, proteinOverride[p.code])),
+    [state.products, settings, proteinOverride, custom],
   );
   const proteinCount = rows.filter((r) => r.isProtein && r.protein.score !== null).length;
   const hasAllergies = Object.values(settings.allergies).some((m) => m !== 'off');
@@ -194,8 +196,8 @@ export function Search({ query: fromLink }) {
           {groups.ranked.length > 0 && <div class="card flush">{groups.ranked.map((r, i) => <Row r={r} rank={i + 1} lead={sort} />)}</div>}
           {!completeOnly && groups.estimated.length > 0 && (
             <section>
-              <h2 style={{ margin: '16px 0 4px' }}>Incomplete data ({groups.estimated.length})</h2>
-              <p class="muted small">These scores are estimates worked out from partial data, so they are not ranked against the list above. Highest estimate first.</p>
+              <h2 style={{ margin: '16px 0 4px' }}>Incomplete or doubtful data ({groups.estimated.length})</h2>
+              <p class="muted small">These scores rest on partial data or on an entry that looks wrong, so they are not ranked against the list above. Highest first.</p>
               <div class="card flush">{groups.estimated.map((r) => <Row r={r} lead={sort} />)}</div>
             </section>
           )}

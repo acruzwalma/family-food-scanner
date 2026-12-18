@@ -1,5 +1,6 @@
-// Orders search results. Products with complete data are ranked against each other. Products whose
-// score is an estimate are kept apart, because an estimate from partial data often reads too high.
+// Orders search results. Products with complete, believable data are ranked against each other.
+// Products whose score is an estimate, or whose entry failed a data check, are kept apart: a score
+// built on partial or wrong data often reads too high.
 
 /** @param {'health'|'protein'} sort */
 export function rankRows(rows, sort = 'health') {
@@ -7,7 +8,8 @@ export function rankRows(rows, sort = 'health') {
     if (sort === 'protein') return r.isProtein && r.protein ? { score: r.protein.score, estimated: Boolean(r.protein.estimated) } : { score: null, estimated: false };
     return { score: r.health.score, estimated: Boolean(r.health.estimated) };
   };
-  const scored = rows.map((row) => ({ row, ...pick(row) }));
+  const doubtful = (r) => Boolean(r.quality && r.quality.level === 'check');
+  const scored = rows.map((row) => { const p = pick(row); return { row, score: p.score, estimated: p.estimated || doubtful(row) }; });
   const byScore = (a, b) => b.score - a.score;
   const rowsOf = (list) => list.map((x) => x.row);
   return {

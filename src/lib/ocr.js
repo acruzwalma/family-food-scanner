@@ -34,12 +34,4 @@ export async function readText(file, onProgress = () => {}) {
   }
 }
 
-/** Pulls the ingredient list out of everything the photo contained. */
-export function extractIngredients(text) {
-  let t = text.replace(/-\n(?=[a-z])/g, '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
-  const start = t.search(/ingredients?\s*[:;.]/i);
-  if (start >= 0) t = t.slice(start).replace(/^ingredients?\s*[:;.]\s*/i, '');
-  const end = t.search(/\b(nutrition facts|distributed by|manufactured (by|for)|dist\. by|best (by|before)|keep refrigerated|net wt)\b/i);
-  if (end > 40) t = t.slice(0, end);
-  return t.replace(/[|\\]/g, 'l').trim();
-}
+export { extractIngredients } from './label-text.js';

@@ -8,6 +8,8 @@ import { detectKind, searchCategory, searchProducts } from '../src/lib/off.js';
 import { CATEGORIES, belongsIn } from '../src/lib/categories.js';
 import { rankRows } from '../src/lib/ranking.js';
 import { photoSizes } from '../src/lib/images.js';
+import { extractIngredients } from '../src/lib/label-text.js';
+import { readFileSync } from 'node:fs';
 import { combine } from '../src/lib/sources.js';
 import { jifNatural, jifCreamy } from './usda-fixtures.js';
 
@@ -734,5 +736,89 @@ describe('category settings', () => {
     const m = await import('../src/lib/categories.js');
     expect(m.CATEGORY_GROUPS.map((g) => g.id)).toEqual(['food', 'drink']);
     expect(m.CATEGORY_FETCH).toBeGreaterThan(m.CATEGORY_POOL);
+  });
+});
+
+describe('ingredient lists that are cut off', () => {
+  const settings = { allergies: { gluten: 'strict', peanut: 'off' }, penalties: {}, gut: {} };
+  // The real entry: a stuffed pepperoni pizza whose list stops after the first ingredient.
+  const cutOff = {
+    ...fx.oats, code: '0072180501356', name: 'Stuffed Pepperoni Pizza', brand: 'Red Baron', novaGroup: 3, kind: 'food', servingG: 129,
+    ingredientsText: 'ENRICHED FLOUR (WHEAT FLOUR, NIACIN, REDUCED IRON, ASCORBIC ACID)',
+    per100: { sugars: 3.9, sodiumMg: 589, satFat: 7, fiber: 1.6, protein: 11.6, kcal: 271, fat: 13.2, carbs: 27.1 },
+    quality: { states: ['ingredients-completed'], errors: [], ingredientsLang: 'en', editedAt: Date.now() },
+  };
+  const realList = 'Enriched flour (wheat flour, niacin, reduced iron, ascorbic acid [dough conditioner], thiamine mononitrate, riboflavin, enzyme, folic acid), water, low moisture part skim mozzarella cheese (part skim milk, cheese cultures, salt, enzymes), restricted melt cheese (part skim mozzarella cheese [milk, cheese cultures, salt, enzymes], modified food starch, methylcellulose), pepperoni (pork, salt, water, dextrose, spices, lactic acid starter culture, sodium ascorbate, oleoresin of paprika, flavoring, citric acid, garlic powder, sodium nitrite), tomato paste, palm oil, contains 2% or less of: yeast, vegetable oil (canola and/or olive oil), sugar, salt, spice, maltodextrin, dried garlic, fermented wheat flour, hydrolyzed soy and corn protein, paprika, dried onion, modified food starch, natural flavor, beta carotene (color). Contains: wheat, milk and soy.';
+
+  it('flags a product with real sodium and nothing in the list that could supply it', () => {
+    const r = analyze(cutOff, settings);
+    const issue = r.quality.issues.find((i) => i.id === 'list-cut-off');
+    expect(issue.text).toMatch(/looks cut off: the product has 589 mg sodium/);
+    expect(r.quality.ingredientsInDoubt).toBe(true);
+  });
+  it('passes the same product once its real ingredient list is in, and scores it far lower', () => {
+    const before = analyze(cutOff, settings);
+    const after = analyze({ ...cutOff, ingredientsText: realList, novaGroup: null }, settings);
+    expect(after.quality.issues.map((i) => i.id)).not.toContain('list-cut-off');
+    expect(after.health.score).toBeLessThan(before.health.score - 25);
+    expect(after.health.parts.additives.rows.some((row) => /nitrite/i.test(row.text) && row.tone === 'bad')).toBe(true);
+    expect(after.health.parts.simplicity.points).toBe(0);
+  });
+  it('flags a meat named on the front that the list never mentions', () => {
+    const bacon = { ...cutOff, name: 'Hickory Smoked Premium Bacon', ingredientsText: 'Water, salt, sugar, sodium phosphate, sodium erythorbate, sodium nitrite.' };
+    expect(analyze(bacon, settings).quality.issues.find((i) => i.id === 'list-cut-off').text).toMatch(/the name says bacon/);
+  });
+  it('does not flag turkey bacon, meatless sausage, flavors, or foods low in sodium', () => {
+    const ids = (p) => analyze(p, settings).quality.issues.map((i) => i.id);
+    expect(ids({ ...cutOff, name: 'Turkey Bacon', ingredientsText: 'Turkey, water, sugar, salt, canola oil, natural flavor.' })).not.toContain('list-cut-off');
+    expect(ids({ ...cutOff, name: 'Veggie Sausage Links', ingredientsText: 'Water, wheat gluten, corn oil, egg whites, salt.' })).not.toContain('list-cut-off');
+    expect(ids({ ...cutOff, name: 'Chicken Flavor Ramen', ingredientsText: 'Wheat flour, palm oil, salt, sugar.' })).not.toContain('list-cut-off');
+    expect(ids({ ...fx.oats, name: 'Rolled Oats', ingredientsText: 'Whole grain rolled oats.' })).not.toContain('list-cut-off');
+    expect(ids({ ...cutOff, name: 'Cottage Cheese', ingredientsText: 'Cultured skim milk, cream, salt.' })).not.toContain('list-cut-off');
+  });
+  it('keeps a doubtful entry out of the ranked list', () => {
+    const sound = analyze({ ...cutOff, code: '2', name: 'Cheese Pizza', ingredientsText: realList, novaGroup: 4 }, settings);
+    const doubtful = analyze(cutOff, settings);
+    expect(doubtful.health.score).toBeGreaterThan(sound.health.score);
+    const g = rankRows([doubtful, sound], 'health');
+    expect(g.ranked).toEqual([sound]);
+    expect(g.estimated).toEqual([doubtful]);
+  });
+});
+
+describe('reading the ingredient list out of a label photo', () => {
+  it('keeps the whole list when the Nutrition Facts panel sits beside it', () => {
+    // Text read from a real shop screenshot: every other line starts with a piece of the panel.
+    const raw = readFileSync(new URL('./label-screenshot.txt', import.meta.url), 'utf8');
+    const list = extractIngredients(raw);
+    expect(list.startsWith('ENRICHED FLOUR (WHEAT FLOUR, NIACIN, REDUCED IRON, ASCORBIC ACID [DOUGH CONDITIONER], THIAMINE MONONITRATE')).toBe(true);
+    expect(list.endsWith('CONTAINS: WHEAT, MILK AND SOY.')).toBe(true);
+    for (const word of ['PEPPERONI', 'SODIUM NITRITE', 'PALM OIL', 'MALTODEXTRIN', 'HYDROLYZED SOY AND CORN PROTEIN', 'NATURAL FLAVOR, BETA CAROTENE']) expect(list).toContain(word);
+    for (const junk of ['Nutrition Facts', 'Calories', 'Daily Value', 'Total Fat', 'Amount per serving', 'BIOENGINEERED', '$8.59', 'tact:']) expect(list).not.toContain(junk);
+    // Read this way, the list is no longer cut off, and the nitrite is found.
+    const r = analyze({ ...fx.oats, name: 'Stuffed Pepperoni Pizza', novaGroup: null, ingredientsText: list, per100: { sodiumMg: 589, sugars: 3.9, satFat: 7, fiber: 1.6 } }, { allergies: { gluten: 'strict' }, penalties: {}, gut: {} });
+    expect(r.quality.issues.map((i) => i.id)).not.toContain('list-cut-off');
+    expect(r.health.parts.additives.rows.some((row) => /nitrite/i.test(row.text))).toBe(true);
+    expect(r.allergens.find((a) => a.id === 'gluten').status).toBe('contains');
+  });
+  it('still handles a plain label', () => {
+    expect(extractIngredients('Organic Peanut Butter\nINGREDIENTS: Dry roasted\npeanuts, sea salt.\nDistributed by Example Foods\nNet Wt 16 oz')).toBe('Dry roasted peanuts, sea salt.');
+    expect(extractIngredients('Ingredients: Oats, honey, almonds.\nContains: tree nuts. May contain peanuts.\nNutrition Facts Serving size 1 bar (40g)')).toBe('Oats, honey, almonds. Contains: tree nuts. May contain peanuts.');
+    expect(extractIngredients('whole grain oats, sugar, salt')).toBe('whole grain oats, sugar, salt');
+  });
+  it('does not strip real ingredients that share a word with the panel', () => {
+    const list = extractIngredients('INGREDIENTS: WATER, SODIUM NITRITE, CALCIUM CARBONATE, IRON, PEA PROTEIN, VITAMIN D3, TOTAL 2% OR LESS OF SALT.');
+    expect(list).toBe('WATER, SODIUM NITRITE, CALCIUM CARBONATE, IRON, PEA PROTEIN, VITAMIN D3, TOTAL 2% OR LESS OF SALT.');
+  });
+});
+
+describe('allergen statements at the end of a label', () => {
+  it('keeps "may contain" and facility statements that follow "Contains:"', () => {
+    const raw = 'INGREDIENTS: ROASTED PEANUTS, SUGAR, SALT.\nCONTAINS: PEANUTS. MAY CONTAIN WHEAT.\nMade in a facility that also processes tree nuts.\nDistributed by Example Foods, Springfield.';
+    expect(extractIngredients(raw)).toBe('ROASTED PEANUTS, SUGAR, SALT. CONTAINS: PEANUTS. MAY CONTAIN WHEAT. Made in a facility that also processes tree nuts.');
+  });
+  it('keeps a lone "may contain" statement and stops before what follows', () => {
+    expect(extractIngredients('Ingredients: Oats, honey. May contain peanuts and wheat. Best by date on lid. Net Wt 12 oz')).toBe('Oats, honey. May contain peanuts and wheat.');
+    expect(extractIngredients('Ingredients: Oats, honey. Contains: tree nuts')).toBe('Oats, honey. Contains: tree nuts');
   });
 });

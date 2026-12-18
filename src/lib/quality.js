@@ -85,6 +85,20 @@ function listIssues(product, parsed) {
     issues.push({ id: 'language', about: 'ingredients', text: 'The ingredient list is partly or wholly in another language, so ingredients can be missed or counted twice' });
   }
 
+  // A list that stops early. The entry's own numbers and name say more went into the product.
+  const everything = `${parsed.leaves.map((l) => l.text).join(' ')} ${parsed.containsStatement || ''}`.toLowerCase();
+  const sodium = num(product.per100?.sodiumMg);
+  const sodiumLimit = C.sodiumNeedsSourceMg / (product.kind === 'drink' ? 2 : 1);
+  if (product.kind !== 'powder' && sodium !== null && sodium >= sodiumLimit && !C.sodiumSource.test(everything)) {
+    issues.push({ id: 'list-cut-off', about: 'ingredients', text: `The ingredient list looks cut off: the product has ${Math.round(sodium)} mg sodium per 100 ${product.kind === 'drink' ? 'ml' : 'g'}, but the list has no salt or anything else that contains it` });
+  } else {
+    const name = product.name || '';
+    const missing = C.namedIngredientSkip.test(name) ? [] : C.namedIngredients.filter((n) => n.word.test(name) && !n.evidence.test(everything));
+    if (missing.length) {
+      issues.push({ id: 'list-cut-off', about: 'ingredients', text: `The ingredient list looks cut off or wrong: the name says ${missing.map((m) => m.label).join(' and ')}, but the list does not mention it` });
+    }
+  }
+
   const counts = new Map();
   for (const l of parsed.leaves.filter((x) => !x.parent)) {
     const key = l.text.toLowerCase().replace(/[^a-z ]/g, '').trim();

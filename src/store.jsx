@@ -26,6 +26,7 @@ export function StoreProvider({ children }) {
     addHistory: (product) => setState((s) => ({ ...s, history: withHistory(s.history, { code: product.code, at: Date.now(), product }) })),
     clearHistory: () => setState((s) => ({ ...s, history: [] })),
     saveCustom: (product) => setState((s) => ({ ...s, custom: { ...s.custom, [product.code]: product } })),
+    removeCustom: (code) => setState((s) => { const { [code]: gone, ...rest } = s.custom; return { ...s, custom: rest }; }),
     setProteinOverride: (code, value) => setState((s) => ({ ...s, proteinOverride: { ...s.proteinOverride, [code]: value } })),
   }), []);
 

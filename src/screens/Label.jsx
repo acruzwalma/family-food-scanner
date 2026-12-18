@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks';
-import { useStore, go } from '../store.jsx';
+import { useStore, go, recall } from '../store.jsx';
 import { Segmented, TopBar } from '../ui.jsx';
 
 const toNum = (v) => {
@@ -9,24 +9,33 @@ const toNum = (v) => {
 const show = (v) => (v === null || v === undefined ? '' : String(Math.round(v * 10) / 10));
 
 export function Label({ code }) {
-  const { custom, saveCustom } = useStore();
+  const { custom, saveCustom, history } = useStore();
   const existing = custom[code];
+  // Correcting a product the database already has: its name and numbers are the starting point.
+  const known = existing ? null : recall(code) || history.find((h) => h.code === code)?.product || null;
+  const from = existing || known;
+  const startValue = (key) => {
+    const direct = from?.perServing?.[key];
+    if (direct !== null && direct !== undefined) return direct;
+    const per100 = from?.per100?.[key];
+    return per100 !== null && per100 !== undefined && from?.servingG ? (per100 * from.servingG) / 100 : null;
+  };
   const [step, setStep] = useState(existing ? 2 : 1);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [text, setText] = useState(existing?.ingredientsText || '');
   const [form, setForm] = useState(() => ({
-    name: existing?.name || '',
-    kind: existing?.kind || 'food',
-    serving: show(existing?.servingG),
-    sugars: show(existing?.perServing?.sugars),
-    sodium: show(existing?.perServing?.sodiumMg),
-    satFat: show(existing?.perServing?.satFat),
-    fiber: show(existing?.perServing?.fiber),
+    name: from?.name || '',
+    kind: from?.kind || 'food',
+    serving: show(from?.servingG),
+    sugars: show(startValue('sugars')),
+    sodium: show(startValue('sodiumMg')),
+    satFat: show(startValue('satFat')),
+    fiber: show(startValue('fiber')),
     isProtein: Boolean(existing?.isProtein),
-    protein: show(existing?.perServing?.protein),
-    kcal: show(existing?.perServing?.kcal),
+    protein: show(startValue('protein')),
+    kcal: show(startValue('kcal')),
   }));
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.currentTarget.type === 'checkbox' ? e.currentTarget.checked : e.currentTarget.value }));
 
@@ -60,10 +69,17 @@ export function Label({ code }) {
     // The health score compares per 100 g, which needs the serving size.
     const per100 = Object.fromEntries(Object.entries(perServing).map(([k, v]) => [k, v === null || !serving ? null : (v / serving) * 100]));
     saveCustom({
-      code, name: form.name.trim() || 'Product from label photo', brand: '', image: '', quantity: '',
-      ingredientsText: text.trim(), ingredientsCount: null, novaGroup: null, additivesTags: [], allergensTags: [],
-      tracesTags: [], labelsTags: [], categoriesTags: [], per100, perServing, servingText: serving ? `${serving} ${form.kind === 'drink' ? 'ml' : 'g'}` : '',
+      code, name: form.name.trim() || 'Product from label photo',
+      // What the database knew that a label photo does not replace: brand, photo, categories.
+      // Its allergen declarations are kept too, since they can only add a warning.
+      brand: from?.brand || '', image: from?.image || '', quantity: from?.quantity || '',
+      ingredientsText: text.trim(), ingredientsCount: null, novaGroup: null, additivesTags: [],
+      allergensTags: from?.allergensTags || [], tracesTags: from?.tracesTags || [],
+      labelsTags: from?.labelsTags || [], categoriesTags: from?.categoriesTags || [],
+      per100, perServing, servingText: serving ? `${serving} ${form.kind === 'drink' ? 'ml' : 'g'}` : '',
       servingG: serving, kind: form.kind, isProtein: form.isProtein, source: 'label',
+      // Set when this replaces a database entry, so it can be undone.
+      corrects: known ? known.source || 'off' : existing?.corrects || null,
     });
     go(`/product/${code}`);
   };
@@ -79,7 +95,8 @@ export function Label({ code }) {
       {step === 1 && (
         <div class="stack">
           <h2>1. Photo the ingredient list</h2>
-          <p class="muted">Fill the frame with the ingredients, keep the package flat, and avoid glare. The photo is read on your phone and is not uploaded anywhere.</p>
+          {known && <p class="card" style={{ margin: 0 }}>You are correcting <b>{known.name || 'this product'}</b> on this phone. Its name and nutrition numbers are copied in for you to check. The food database itself is not changed.</p>}
+          <p class="muted">Fill the frame with the ingredients, keep the package flat, and avoid glare. A screenshot of the label works too. The photo is read on your phone and is not uploaded anywhere.</p>
           {busy ? (
             <div class="card">
               <p>Reading the label… {Math.round(progress * 100)}%</p>
@@ -96,7 +113,7 @@ export function Label({ code }) {
                 Choose from photos
                 <input type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} />
               </label>
-              <button class="btn quiet block" onClick={() => setStep(2)}>Type the ingredients instead</button>
+              <button class="btn quiet block" onClick={() => { if (known && !text) setText(known.ingredientsText || ''); setStep(2); }}>{known ? 'Edit the ingredients by hand' : 'Type the ingredients instead'}</button>
             </div>
           )}
         </div>

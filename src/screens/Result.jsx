@@ -213,7 +213,7 @@ function SourcesCard({ sources, allergyOn }) {
 }
 
 function sourceLine(product) {
-  if (product.source === 'label') return 'Entered from a label photo on this phone.';
+  if (product.source === 'label') return product.corrects ? 'Corrected from the label on this phone. The food database is not changed.' : 'Entered from a label photo on this phone.';
   const s = product.sources;
   const describe = { off: 'Open Food Facts, a volunteer-run database', usda: 'USDA FoodData Central, supplied by the manufacturer' };
   const main = `Data from ${describe[s?.used || 'off']}.`;
@@ -409,14 +409,26 @@ export function Result({ code, lead = 'health' }) {
 
       <div class="stack">
         {query && <button class="btn primary block" onClick={() => go(`/search?q=${encodeURIComponent(query)}`)}>See healthier options ›</button>}
-        {(product.source === 'label' || !product.ingredientsText || health.score === null) && (
-          <button class="btn block" onClick={() => go(`/label/${code}`)}>{product.source === 'label' ? 'Edit label details' : 'Add a label photo'}</button>
+        {(product.source === 'label' || !product.ingredientsText || health.score === null || quality.level === 'check') && (
+          <button class="btn block" onClick={() => go(`/label/${code}`)}>
+            {product.source === 'label' ? 'Edit label details' : product.ingredientsText ? 'Correct it from the label' : 'Add a label photo'}
+          </button>
         )}
         <p class="center small muted">
           <button class="linkish" onClick={() => store.setProteinOverride(code, !isProtein)}>
             {isProtein ? 'This is not a protein product' : 'This is a protein drink, powder, bar or snack'}
           </button>
         </p>
+        {product.source !== 'label' && product.ingredientsText && health.score !== null && quality.level !== 'check' && (
+          <p class="center small muted">
+            <button class="linkish" onClick={() => go(`/label/${code}`)}>Details wrong? Correct them from the label</button>
+          </p>
+        )}
+        {product.corrects && (
+          <p class="center small muted">
+            <button class="linkish" onClick={() => store.removeCustom(code)}>Remove my correction and use the database entry</button>
+          </p>
+        )}
         <p class="center small muted">
           {sourceLine(product)} Always check the label.
         </p>

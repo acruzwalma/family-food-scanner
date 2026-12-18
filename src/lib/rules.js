@@ -240,6 +240,20 @@ export const DATA_CHECKS = {
   repeatShare: 0.3, // ...making up this share of the list
   repeatIgnore: /^(salt|sea salt|sugar|water)$/,
   staleYears: 3,
+  // A cut-off ingredient list. Two signs, both read against the rest of the entry:
+  // 1. The product has real sodium, yet nothing in the list could supply it.
+  sodiumNeedsSourceMg: 300, // per 100 g; drinks use half
+  sodiumSource: /salt|sodium|soy sauce|tamari|miso|brine|bouillon|broth|stock|baking (soda|powder)|bicarbonate|chees|cheddar|mozzarella|parmesan|bacon|\bham\b|pepperoni|salami|sausage|jerky|anchov|olive|pickle|caper|seasoning|spice|glutamate|\bmsg\b|flavou?r|sauce|seaweed|nori|kelp|shrimp|clam|oyster|crab|fish|tuna|salmon|sardine|electrolyte|mineral|whey|casein|milk protein/,
+  // 2. The name promises a meat that the list never mentions. Only meats: words such as
+  //    "chocolate" or "peanut butter" in a name are often just a flavor.
+  namedIngredients: [
+    { word: /\bpepperoni\b/i, label: 'pepperoni', evidence: /pepperoni|pork|beef|turkey|salami/ },
+    { word: /\bsausages?\b/i, label: 'sausage', evidence: /sausage|pork|beef|chicken|turkey|soy|gluten|plant|pea protein/ },
+    { word: /\bbacon\b/i, label: 'bacon', evidence: /bacon|pork|turkey/ },
+    { word: /\bchicken\b/i, label: 'chicken', evidence: /chicken|poultry/ },
+  ],
+  // Names where the word is a flavor or a stand-in, not an ingredient.
+  namedIngredientSkip: /flavou?r|vegan|plant[- ]based|meatless|meat[- ]free|veggie|vegetarian|imitation|style|substitute|alternative|seasoning|rub\b|\bfree\b|-free|broth|stock|bouillon|gravy|ramen|noodle/i,
   // The database's own "impossible value" tags, for the nutrients the scores use.
   impossibleTag: /value-(total-over-105$|over-105-(sodium|salt|carbohydrates|sugars|added-sugars|fat|saturated-fat|proteins|fiber)$)/,
 };

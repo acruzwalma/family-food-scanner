@@ -131,6 +131,7 @@ export function About() {
           <li>Calories far from what the fat, carbohydrate and protein can supply (more than {Math.round((DATA_CHECKS.kcalHighFactor - 1) * 100)}% above, or less than half). The usual cause is per-serving amounts entered as per-100 g amounts. Alcohol, fiber and low-calorie sweeteners are allowed for.</li>
           <li>An ingredient list that repeats itself, which usually means several flavors in one entry.</li>
           <li>An ingredient list that contains nutrition-panel text or another language.</li>
+          <li>An ingredient list that looks cut off: the product has {DATA_CHECKS.sodiumNeedsSourceMg} mg or more sodium per 100 g but nothing in the list that contains salt, or the name says a meat that the list never mentions.</li>
           <li>Ingredients or nutrition facts the database itself marks as incomplete or impossible.</li>
           <li>The date the entry was last edited is shown on every result. Entries older than {DATA_CHECKS.staleYears} years are pointed out.</li>
         </ul>
@@ -140,7 +141,8 @@ export function About() {
       <div class="card">
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
           <li>A typed search ranks the 50 most-scanned US products that match. A category ranks its {CATEGORY_POOL} most-scanned US products.</li>
-          <li>Only products with complete data are ranked against each other. A score marked "Estimated" was worked out from partial data and often reads too high, so those products are listed separately, below the ranked list.</li>
+          <li>Only products with complete data that passes the data checks are ranked against each other. A score marked "Estimated" or "Data in doubt" rests on partial or doubtful data and often reads too high, so those products are listed separately, below the ranked list.</li>
+          <li>If an entry is wrong, open the product and choose "Correct it from the label". Your correction is kept on your phone and used in lists from then on.</li>
           <li>Categories come from the database, which files some products under the wrong one. The app leaves out those that are clearly something else, such as a pizza sauce under pizza or a protein powder under protein bars. A few still slip through.</li>
         </ul>
       </div>

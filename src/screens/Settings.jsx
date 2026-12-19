@@ -7,6 +7,7 @@ import {
   PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS, SOURCE_COMPARE,
 } from '../lib/rules.js';
 import { CATEGORY_POOL, ALLERGY_FILL } from '../lib/categories.js';
+import { SAME_PRODUCT } from '../lib/ranking.js';
 import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections } from '../lib/corrections.js';
 
 /** Products entered or fixed from a label on this phone: see them, send them to someone, or bring some in. */
@@ -284,7 +285,8 @@ export function About() {
       <div class="card">
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
           <li>A typed search ranks the 50 most-scanned US products that match. A category ranks its {CATEGORY_POOL} most-scanned US products.</li>
-          <li>Only products with complete data that passes the data checks are ranked against each other. A score marked "Estimated" or "Data in doubt" rests on partial or doubtful data and often reads too high, so those products are listed separately, below the ranked list.</li>
+          <li>Only products with complete data that passes the data checks are ranked against each other. A score marked "Estimated" or "Data in doubt" rests on partial or doubtful data and often reads too high, so those products are listed separately, in a section below the ranked list that opens on a tap.</li>
+          <li>The database holds one entry for each box size or pack of a product. Entries from one brand with the same name, and scores within {SAME_PRODUCT.within} points of each other, are shown as one line: the most-scanned entry, with a note of how many more there are.</li>
           <li>With an allergy switched on, products that contain it are left out of the ranking and listed separately underneath. In strict mode, so are products that may contain it or have no ingredient data. What stays carries no warning in the data, which is not a promise that it is free of the allergen. The "Leave out my allergens" button puts them back.</li>
           <li>Where that would rank fewer than {ALLERGY_FILL.below} products, as with bread and gluten, the list is topped up with up to {ALLERGY_FILL.add} more from further down the category. The database is asked for products that do not declare the allergen, and each one is checked again here against its ingredient list. One with no ingredient list is not brought in, since it cannot be checked.</li>
           <li>If an entry is wrong, open the product and choose "Correct it from the label". Your correction is kept on your phone and used in lists from then on.</li>

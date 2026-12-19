@@ -162,7 +162,7 @@ export function About() {
       <h2>Reading a product's score</h2>
       <div class="card">
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
-          <li><b>Why it scores:</b> up to {REASONS.lines} plain reasons. A food scoring {REASONS.strong} or more leads with what is in its favor; a lower one leads with its biggest losses. "High in" is only said of an amount at or past the high line.</li>
+          <li><b>Why it scores:</b> the biggest reasons, in plain words. A score of {REASONS.good} or more (Good and up) leads with up to {REASONS.lead} things that earned it the most points, then up to {REASONS.other} that cost it most. A lower score is the reverse. "High in" is only said of an amount at or past the high line.</li>
           <li><b>Each part</b> shows its points, a one-line verdict and a bar. Tap it for the detail.</li>
           <li><b>Processing</b> is a sum: where the food starts, what each industrial ingredient takes off, and what is left. Its verdict is Whole food with all {PROCESSING.whole} points, Lightly processed from {VERDICTS.processing.light}, Processed from {VERDICTS.processing.processed}, and Heavily processed below that.</li>
           <li><b>Nutrition</b> is Good when it earns at least {Math.round(VERDICTS.nutrition.good * 100)}% of its points, Mixed from {Math.round(VERDICTS.nutrition.mixed * 100)}%, and Poor below that.</li>

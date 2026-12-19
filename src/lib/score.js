@@ -486,19 +486,20 @@ export function optionalPenalties(parsed, penaltySettings = {}) {
 }
 
 /**
- * Picks the few reasons worth showing from everything that cost or earned points.
- * A product that scores well leads with what is good about it and lists one fault fewer; a poor
- * one leads with its biggest losses. A loss comes with its number; a gain reads cleaner without.
- * @param {{weight: number, text: string, detail: string}[]} minus
- * @param {{weight: number, text: string, detail: string}[]} plus
+ * Picks the few reasons worth showing from everything that cost or earned points, biggest first.
+ * A product in the Good band or above leads with what earned it the most points and follows with
+ * the one or two things that cost it most; a lower-scoring one is the reverse.
+ * A loss comes with its number; a gain reads cleaner without.
+ * @param {{weight: number, text: string, detail: string}[]} minus weight is the points lost
+ * @param {{weight: number, text: string, detail: string}[]} plus weight is the points earned
  */
 export function chooseReasons(minus, plus, score) {
   const byWeight = (a, b) => b.weight - a.weight;
-  const strong = score >= REASONS.strong;
-  const losses = [...minus].sort(byWeight).slice(0, strong ? REASONS.most - 1 : REASONS.most);
-  const gains = [...plus].sort(byWeight).slice(0, Math.max(1, Math.min(REASONS.most, REASONS.lines - losses.length)));
+  const good = score >= REASONS.good;
+  const losses = [...minus].sort(byWeight).slice(0, good ? REASONS.other : REASONS.lead);
+  const gains = [...plus].sort(byWeight).slice(0, good ? REASONS.lead : REASONS.other);
   const mark = (sign) => (r) => ({ sign, text: r.text, detail: sign === '-' ? r.detail : '' });
-  return strong ? [...gains.map(mark('+')), ...losses.map(mark('-'))] : [...losses.map(mark('-')), ...gains.map(mark('+'))];
+  return good ? [...gains.map(mark('+')), ...losses.map(mark('-'))] : [...losses.map(mark('-')), ...gains.map(mark('+'))];
 }
 
 /**
@@ -513,8 +514,9 @@ export function reasonsFor(parts, optional = [], cap = null, score = 0) {
   if (P.available) {
     const n = (P.industrial || []).length;
     if (n) minus.push({ weight: P.start - P.points, text: `${n} industrial ingredient${n === 1 ? '' : 's'}`, detail: `${P.industrial.slice(0, 4).join(', ')}${n > 4 ? ` and ${n - 4} more` : ''}` });
-    else if (P.whole) plus.push({ weight: 30, text: 'A whole food', detail: 'nothing added, nothing refined' });
-    else if (!P.estimated) plus.push({ weight: 12, text: 'No industrial ingredients', detail: '' });
+    // A gain weighs what it earned, so the list shows what really carries the score.
+    else if (P.whole) plus.push({ weight: P.points, text: 'A whole food', detail: 'nothing added, nothing refined' });
+    else if (!P.estimated) plus.push({ weight: P.points, text: 'No industrial ingredients', detail: '' });
   }
   for (const e of parts.nutrition.entries || []) {
     const lost = e.exactWorth - e.exact;
@@ -534,7 +536,7 @@ export function reasonsFor(parts, optional = [], cap = null, score = 0) {
   const A = parts.additives;
   if (A.available) {
     for (const a of A.found || []) minus.push({ weight: ADDITIVE_PENALTY[a.tier], text: `Contains ${/^[A-Z][a-z]/.test(a.name) ? a.name[0].toLowerCase() + a.name.slice(1) : a.name}`, detail: a.tier === 'A' ? 'an additive with a documented risk' : 'an additive of moderate concern' });
-    if (!(A.found || []).length) plus.push({ weight: 4, text: 'No additives of concern', detail: '' });
+    if (!(A.found || []).length) plus.push({ weight: A.points, text: 'No additives of concern', detail: '' });
   }
   for (const o of optional) minus.push({ weight: o.points, text: o.label, detail: 'a penalty you switched on' });
   if (cap) minus.unshift({ weight: 100, text: cap.reason, detail: '' });

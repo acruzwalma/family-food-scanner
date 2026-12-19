@@ -1347,16 +1347,16 @@ describe('the reasons shown above the score', () => {
     expect(r.map((x) => x.sign)).toEqual(['-', '-', '+', '+']);
     expect(r[0]).toEqual({ sign: '-', text: '4 industrial ingredients', detail: 'soy protein isolate, organic oat fiber, natural flavors, soy lecithin' });
     expect(r[1]).toEqual({ sign: '-', text: 'High in added sugar', detail: '58.9 g per 100 g' });
-    // 191 mg of sodium sits in the middle band and costs too little to mention either way.
-    expect(r.filter((x) => x.sign === '+').map((x) => x.text)).toEqual(['Plenty of fiber for its carbohydrate', 'No additives of concern']);
+    // The gains are the two that earned the most points. 191 mg of sodium sits in the middle band and is not mentioned either way.
+    expect(r.filter((x) => x.sign === '+').map((x) => x.text)).toEqual(['No additives of concern', 'Plenty of fiber for its carbohydrate']);
     expect(r.filter((x) => x.sign === '+').every((x) => x.detail === '')).toBe(true);
   });
 
-  it('never lists more than four, and always leaves room for one gain', () => {
+  it('lists up to three faults and two gains for a low score, and invents nothing', () => {
     const junk = food({ ingredientsText: 'Sugar, enriched flour, palm oil, corn syrup, red 40, titanium dioxide, natural flavor, soy lecithin, salt.', per100: { sugars: 45, sodiumMg: 60, satFat: 9, fiber: 0.5, protein: 3, kcal: 480, fat: 22, carbs: 68 } });
     const r = reasons(junk);
-    expect(r.length).toBe(4);
-    expect(r.filter((x) => x.sign === '-').length).toBe(3);
+    expect(health(junk).score).toBeLessThan(50);
+    expect(r.map((x) => x.sign)).toEqual(['-', '-', '-', '+']);
     expect(r.at(-1)).toMatchObject({ sign: '+', text: 'Low in sodium' });
     // With nothing in its favor, nothing is invented.
     const worse = reasons({ ...junk, per100: { ...junk.per100, sodiumMg: 700 } });
@@ -1374,6 +1374,23 @@ describe('the reasons shown above the score', () => {
     expect(salty.find((x) => /sodium/.test(x.text)).text).toBe('High in sodium');
     // In a serving over 100 g that passes the per-serving line, it says so.
     expect(reasons({ ...pizza, per100: { ...pizza.per100, sodiumMg: 650 } }).find((x) => /sodium/.test(x.text)).text).toBe('A serving is high in sodium');
+  });
+
+  it('explains a Good score by what earned it, then the one or two things against it', () => {
+    // A bar like the one that prompted this: decent numbers, two protein isolates, some saturated fat and sugar.
+    const bar = food({ servingG: 65, ingredientsText: 'Organic brown rice syrup, organic almond butter, organic sprouted brown rice protein, organic pea protein, organic coconut, organic chocolate chips (organic cane sugar, organic cocoa), organic almonds.', per100: { sugars: 16.9, addedSugars: 9.2, sodiumMg: 54, satFat: 3.8, fiber: 4.6, protein: 16.9, kcal: 415, fat: 16.9, carbs: 49 } });
+    const h = health(bar);
+    expect(h.band.id).toBe('good');
+    const r = h.reasons;
+    const signs = r.map((x) => x.sign).join('');
+    expect(signs).toMatch(/^\+{2,3}-{1,2}$/);
+    // What earned the most points comes first, and it is more than one thing.
+    expect(r.filter((x) => x.sign === '+').map((x) => x.text)).toEqual(expect.arrayContaining(['No additives of concern', 'Low in sodium']));
+    expect(r.find((x) => x.sign === '-')).toMatchObject({ text: '2 industrial ingredients' });
+    // The same food pushed into the Poor band leads with its faults instead.
+    const worse = health({ ...bar, ingredientsText: `${bar.ingredientsText.slice(0, -1)}, natural flavors, soy lecithin, sucralose.` });
+    expect(worse.score).toBeLessThan(50);
+    expect(worse.reasons.map((x) => x.sign).join('')).toMatch(/^-{2,3}\+{1,2}$/);
   });
 
   it('says a whole food is one, and gives a plain good food only gains', () => {
@@ -1443,7 +1460,7 @@ describe('the reasons shown above the protein rating', () => {
     const r = rate(fx.wheyIsolate);
     expect(r.score).toBeGreaterThanOrEqual(65);
     expect(r.reasons[0]).toEqual({ sign: '+', text: 'Main protein: whey', detail: '' });
-    expect(r.reasons.length).toBeLessThanOrEqual(4);
+    expect(r.reasons.map((x) => x.sign).join('')).toMatch(/^\+{2,3}-{0,2}$/);
     expect(texts(fx.wheyIsolate).join(' | ')).toMatch(/\+ \d+ g of protein in a serving/);
     expect(texts(fx.wheyIsolate).join(' | ')).toMatch(/\+ \d+% of its calories come from protein/);
     expect(r.reasons.filter((x) => x.sign === '+').every((x) => x.detail === '')).toBe(true);
@@ -1463,7 +1480,7 @@ describe('the reasons shown above the protein rating', () => {
     const t = texts(bar);
     expect(t).toContain('- Only 8 g of protein in a serving');
     expect(t.join(' | ')).toMatch(/- Only \d+% of its calories come from protein|- 12 g of added sugar in a serving|- \d+ extras in the formula/);
-    expect(rate(bar).reasons.length).toBeLessThanOrEqual(4);
+    expect(rate(bar).reasons.length).toBeLessThanOrEqual(5);
     const extras = rate({ ...bar, perServing: { ...bar.perServing, protein: 25, kcal: 130, addedSugars: 0, sugars: 0 } }).reasons.find((x) => /extras? in the formula/.test(x.text));
     expect(extras.detail.split(', ').length).toBeGreaterThanOrEqual(3);
   });

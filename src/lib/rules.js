@@ -49,10 +49,12 @@ export const VERDICTS = {
   processing: { light: 24, processed: 12 }, // Whole food at full points / Lightly processed / Processed / Heavily processed
 };
 
-// The short "why" list above the score's parts: at most this many losses and gains each, a loss
-// only when it cost at least `minLoss` points, a gain only from a row worth at least `minWorth`.
-// From `strong` up, the list leads with what is good and shows one fault fewer.
-export const REASONS = { most: 3, lines: 4, minLoss: 3, minWorth: 5, strong: 65 };
+// The short "why" list above a score's parts. A product that scores `good` or more (the Good band
+// and up) leads with its biggest contributors, up to `lead` of them, followed by up to `other` of
+// what counts most against it. A lower score is the reverse: what counts against it leads.
+// A loss is listed only when it cost at least `minLoss` points, a gain only from a row worth at
+// least `minWorth`.
+export const REASONS = { lead: 3, other: 2, minLoss: 3, minWorth: 5, good: 50 };
 
 // ---------- Processing ----------
 // A whole food starts with every point. Adding salt, sugar or oil, or starting from a refined

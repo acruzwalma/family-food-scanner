@@ -486,6 +486,22 @@ export function optionalPenalties(parsed, penaltySettings = {}) {
 }
 
 /**
+ * Picks the few reasons worth showing from everything that cost or earned points.
+ * A product that scores well leads with what is good about it and lists one fault fewer; a poor
+ * one leads with its biggest losses. A loss comes with its number; a gain reads cleaner without.
+ * @param {{weight: number, text: string, detail: string}[]} minus
+ * @param {{weight: number, text: string, detail: string}[]} plus
+ */
+export function chooseReasons(minus, plus, score) {
+  const byWeight = (a, b) => b.weight - a.weight;
+  const strong = score >= REASONS.strong;
+  const losses = [...minus].sort(byWeight).slice(0, strong ? REASONS.most - 1 : REASONS.most);
+  const gains = [...plus].sort(byWeight).slice(0, Math.max(1, Math.min(REASONS.most, REASONS.lines - losses.length)));
+  const mark = (sign) => (r) => ({ sign, text: r.text, detail: sign === '-' ? r.detail : '' });
+  return strong ? [...gains.map(mark('+')), ...losses.map(mark('-'))] : [...losses.map(mark('-')), ...gains.map(mark('+'))];
+}
+
+/**
  * The main reasons for a score, in plain words: the biggest losses, then the biggest gains.
  * Each is a thing the reader could check on the package.
  * @returns {{sign: '-'|'+', text: string, detail: string}[]}
@@ -507,9 +523,11 @@ export function reasonsFor(parts, optional = [], cap = null, score = 0) {
     if (e.lose && lost >= REASONS.minLoss) {
       // A drink sweetened without sugar loses on both sides for the same reason: say it once.
       const sweet = /^Sweetened/.test(e.lose);
+      // With no calories it also earns nothing against water; with calories it only loses sugar points.
+      const sweetDetail = /over water/.test(e.lose) ? 'against water, it has nothing to offer' : 'so it earns half the sugar points at most';
       const said = sweet && minus.find((m) => /^Sweetened/.test(m.text));
-      if (said) said.weight += lost;
-      else minus.push({ weight: lost, text: sweet ? 'Sweetened without sugar' : e.lose, detail: sweet ? 'against water, it has nothing to offer' : detail });
+      if (said) { said.weight += lost; if (/over water/.test(e.lose)) said.detail = sweetDetail; }
+      else minus.push({ weight: lost, text: sweet ? 'Sweetened without sugar' : e.lose, detail: sweet ? sweetDetail : detail });
     }
     if (e.gain && e.exactWorth >= REASONS.minWorth && e.exact / e.exactWorth >= VERDICTS.row.good) plus.push({ weight: e.exact, text: e.gain, detail: e.row.kind === 'scale' ? detail : '' });
   }
@@ -521,14 +539,7 @@ export function reasonsFor(parts, optional = [], cap = null, score = 0) {
   for (const o of optional) minus.push({ weight: o.points, text: o.label, detail: 'a penalty you switched on' });
   if (cap) minus.unshift({ weight: 100, text: cap.reason, detail: '' });
 
-  const byWeight = (a, b) => b.weight - a.weight;
-  // A food that scores well leads with what is good about it and lists fewer faults; a poor one the reverse.
-  const strong = score >= REASONS.strong;
-  const losses = minus.sort(byWeight).slice(0, strong ? REASONS.most - 1 : REASONS.most);
-  const gains = plus.sort(byWeight).slice(0, Math.max(1, Math.min(REASONS.most, REASONS.lines - losses.length)));
-  // A loss comes with its number; a gain reads cleaner without one.
-  const mark = (sign) => (r) => ({ sign, text: r.text, detail: sign === '-' ? r.detail : '' });
-  return strong ? [...gains.map(mark('+')), ...losses.map(mark('-'))] : [...losses.map(mark('-')), ...gains.map(mark('+'))];
+  return chooseReasons(minus, plus, score);
 }
 
 /**
@@ -537,8 +548,9 @@ export function reasonsFor(parts, optional = [], cap = null, score = 0) {
  */
 export function healthScore(product, parsed, settings = {}) {
   const parts = {
-    processing: scoreProcessing(product, parsed),
+    // In the order they are shown: nutrition carries the most points.
     nutrition: scoreNutrition(product, parsed),
+    processing: scoreProcessing(product, parsed),
     additives: scoreAdditives(product, parsed),
   };
   for (const part of Object.values(parts)) part.points = Math.round(part.points);

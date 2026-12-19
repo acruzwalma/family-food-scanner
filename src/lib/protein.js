@@ -2,11 +2,11 @@
 // 70 points for usable protein at an effective dose, 30 for a clean formula.
 import { names } from './ingredients.js';
 import * as draw from './rows.js';
-import { findAdditives, optionalPenalties, slide } from './score.js';
+import { findAdditives, optionalPenalties, slide, chooseReasons } from './score.js';
 import {
   PROTEIN_WEIGHTS, PROTEIN_TIER_POINTS, COLLAGEN_CAP, PROTEIN_SOURCES, AMINO_PADDING,
   PROTEIN_EXTRAS, cleanFormulaPoints, PROTEIN_CATEGORY, PROTEIN_NAME, PROTEIN_SNACK_NAME,
-  PROTEIN_FIRST_INGREDIENT, ADDED_SUGAR,
+  PROTEIN_FIRST_INGREDIENT, ADDED_SUGAR, REASONS, VERDICTS,
 } from './rules.js';
 
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -89,7 +89,7 @@ export function proteinRating(product, parsed, settings = {}) {
     qualityDetails.push(`Free amino acids listed (${padding.join(', ')}): these can inflate the protein number`);
   }
   parts.quality = {
-    label: 'Protein quality', max: W.quality, points: quality, details: qualityDetails, tier,
+    label: 'Protein quality', max: W.quality, points: quality, details: qualityDetails, tier, source: first ? first.label : '', blend: Boolean(first?.plant && plants.length >= 2), padding,
     rows: [
       draw.steps({
         id: 'tier', label: 'Main protein', value: first ? first.label : 'Not recognized', word: `Tier ${tier}`,
@@ -106,7 +106,7 @@ export function proteinRating(product, parsed, settings = {}) {
   // Dose: 20 to 40 g per serving (ISSN position stand, 2017).
   if (basis.protein !== null && basis.hasServing) {
     parts.dose = {
-      label: 'Effective dose', max: W.dose, available: true,
+      label: 'Effective dose', max: W.dose, available: true, grams: basis.protein,
       points: Math.min(1, basis.protein / 20) * W.dose,
       details: [`${Math.round(basis.protein)} g protein per serving (20 to 40 g is the effective range)`],
       rows: [draw.scale({ id: 'dose', label: 'Protein', value: basis.protein, unit: 'g', basis: 'per serving', marks: [10, 20], better: 'more' })],
@@ -135,7 +135,7 @@ export function proteinRating(product, parsed, settings = {}) {
   // Clean formula.
   const extras = names(parsed.leaves.filter((l) => PROTEIN_EXTRAS.some((re) => re.test(l.text))));
   parts.clean = {
-    label: 'Clean formula', max: W.clean, points: cleanFormulaPoints(extras.length),
+    label: 'Clean formula', max: W.clean, points: cleanFormulaPoints(extras.length), extras,
     details: extras.length ? [`${extras.length} extra${extras.length === 1 ? '' : 's'}: ${extras.slice(0, 6).join(', ')}${extras.length > 6 ? '…' : ''}`] : ['No sweeteners, gums, flavors, fillers or added oils'],
     rows: [
       draw.steps({
@@ -154,7 +154,7 @@ export function proteinRating(product, parsed, settings = {}) {
   if (sugar === null) sugar = hasSweetener ? basis.sugars : 0;
   if (sugar !== null) {
     parts.sugar = {
-      label: 'Added sugar', max: W.sugar, available: true, points: slide(sugar, 1, 10, W.sugar),
+      label: 'Added sugar', max: W.sugar, available: true, grams: sugar, points: slide(sugar, 1, 10, W.sugar),
       details: [sugar > 0 ? `${Math.round(sugar * 10) / 10} g per serving` : 'None'],
       rows: [draw.scale({ id: 'sugar', label: 'Added sugar', value: sugar, unit: 'g', basis: 'per serving', marks: [1, 10] })],
       legend: 'Full points at 1 g or less per serving, none at 10 g or more.',
@@ -163,7 +163,7 @@ export function proteinRating(product, parsed, settings = {}) {
 
   const risky = findAdditives(product, parsed);
   parts.additives = {
-    label: 'Risky additives', max: W.additives,
+    label: 'Risky additives', max: W.additives, found: risky,
     points: risky.some((a) => a.tier === 'A') ? 0 : risky.length ? 2 : W.additives,
     details: risky.length ? risky.map((a) => a.name) : ['None'],
     rows: risky.length
@@ -201,7 +201,7 @@ export function proteinRating(product, parsed, settings = {}) {
   notes.push('Heavy metals such as lead are not on the label and cannot be scored. Look for a third-party testing seal.');
 
   return {
-    score, parts, optional, cap, notes,
+    score, parts, optional, cap, notes, reasons: proteinReasons(parts, optional, cap, score),
     estimated: product.source === 'label' || available.length < list.length,
     facts: {
       proteinPerServing: basis.hasServing ? basis.protein : null,
@@ -209,4 +209,51 @@ export function proteinRating(product, parsed, settings = {}) {
       leucineMg,
     },
   };
+}
+
+/**
+ * The main reasons for a protein rating, in plain words, each with its number.
+ * @returns {{sign: '-'|'+', text: string, detail: string}[]}
+ */
+export function proteinReasons(parts, optional = [], cap = null, score = 0) {
+  const minus = [];
+  const plus = [];
+  const one = (v) => Math.round(v * 10) / 10;
+  const lost = (p) => p.max - p.points;
+  const good = (p) => p.points / p.max >= VERDICTS.row.good;
+  const lower = (name) => (/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name);
+
+  const q = parts.quality;
+  // When collagen also caps the rating, the cap line says it; otherwise it gets a line of its own.
+  if (q.tier === 4) { if (!cap) minus.push({ weight: lost(q), text: 'Collagen is the main protein', detail: 'not a complete protein' }); }
+  else if (!q.source) minus.push({ weight: lost(q), text: 'Protein source not recognized', detail: 'rated as a single plant protein' });
+  else if (q.blend) (good(q) ? plus : minus).push({ weight: good(q) ? q.points : lost(q), text: 'A blend of plant proteins', detail: 'not as complete as dairy or egg protein' });
+  else if (q.tier === 3) minus.push({ weight: lost(q), text: 'A single plant protein', detail: lower(q.source) });
+  else plus.push({ weight: q.points, text: `Main protein: ${lower(q.source)}`, detail: '' });
+  if (q.padding && q.padding.length && q.tier !== 4) minus.push({ weight: 5, text: 'Free amino acids are added', detail: 'they can inflate the protein number' });
+
+  const d = parts.dose;
+  if (d.available) {
+    const g = Math.round(d.grams);
+    if (good(d)) plus.push({ weight: d.points, text: `${g} g of protein in a serving`, detail: '' });
+    else if (lost(d) >= REASONS.minLoss) minus.push({ weight: lost(d), text: `Only ${g} g of protein in a serving`, detail: 'the effective range starts at 20 g' });
+  }
+  const n = parts.density;
+  if (n.available) {
+    const pct = Math.round(n.share * 100);
+    if (good(n)) plus.push({ weight: n.points, text: `${pct}% of its calories come from protein`, detail: '' });
+    else if (lost(n) >= REASONS.minLoss) minus.push({ weight: lost(n), text: `Only ${pct}% of its calories come from protein`, detail: '' });
+  }
+  const c = parts.clean;
+  if (!c.extras.length) plus.push({ weight: c.points, text: 'No sweeteners, flavors, gums or fillers', detail: '' });
+  else if (lost(c) >= REASONS.minLoss) minus.push({ weight: lost(c), text: `${c.extras.length} extra${c.extras.length === 1 ? '' : 's'} in the formula`, detail: `${c.extras.slice(0, 4).join(', ')}${c.extras.length > 4 ? ` and ${c.extras.length - 4} more` : ''}` });
+  const s = parts.sugar;
+  if (s.available) {
+    if (lost(s) >= REASONS.minLoss) minus.push({ weight: lost(s), text: `${one(s.grams)} g of added sugar in a serving`, detail: '' });
+    else if (good(s)) plus.push({ weight: s.points, text: s.grams > 0 ? 'Very little added sugar' : 'No added sugar', detail: '' });
+  }
+  for (const a of parts.additives.found || []) minus.push({ weight: a.tier === 'A' ? 5 : 3, text: `Contains ${lower(a.name)}`, detail: a.tier === 'A' ? 'an additive with a documented risk' : 'an additive of moderate concern' });
+  for (const o of optional) minus.push({ weight: o.points, text: o.label, detail: 'a penalty you switched on' });
+  if (cap) minus.unshift({ weight: 100, text: cap.reason, detail: q.tier === 4 ? 'collagen is not a complete protein' : '' });
+  return chooseReasons(minus, plus, score);
 }

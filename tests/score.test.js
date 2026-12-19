@@ -1155,7 +1155,8 @@ describe('the three parts of the health score', () => {
 
   it('weighs nutrition 45, processing 40 and additives 15, and nothing else', () => {
     const h = health(beans);
-    expect(Object.keys(h.parts)).toEqual(['processing', 'nutrition', 'additives']);
+    // Listed in the order they are shown: nutrition, which carries the most points, comes first.
+    expect(Object.keys(h.parts)).toEqual(['nutrition', 'processing', 'additives']);
     expect([h.parts.nutrition.max, h.parts.processing.max, h.parts.additives.max]).toEqual([45, 40, 15]);
     expect(h.score).toBe(h.parts.nutrition.points + h.parts.processing.points + h.parts.additives.points);
   });
@@ -1385,6 +1386,10 @@ describe('the reasons shown above the score', () => {
     const diet = food({ kind: 'drink', servingG: 355, ingredientsText: 'Carbonated water, caramel color, aspartame, natural flavors.', per100: { sugars: 0, sodiumMg: 10, satFat: 0, protein: 0, kcal: 0, fat: 0, carbs: 0 } });
     const texts = reasons(diet).map((x) => x.text);
     expect(texts.filter((t) => /^Sweetened/.test(t))).toEqual(['Sweetened without sugar']);
+    expect(reasons(diet).find((x) => x.text === 'Sweetened without sugar').detail).toBe('against water, it has nothing to offer');
+    // A sweetened drink that does give something, such as a protein shake, is not said to offer nothing.
+    const shake = food({ kind: 'drink', servingG: 325, ingredientsText: 'Water, milk protein concentrate, sucralose, natural flavors.', per100: { sugars: 0.3, sodiumMg: 90, satFat: 0.2, protein: 9.2, kcal: 49, fat: 0.9, carbs: 1.5 } });
+    expect(reasons(shake).find((x) => x.text === 'Sweetened without sugar').detail).toBe('so it earns half the sugar points at most');
     const hotdog = food({ ingredientsText: 'Beef, water, salt, sodium nitrite.', per100: { sugars: 0, sodiumMg: 950, satFat: 11, fiber: 0, protein: 12, kcal: 316, fat: 28, carbs: 3 } });
     expect(reasons(hotdog).map((x) => x.text)).toContain('Contains nitrites / nitrates');
     const oily = food({ ingredientsText: 'Potatoes, sunflower oil, salt.', per100: { sugars: 0.5, sodiumMg: 300, satFat: 1, fiber: 4, protein: 6, kcal: 500, fat: 30, carbs: 50 } });
@@ -1427,5 +1432,39 @@ describe('topping up a category for an allergy', () => {
   it('knows how the database tags each allergen the app can watch for', async () => {
     const { ALLERGENS } = await import('../src/lib/rules.js');
     for (const rule of Object.values(ALLERGENS)) expect(rule.searchTags.every((t) => /^en:[a-z-]+$/.test(t)) && rule.searchTags.length > 0).toBe(true);
+  });
+});
+
+describe('the reasons shown above the protein rating', () => {
+  const rate = (p) => analyze(p, none).protein;
+  const texts = (p) => rate(p).reasons.map((r) => `${r.sign} ${r.text}`);
+
+  it('leads a strong product with what is good about it, each with its number', () => {
+    const r = rate(fx.wheyIsolate);
+    expect(r.score).toBeGreaterThanOrEqual(65);
+    expect(r.reasons[0]).toEqual({ sign: '+', text: 'Main protein: whey', detail: '' });
+    expect(r.reasons.length).toBeLessThanOrEqual(4);
+    expect(texts(fx.wheyIsolate).join(' | ')).toMatch(/\+ \d+ g of protein in a serving/);
+    expect(texts(fx.wheyIsolate).join(' | ')).toMatch(/\+ \d+% of its calories come from protein/);
+    expect(r.reasons.filter((x) => x.sign === '+').every((x) => x.detail === '')).toBe(true);
+  });
+
+  it('says why collagen is held down, and names a single plant protein', () => {
+    expect(texts(fx.collagen)[0]).toMatch(/^- Collagen as the main protein limits the rating to \d+$/);
+    expect(rate(fx.collagen).reasons[0].detail).toBe('collagen is not a complete protein');
+    // Said once, not twice.
+    expect(texts(fx.collagen).filter((t) => /ollagen/.test(t)).length).toBe(1);
+    expect(texts(fx.peaOnly)).toContain('- A single plant protein');
+    expect(rate(fx.peaOnly).reasons.find((x) => x.text === 'A single plant protein').detail).toMatch(/pea/);
+  });
+
+  it('names the extras, a small dose and added sugar', () => {
+    const bar = { ...fx.wheyIsolate, name: 'Protein bar', servingG: 50, ingredientsText: 'Whey protein isolate, sugar, palm oil, natural flavors, soy lecithin, sucralose, guar gum.', perServing: { protein: 8, kcal: 220, sugars: 14, addedSugars: 12, sodiumMg: 150, satFat: 4, fat: 9, carbs: 26 }, per100: {} };
+    const t = texts(bar);
+    expect(t).toContain('- Only 8 g of protein in a serving');
+    expect(t.join(' | ')).toMatch(/- Only \d+% of its calories come from protein|- 12 g of added sugar in a serving|- \d+ extras in the formula/);
+    expect(rate(bar).reasons.length).toBeLessThanOrEqual(4);
+    const extras = rate({ ...bar, perServing: { ...bar.perServing, protein: 25, kcal: 130, addedSugars: 0, sugars: 0 } }).reasons.find((x) => /extras? in the formula/.test(x.text));
+    expect(extras.detail.split(', ').length).toBeGreaterThanOrEqual(3);
   });
 });

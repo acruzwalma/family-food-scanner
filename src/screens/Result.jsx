@@ -166,11 +166,11 @@ function Part({ title, part }) {
 }
 
 /** The main reasons for the score, in plain words, before the numbers. */
-function Why({ score, reasons }) {
+function Why({ title, reasons }) {
   if (!reasons || !reasons.length) return null;
   return (
     <div class="card why">
-      <h2>Why it scores {score}</h2>
+      <h2>{title}</h2>
       <ul>
         {reasons.map((r) => (
           <li>
@@ -289,6 +289,7 @@ function ProteinCard({ protein }) {
           </div>
         </div>
       </div>
+      <Why title={`Why its protein rating is ${protein.score}`} reasons={protein.reasons} />
       <div class="card flush">
         {Object.values(protein.parts).map((p) => <Part title={p.label} part={p} />)}
         {protein.optional.map((o) => (
@@ -440,12 +441,12 @@ export function Result({ code, lead = 'health' }) {
 
       {proteinFirst && health.score !== null && <h2 style={{ margin: '18px 0 8px' }}>Health score</h2>}
 
-      {health.score !== null && <Why score={health.score} reasons={health.reasons} />}
+      {health.score !== null && <Why title={`Why it scores ${health.score}`} reasons={health.reasons} />}
 
       {health.score !== null && (
         <div class="card flush">
-          <Part title="Processing" part={health.parts.processing} />
           <Part title="Nutrition" part={health.parts.nutrition} />
+          <Part title="Processing" part={health.parts.processing} />
           <Part title="Additives" part={health.parts.additives} />
           {health.optional.map((o) => (
             <details class="part"><summary>{o.label} <span class="tag-precaution">precautionary</span><span class="pts">−{o.points}</span></summary><ul><li>{o.hits.join(', ')}</li></ul></details>

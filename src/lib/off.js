@@ -163,6 +163,21 @@ export function searchCategory(tag, size, signal, year = new Date().getFullYear(
 }
 
 /**
+ * Tries category names in turn and stops at the first that holds enough products.
+ * If none does, the one that held the most is used.
+ * @returns {Promise<{tag: string, products: object[]}>}
+ */
+export async function searchFirstCategory(tags, enough, size, signal) {
+  let best = { tag: tags[0] || '', products: [] };
+  for (const tag of tags) {
+    const products = await searchCategory(tag, size, signal);
+    if (products.length > best.products.length) best = { tag, products };
+    if (products.length >= enough) break;
+  }
+  return best;
+}
+
+/**
  * The same list with the products that declare an allergen left out, so that a category where
  * nearly everything contains it (bread and gluten) still has something to rank. Many entries declare
  * nothing at all, so what comes back is only a starting point: each product is still checked here.

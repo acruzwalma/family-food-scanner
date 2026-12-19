@@ -5,7 +5,7 @@ import { parseIngredients } from '../src/lib/ingredients.js';
 import { slide, countedIngredients } from '../src/lib/score.js';
 import { normalizeUsda } from '../src/lib/usda.js';
 import { detectKind, searchCategory, searchProducts } from '../src/lib/off.js';
-import { CATEGORIES, belongsIn } from '../src/lib/categories.js';
+import { CATEGORIES, belongsIn, similarTo } from '../src/lib/categories.js';
 import { rankRows } from '../src/lib/ranking.js';
 import { photoSizes } from '../src/lib/images.js';
 import { extractIngredients } from '../src/lib/label-text.js';
@@ -1483,5 +1483,36 @@ describe('the reasons shown above the protein rating', () => {
     expect(rate(bar).reasons.length).toBeLessThanOrEqual(5);
     const extras = rate({ ...bar, perServing: { ...bar.perServing, protein: 25, kcal: 130, addedSugars: 0, sugars: 0 } }).reasons.find((x) => /extras? in the formula/.test(x.text));
     expect(extras.detail.split(', ').length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('"See healthier options": where to look for products like this one', () => {
+  const p = (name, categoriesTags) => ({ name, brand: '', categoriesTags });
+
+  it('sends a cereal to the cereal list, whatever its narrowest database category is called', () => {
+    const cheerios = p('Cheerios', ['plant-based-foods-and-beverages', 'plant-based-foods', 'breakfasts', 'cereals-and-potatoes', 'cereals-and-their-products', 'breakfast-cereals', 'extruded-cereals']);
+    expect(similarTo(cheerios)).toEqual({ kind: 'category', value: 'cereal' });
+  });
+
+  it('picks the narrowest of the app categories a product is filed under', () => {
+    expect(similarTo(p('Five Cheese Pizza', ['frozen-foods', 'meals', 'pizzas-pies-and-quiches', 'pizzas', 'frozen-pizzas']))).toEqual({ kind: 'category', value: 'pizza' });
+    expect(similarTo(p('Chocolate Chip Protein Bar', ['snacks', 'sweet-snacks', 'bars', 'cereal-bars', 'protein-bars']))).toEqual({ kind: 'category', value: 'protein-bars' });
+  });
+
+  it('does not send a product to a category it was filed under by mistake', () => {
+    const sauce = p('Pizza Sauce', ['condiments', 'sauces', 'pizzas', 'tomato-sauces', 'pizza-sauces']);
+    expect(similarTo(sauce)).toEqual({ kind: 'tags', value: 'pizza-sauces,tomato-sauces,sauces' });
+  });
+
+  it('falls back to the narrowest database categories, leaving out the wide groupings', () => {
+    const rice = p('Jasmine Rice', ['plant-based-foods-and-beverages', 'plant-based-foods', 'cereals-and-potatoes', 'seeds', 'cereals-and-their-products', 'cereal-grains', 'rices', 'aromatic-rices', 'jasmine-rices']);
+    expect(similarTo(rice)).toEqual({ kind: 'tags', value: 'jasmine-rices,aromatic-rices,rices' });
+    expect(similarTo(p('Trail Mix', ['snacks', 'salty-snacks']))).toBeNull();
+  });
+
+  it('has nowhere to look for a product with no categories, or with untranslated ones only', () => {
+    expect(similarTo(p('Mystery', []))).toBeNull();
+    expect(similarTo(p('Mystery', ['fr:céréales']))).toBeNull();
+    expect(similarTo({ name: 'From a label photo' })).toBeNull();
   });
 });

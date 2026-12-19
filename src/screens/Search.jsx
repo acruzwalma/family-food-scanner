@@ -1,22 +1,37 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, go } from '../store.jsx';
-import { searchProducts, searchCategory, searchCategoryWithout } from '../lib/off.js';
-import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL, CATEGORY_FETCH, ALLERGY_FILL, belongsIn } from '../lib/categories.js';
+import { searchProducts, searchCategory, searchCategoryWithout, searchFirstCategory } from '../lib/off.js';
+import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL, CATEGORY_FETCH, ALLERGY_FILL, SIMILAR, belongsIn } from '../lib/categories.js';
 import { analyze } from '../lib/analyze.js';
 import { rankRows, splitByAllergy } from '../lib/ranking.js';
 import { ALLERGENS } from '../lib/rules.js';
 import { ScoreChip, Thumb, Spinner } from '../ui.jsx';
 
 // The last search stays on screen when you come back from a result.
-// A request is either words that were typed or a category that was picked.
+// A request is words that were typed, a category that was picked, or (from "See healthier options"
+// on a product with none of the app's categories) the database's own category names for that product.
 const NOTHING = { kind: 'none', value: '' };
+const FRESH = { request: NOTHING, products: null, fill: null, tag: '' };
 // `fill` remembers a top-up made for an allergy: which list and settings it was for, and how many it added.
-let last = { request: NOTHING, products: null, fill: null };
+// `tag` is the database category the list came from.
+let last = FRESH;
 const same = (a, b) => a.kind === b.kind && a.value === b.value;
 // The Search tab, tapped while already on Search, goes back to the categories. The remembered
 // search is dropped here as well, in case the screen is not on show at that moment.
 const HOME = 'tab-again:/search';
-if (typeof window !== 'undefined') window.addEventListener(HOME, () => { last = { request: NOTHING, products: null, fill: null }; });
+if (typeof window !== 'undefined') window.addEventListener(HOME, () => { last = FRESH; });
+/** The request an address asks for, as in #/search?cat=cereal. */
+function fromAddress(query, cat, like) {
+  if (CATEGORIES.some((c) => c.id === cat)) return { kind: 'category', value: cat };
+  const tags = like.split(',').filter((t) => /^[a-z0-9-]+$/.test(t)).slice(0, SIMILAR.tries);
+  if (tags.length) return { kind: 'tags', value: tags.join(',') };
+  return query ? { kind: 'text', value: query } : null;
+}
+// Once another list is chosen on the screen, the address goes back to plain Search, so that
+// coming back from a product returns to the list last shown and not to the one in the address.
+const plainAddress = () => { if (window.location.hash.startsWith('#/search?')) window.history.replaceState(null, '', '#/search'); };
+/** "extruded-cereals" as a heading: "Extruded cereals". */
+const readable = (tag) => tag.charAt(0).toUpperCase() + tag.slice(1).replace(/-/g, ' ');
 /** "gluten", "gluten or peanut", "gluten, peanut or milk". */
 const listOf = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`);
 
@@ -61,14 +76,14 @@ function Row({ r, rank, lead }) {
   );
 }
 
-export function Search({ query: fromLink }) {
+export function Search({ query = '', cat = '', like = '' }) {
   const { settings, proteinOverride, custom } = useStore();
-  const start = fromLink ? { kind: 'text', value: fromLink } : last.request;
+  const start = fromAddress(query, cat, like) || last.request;
   const [text, setText] = useState(start.kind === 'text' ? start.value : '');
   const [request, setRequest] = useState(start);
   // Start on the right screen straight away, so the category tiles never flash before a search loads.
   const cached = start.kind !== 'none' && same(start, last.request) && last.products;
-  const [state, setState] = useState({ status: start.kind === 'none' ? 'idle' : cached ? 'ready' : 'loading', products: cached || [], error: '' });
+  const [state, setState] = useState({ status: start.kind === 'none' ? 'idle' : cached ? 'ready' : 'loading', products: cached || [], error: '', tag: cached ? last.tag : '' });
   // With an allergy switched on, products that carry a warning for it are left out of the ranking unless asked for.
   const [hideAllergens, setHideAllergens] = useState(true);
   const [completeOnly, setCompleteOnly] = useState(false);
@@ -78,26 +93,33 @@ export function Search({ query: fromLink }) {
 
   useEffect(() => {
     if (request.kind === 'none') {
-      setState({ status: 'idle', products: [], error: '' });
+      setState({ status: 'idle', products: [], error: '', tag: '' });
       return undefined;
     }
     if (same(request, last.request) && last.products) {
-      setState({ status: 'ready', products: last.products, error: '' });
+      setState({ status: 'ready', products: last.products, error: '', tag: last.tag });
       return undefined;
     }
     const controller = new AbortController();
-    setState({ status: 'loading', products: [], error: '' });
+    setState({ status: 'loading', products: [], error: '', tag: '' });
+    let run;
     // A category fetches extra products, drops the ones filed there by mistake, and keeps the top of what is left.
-    const run = category
-      ? searchCategory(category.tag, CATEGORY_FETCH, controller.signal).then((found) => found.filter((p) => belongsIn(category, p)).slice(0, CATEGORY_POOL))
-      : searchProducts(request.value, controller.signal);
+    if (category) run = searchCategory(category.tag, CATEGORY_FETCH, controller.signal).then((found) => ({ tag: category.tag, products: found.filter((p) => belongsIn(category, p)).slice(0, CATEGORY_POOL) }));
+    else if (request.kind === 'tags') run = searchFirstCategory(request.value.split(','), SIMILAR.enough, CATEGORY_POOL, controller.signal);
+    else run = searchProducts(request.value, controller.signal).then((products) => ({ tag: '', products }));
     run
-      .then((products) => {
-        last = { request, products, fill: null };
-        setState({ status: 'ready', products, error: '' });
+      .then(({ tag, products }) => {
+        // The database holds nothing under the product's categories: its name is searched instead.
+        if (request.kind === 'tags' && !products.length && query) {
+          setText(query);
+          setRequest({ kind: 'text', value: query });
+          return;
+        }
+        last = { request, products, fill: null, tag };
+        setState({ status: 'ready', products, error: '', tag });
       })
       .catch((e) => {
-        if (e.name !== 'AbortError') setState({ status: 'error', products: [], error: navigator.onLine ? e.message : 'You appear to be offline.' });
+        if (e.name !== 'AbortError') setState({ status: 'error', products: [], error: navigator.onLine ? e.message : 'You appear to be offline.', tag: '' });
       });
     return () => controller.abort();
   }, [request, attempt]);
@@ -118,7 +140,9 @@ export function Search({ query: fromLink }) {
   // A category where nearly everything carries the allergen (bread and gluten) would rank almost
   // nothing. So the database is asked once for more of the category without it.
   const allergyKey = Object.keys(ALLERGENS).filter((id) => settings.allergies[id] && settings.allergies[id] !== 'off').map((id) => `${id}:${settings.allergies[id]}`).join(',');
-  const fillKey = category && allergyKey ? `${category.id}|${allergyKey}` : '';
+  // The database category behind the list on show; a typed search has none.
+  const listTag = state.status === 'ready' ? state.tag : '';
+  const fillKey = listTag && allergyKey ? `${listTag}|${allergyKey}` : '';
   const [fill, setFill] = useState(last.fill);
   useEffect(() => {
     if (state.status !== 'ready' || !fillKey || !hideAllergens) return undefined;
@@ -128,20 +152,20 @@ export function Search({ query: fromLink }) {
     const ids = Object.keys(ALLERGENS).filter((id) => settings.allergies[id] && settings.allergies[id] !== 'off');
     const strict = ids.some((id) => settings.allergies[id] === 'strict');
     setFill({ key: fillKey, status: 'loading', added: 0 });
-    searchCategoryWithout(category.tag, ids.flatMap((id) => ALLERGENS[id].searchTags || []), strict, ALLERGY_FILL.fetch, controller.signal)
+    searchCategoryWithout(listTag, ids.flatMap((id) => ALLERGENS[id].searchTags || []), strict, ALLERGY_FILL.fetch, controller.signal)
       .then((found) => {
         const have = new Set(state.products.map((p) => p.code));
         // The database only knows what was declared, so each one is checked here too before it joins the list.
         const fresh = found
-          .filter((p) => !have.has(p.code) && belongsIn(category, p))
+          .filter((p) => !have.has(p.code) && (!category || belongsIn(category, p)))
           // Stricter than the list itself: an entry with no ingredient list cannot be checked, so it is not brought in.
           .filter((p) => analyze(custom[p.code] || p, settings, proteinOverride[p.code]).allergens.every((a) => a.status === 'none'))
           .slice(0, ALLERGY_FILL.add);
         const done = { key: fillKey, status: 'done', added: fresh.length };
         const products = [...state.products, ...fresh];
-        last = { request, products, fill: done };
+        last = { request, products, fill: done, tag: listTag };
         setFill(done);
-        if (fresh.length) setState({ status: 'ready', products, error: '' });
+        if (fresh.length) setState({ status: 'ready', products, error: '', tag: listTag });
       })
       .catch((e) => { if (e.name !== 'AbortError') setFill({ key: fillKey, status: 'failed', added: 0 }); });
     return () => controller.abort();
@@ -154,6 +178,7 @@ export function Search({ query: fromLink }) {
   const shownCount = groups.ranked.length + (completeOnly ? 0 : groups.estimated.length + groups.unscored.length);
 
   const begin = (next) => {
+    plainAddress();
     setSortBy(null);
     setHideAllergens(true);
     setCompleteOnly(false);
@@ -170,7 +195,7 @@ export function Search({ query: fromLink }) {
     window.scrollTo(0, 0);
   };
   const clear = () => {
-    last = { request: NOTHING, products: null, fill: null };
+    last = FRESH;
     setText('');
     begin(NOTHING);
     window.scrollTo(0, 0);
@@ -179,6 +204,10 @@ export function Search({ query: fromLink }) {
     window.addEventListener(HOME, clear);
     return () => window.removeEventListener(HOME, clear);
   }, []);
+
+  let heading = `"${request.value}"`;
+  if (category) heading = category.label;
+  else if (request.kind === 'tags') heading = state.tag ? readable(state.tag) : 'Similar products';
 
   return (
     <div class="screen">
@@ -193,7 +222,7 @@ export function Search({ query: fromLink }) {
       {request.kind !== 'none' && (
         <div style={{ margin: '16px 0 10px' }}>
           <button class="btn back-home" onClick={clear}><span aria-hidden="true">‹</span> All categories</button>
-          <h2 style={{ margin: '12px 0 0' }}>{category ? category.label : `"${request.value}"`}</h2>
+          <h2 style={{ margin: '12px 0 0' }}>{heading}</h2>
         </div>
       )}
 
@@ -230,7 +259,10 @@ export function Search({ query: fromLink }) {
       {state.status === 'loading' && <Spinner label="Searching and scoring…" />}
       {state.status === 'error' && <div class="card"><p class="error">{state.error}</p><button class="btn" onClick={() => setAttempt(attempt + 1)}>Try again</button></div>}
       {state.status === 'ready' && rows.length === 0 && (
-        <div class="card"><p>No products found for {category ? category.label.toLowerCase() : `"${request.value}"`}.</p><p class="muted small">Try a simpler word, or scan the barcode instead.</p></div>
+        <div class="card">
+          <p>No products found for {request.kind === 'text' ? heading : heading.toLowerCase()}.</p>
+          <p class="muted small">{request.kind === 'text' ? 'Try a simpler word, or scan the barcode instead.' : 'Type the kind of food in the box above, or pick a category.'}</p>
+        </div>
       )}
       {state.status === 'ready' && filled && filled.status === 'loading' && <p class="muted small" role="status">Looking further down the list for products without {listOf(myAllergens)}…</p>}
       {state.status === 'ready' && rows.length > 0 && shownCount === 0 && (
@@ -245,7 +277,7 @@ export function Search({ query: fromLink }) {
             </p>
           )}
           <p class="muted small">
-            {category
+            {listTag
               ? `The ${rows.length - added} most-scanned US products in this category${added ? `, and ${added} more from further down the list that carry no warning for ${listOf(myAllergens)}` : ''}.`
               : `${rows.length} product${rows.length === 1 ? '' : 's'}.`}
             {' '}{groups.ranked.length > 0

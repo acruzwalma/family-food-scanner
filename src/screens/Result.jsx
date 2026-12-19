@@ -3,6 +3,7 @@ import { grade } from '../lib/rows.js';
 import { useStore, go, remember, recall } from '../store.jsx';
 import { lookup, sourceName } from '../lib/sources.js';
 import { analyze } from '../lib/analyze.js';
+import { similarTo } from '../lib/categories.js';
 import { ALLERGENS } from '../lib/rules.js';
 import { ScoreRing, TopBar, Spinner } from '../ui.jsx';
 import { ProductPhoto } from '../photo.jsx';
@@ -325,10 +326,18 @@ function ProteinCard({ protein }) {
   );
 }
 
-function suggestQuery(product) {
-  const tags = (product.categoriesTags || []).filter((t) => !/:/.test(t));
-  const last = tags[tags.length - 1];
-  return (last ? last.replace(/-/g, ' ') : product.name || '').trim();
+/**
+ * Where "See healthier options" leads: the app's own category for this kind of product, or failing
+ * that the database's categories for it. Only a product with no category at all is searched by name.
+ */
+function similarLink(product) {
+  const like = similarTo(product);
+  const name = (product.name || '').trim();
+  const byName = name ? `q=${encodeURIComponent(name)}` : '';
+  if (like && like.kind === 'category') return `/search?cat=${like.value}`;
+  // The name goes along in case the database holds nothing under those categories.
+  if (like) return `/search?like=${encodeURIComponent(like.value)}${byName && `&${byName}`}`;
+  return byName && `/search?${byName}`;
 }
 
 export function Result({ code, lead = 'health' }) {
@@ -397,7 +406,7 @@ export function Result({ code, lead = 'health' }) {
   const { product, health, allergens, gut, isProtein, protein, quality } = analysis;
   const proteinFirst = lead === 'protein' && isProtein && protein.score !== null;
   const missingParts = Object.entries(health.parts).filter(([, p]) => !p.available).map(([k]) => k);
-  const query = suggestQuery(product);
+  const similar = similarLink(product);
 
   return (
     <div class="screen">
@@ -470,7 +479,7 @@ export function Result({ code, lead = 'health' }) {
       </div>
 
       <div class="stack">
-        {query && <button class="btn primary block" onClick={() => go(`/search?q=${encodeURIComponent(query)}`)}>See healthier options ›</button>}
+        {similar && <button class="btn primary block" onClick={() => go(similar)}>See healthier options ›</button>}
         {(product.source === 'label' || !product.ingredientsText || health.score === null || quality.level === 'check') && (
           <button class="btn block" onClick={() => go(`/label/${code}`)}>
             {product.source === 'label' ? 'Edit label details' : product.ingredientsText ? 'Correct it from the label' : 'Add a label photo'}

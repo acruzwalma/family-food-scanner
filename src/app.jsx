@@ -28,7 +28,7 @@ function Screens() {
   else if (path === '/about') { screen = <About />; nav = false; }
   // The app opens on the search screen with its categories. The camera, and the phone's question
   // about using it, only come up when the Scan tab is chosen.
-  else screen = <Search key={params.get('q') || ''} query={params.get('q') || ''} />;
+  else screen = <Search key={queryString} query={params.get('q') || ''} cat={params.get('cat') || ''} like={params.get('like') || ''} />;
 
   return (
     <>

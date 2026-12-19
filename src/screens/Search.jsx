@@ -130,7 +130,8 @@ export function Search({ query: fromLink }) {
         // The database only knows what was declared, so each one is checked here too before it joins the list.
         const fresh = found
           .filter((p) => !have.has(p.code) && belongsIn(category, p))
-          .filter((p) => splitByAllergy([analyze(custom[p.code] || p, settings, proteinOverride[p.code])]).kept.length === 1)
+          // Stricter than the list itself: an entry with no ingredient list cannot be checked, so it is not brought in.
+          .filter((p) => analyze(custom[p.code] || p, settings, proteinOverride[p.code]).allergens.every((a) => a.status === 'none'))
           .slice(0, ALLERGY_FILL.add);
         const done = { key: fillKey, status: 'done', added: fresh.length };
         const products = [...state.products, ...fresh];

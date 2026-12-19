@@ -1,10 +1,14 @@
 // Shapes for drawing a score part: the same facts as its written details, ready for the screen.
 //   note  - a plain line of text
+//   head  - a heading for a section of a part, with its points
 //   scale - a number between a "low" and a "high" line (sugar, sodium, protein per serving...)
 //   steps - one of a few ordered levels (processing group, ingredient count...)
 //   item  - one flagged thing, such as an additive, with how serious it is
 
 export const note = (text) => ({ kind: 'note', text });
+
+/** A heading inside a part, with the points that section earned. */
+export const head = (text, points, max) => ({ kind: 'head', text, points, max });
 
 /** @param {'less'|'more'} better which direction is good */
 export function scale({ id, label, value, unit, basis, marks, better = 'less', headroom = 1.25 }) {

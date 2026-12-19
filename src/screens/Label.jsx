@@ -301,7 +301,7 @@ export function Label({ code }) {
             <MarkArea file={panelPhoto} lead="Drag a box around the Nutrition Facts panel." hint="Include the serving size at the top, and leave out the ingredients." onRead={readPanel} onCancel={() => setPanelPhoto(null)} />
           ) : (
             <div class="stack">
-              <p class="muted" style={{ margin: 0 }}>These come from the Nutrition Facts panel, per serving. A photo of the panel can fill them in for you to check, or you can type them. You can skip this step: the score will then use processing, simplicity and additives only.</p>
+              <p class="muted" style={{ margin: 0 }}>These come from the Nutrition Facts panel, per serving. A photo of the panel can fill them in for you to check, or you can type them. You can skip this step: the score will then use processing and additives only.</p>
               {panelText && !filled && (
                 <div class="card" style={{ margin: 0 }}>
                   <p style={{ margin: '0 0 10px' }}>The photo you used also shows the Nutrition Facts.</p>

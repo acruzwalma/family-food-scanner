@@ -1,28 +1,56 @@
 // Every list the scores depend on lives here, so it can be reviewed and changed in one place.
 
 // ---------- Health score weights ----------
-export const WEIGHTS = { processing: 40, nutrition: 30, simplicity: 15, additives: 15 };
+// The number of ingredients is not scored, and neither is the NOVA group: a long list of ordinary
+// foods is not a fault, and one flavoring should not cost as much as a dozen additives.
+export const WEIGHTS = { nutrition: 45, processing: 40, additives: 15 };
 
-export const NOVA_POINTS = { 1: 40, 2: 34, 3: 26 };
-// Ultra-processed foods earn 0 to 10 depending on how many industrial markers they contain.
-export function novaFourPoints(markerCount) {
-  if (markerCount <= 1) return 10;
-  if (markerCount <= 3) return 5;
-  return 0;
-}
+// Nutrition has two sides: what to limit, and what the food gives you.
+export const NUTRITION = { limit: 30, value: 15 };
 
-// Per 100 g. Full points at or below `low`, none at or above `high`. Drinks use half of each line.
+// The "limit" side. Per 100 g: full points at or below `low`, none at or above `high`. Drinks use
+// half of each line, and in a drink sugar carries most of the points (`drinkPoints`).
 // Source: UK front-of-pack nutrition label thresholds.
 export const NUTRIENT_LINES = {
-  sugar: { points: 12, low: 5, high: 22.5 },
-  sodium: { points: 8, low: 120, high: 600 }, // mg
-  satFat: { points: 5, low: 1.5, high: 5 },
+  sugar: { points: 14, drinkPoints: 20, low: 5, high: 22.5 },
+  sodium: { points: 10, drinkPoints: 4, low: 120, high: 600 }, // mg
+  satFat: { points: 6, drinkPoints: 6, low: 1.5, high: 5 },
 };
-export const FIBER = { points: 5, full: 6, some: 3 }; // g per 100 g, more is better. `some` only labels the scale: points rise evenly from 0 to `full`.
+// A meal is eaten whole. When a serving is larger than `over` grams and holds more than this, the
+// nutrient earns nothing, whatever the amount per 100 g. Source: the per-portion "red" lines of the
+// same UK scheme (1.8 g salt is 720 mg sodium).
+export const PORTION = { over: 100, sodiumMg: 720, satFat: 6 };
+// A drink sweetened without sugar earns at most this share of the sugar points. The evidence on
+// such sweeteners is uncertain, so they are neither waved through nor treated like sugar.
+export const SWEETENED_DRINK_SUGAR_SHARE = 0.5;
+export const NON_SUGAR_SWEETENER = /sucralose|aspartame|acesulfame|saccharin|neotame|advantame|cyclamate|stevi(a|ol)|rebaudioside|\breb [a-m]\b|monk fruit|luo han guo|sorbitol|maltitol|xylitol|erythritol|mannitol|isomalt|lactitol/;
+
+// The "value" side: fiber and protein for the calories, and how many calories come with each bite.
+// These lines are this app's own, except the fiber line, which is the usual 14 g per 1,000 kcal.
+export const VALUE = {
+  fiber: 7, protein: 5, density: 3,
+  // Grain foods are judged on fiber per carbohydrate (see CARB_QUALITY), and it counts for more.
+  grain: { fiber: 10, protein: 3, density: 2 },
+  fiberFull: 1.4, // g per 100 kcal
+  proteinFull: 5, // g per 100 kcal, a fifth of the calories
+  // Calories per 100 g. Plain foods, nuts, seeds and olive oil are exempt: oats, rice and almonds are dense too.
+  densityLow: 150, densityHigh: 450,
+  // Per calorie flatters watery foods, so full marks also need this much in a serving: a tenth of the US daily value.
+  servingFiber: 2.8, servingProtein: 5,
+  // A drink is measured against water. Below this many kcal per 100 ml it has "no calories".
+  noCalories: 5,
+};
+
+// ---------- Processing ----------
+// A whole food starts with every point. Adding salt, sugar or oil, or starting from a refined
+// grain, makes it a processed food. Each industrial ingredient then takes points off; those that
+// are simply taken out of ordinary foods (see MILD_INDUSTRIAL) take half.
+export const PROCESSING = { whole: 40, processed: 32, perIndustrial: 8, perMild: 4 };
+
 // Breads, cereals, crackers and other grain foods: fiber is judged against the carbohydrate, which
 // tells a whole-grain food from a refined one better than fiber alone. 1 g of fiber per 10 g of
 // carbohydrate is the ratio in whole wheat and earns full points; half that or less earns none.
-// It takes the place of the plain fiber line, so it is worth the same points.
+// It takes the place of fiber per calorie on the value side (see VALUE.grain).
 // Total carbohydrate itself is never scored: oats, beans and fruit are high in it.
 export const CARB_QUALITY = {
   full: 1, none: 0.5, // g of fiber per 10 g of carbohydrate
@@ -40,16 +68,8 @@ export const ADDED_SUGAR_ZERO = 0.5;
 // How far each nutrient's scale is drawn past its last line, so the top zone has room.
 export const SCALE_HEADROOM = 1.25;
 
-export const SIMPLICITY_STEPS = [
-  { max: 3, points: 15 },
-  { max: 5, points: 12 },
-  { max: 9, points: 8 },
-  { max: 14, points: 4 },
-  { max: Infinity, points: 0 },
-];
-
 export const BANDS = [
-  { min: 75, id: 'excellent', label: 'Excellent' },
+  { min: 80, id: 'excellent', label: 'Excellent' },
   { min: 50, id: 'good', label: 'Good' },
   { min: 25, id: 'poor', label: 'Poor' },
   { min: 0, id: 'bad', label: 'Bad' },
@@ -104,7 +124,9 @@ export const OPTIONAL_PENALTIES = [
 ];
 
 // ---------- Ingredient patterns ----------
-// Signs of ultra-processing: substances not used in home cooking.
+// Industrial ingredients: substances not used in home cooking. These are the kinds the NOVA
+// classification names as signs of ultra-processing. Preservatives are not among them; the ones
+// with known risks are handled under Additives.
 export const UPF_MARKERS = [
   /flavou?r(s|ing|ings)?\b/,
   /sucralose|aspartame|acesulfame|saccharin|neotame|advantame|cyclamate|stevi(a|ol)|rebaudioside|\breb [a-m]\b|monk fruit|luo han guo/,
@@ -117,13 +139,30 @@ export const UPF_MARKERS = [
   /carboxymethyl|cellulose (gum|gel)|carrageenan|\b(xanthan|guar|gellan|locust bean|tara) gum\b|gum (arabic|acacia)/,
   /\bcolou?r(s|ed|ing|ings)?\b|\b(red|yellow|blue|green)\s*(no\.?\s*|#\s*)?\d+\b|titanium dioxide|\blake\b/,
   /monosodium glutamate|\bmsg\b|disodium (inosinate|guanylate)/,
+  // Parts taken out of ordinary foods and added back.
+  /\b(vital )?wheat gluten\b|\bgluten\b(?![- ]free)/,
+  /\bwhey\b|\bcasein\b|\blactose\b|milk (protein|solids)/,
+  /\b(oat|pea|citrus|bamboo|apple|potato|corn|sugarcane|soluble|chicory( root)?) fib(er|re)\b|\binulin\b|\bcellulose\b/,
+  /\bpectin\b|carob bean gum|\bagar\b|gelatin/,
+  // Emulsifying salts, glazes, and meat recovered by machine.
+  /\b(sodium|potassium|dipotassium|disodium|trisodium|tetrasodium|tetrapotassium)\b.*(phosphate|pyrophosphate|polyphosphate|hexametaphosphate)/,
+  /confectioner'?s glaze|shellac|carnauba|dimethylpolysiloxane|mechanically separated/,
 ];
+// Industrial ingredients that are simply taken out of an ordinary food (gluten from wheat, whey from
+// milk, fiber from oats, pectin from fruit). They cost half as much as flavors, colors and emulsifiers.
+export const MILD_INDUSTRIAL = /\bgluten\b|\bwhey\b(?! protein)|\bcasein\b|\blactose\b|milk solids|fib(er|re)\b|\binulin\b|\bcellulose\b(?! gum| gel)|\bpectin\b|carob bean gum|\bagar\b|gelatin/;
+// A refined grain: what is left when the bran and germ are milled away. A food whose main
+// ingredient is one counts as processed, not as a whole food.
+export const REFINED_GRAIN = /\b(enriched|bleached|unbleached|white|all[- ]purpose|wheat|durum|rice|corn|maize)\b.*\bflour\b|^flour$|\bsemolina\b|\bdurum\b|\bfarina\b|\bwhite rice\b|^(enriched )?rice$|\b(long|medium|short)[- ]grain\b.*\brice\b|\b(jasmine|basmati|arborio|parboiled|sushi|calrose)\b.*\brice\b|\bcorn ?meal\b|\bdegerm|\bgrits\b/;
+export const NOT_REFINED = /whole|brown|wild|sprouted|wholemeal|wholegrain|\bbran\b|\bgerm\b/;
+// How many of the first ingredients count as "main" for that rule.
+export const REFINED_MAIN = 2;
 
 // Carbonation is an ultra-processing marker in soft drinks, but plain sparkling water is not
 // ultra-processed, so it only counts alongside at least one other marker.
 export const CARBONATION = /carbonated|carbon dioxide|soda water|seltzer/;
 
-export const ADDED_SUGAR = /\bsugars?\b|syrup|\bhoney\b|molasses|\bdextrose\b|\bfructose\b|\bglucose\b|maltose|sucrose|\bagave\b|nectar|cane juice|caramel\b|treacle|jaggery|panela/;
+export const ADDED_SUGAR = /\bsugars?\b|syrup|\bhoney\b|molasses|\bdextrose\b|\bfructose\b|\bglucose\b|maltose|sucrose|\bagave\b|nectar|cane juice|caramel\b(?! colou?r)|treacle|jaggery|panela/;
 export const JUICE = /\bjuice\b|\bpuree concentrate\b/;
 export const ADDED_SALT = /\bsalt\b/;
 export const ADDED_FAT = /\boil\b|\bbutter\b|shortening|\blard\b|margarine/;

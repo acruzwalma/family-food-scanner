@@ -22,7 +22,7 @@ export function Setup() {
 
       {step === 0 && (
         <div class="stack" style={{ marginTop: 12 }}>
-          <p>Scan a food's barcode to see how healthy it is on a scale of 0 to 100, based on how processed it is, how simple its ingredients are, and its nutrition.</p>
+          <p>Scan a food's barcode to see how healthy it is on a scale of 0 to 100, based on its nutrition, how processed it is, and its additives.</p>
           <div class="banner warn">
             Always check the label for allergies
             <small>This app reads a volunteer-run database that can be incomplete or out of date. It will never tell you a food is safe.</small>
@@ -38,7 +38,7 @@ export function Setup() {
       )}
       {step === 2 && (
         <div style={{ marginTop: 12 }}>
-          <p class="muted">The score uses only well-established evidence. These extra penalties cover topics where the science is still debated. Each is off unless you turn it on, and is marked "precautionary" when it applies.</p>
+          <p class="muted">The main score keeps to the better-established evidence. These extra penalties cover topics where the science is still debated. Each is off unless you turn it on, and is marked "precautionary" when it applies.</p>
           <div class="card"><PenaltyEditor settings={settings} setSettings={setSettings} /></div>
         </div>
       )}

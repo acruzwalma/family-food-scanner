@@ -46,15 +46,16 @@ describe('health score', () => {
     expect(slide(22.5, 5, 22.5, 12)).toBe(0);
     expect(slide(13.75, 5, 22.5, 12)).toBeCloseTo(6);
   });
-  it('gives plain oats a perfect score', () => {
+  it('gives plain oats a near-perfect score', () => {
     const h = health(fx.oats);
-    expect(h.score).toBe(100);
+    expect(h.score).toBeGreaterThanOrEqual(95);
     expect(h.band.id).toBe('excellent');
     expect(h.estimated).toBe(false);
   });
   it('separates natural from conventional peanut butter', () => {
-    expect(health(fx.naturalPB).score).toBe(85);
-    expect(health(fx.conventionalPB).score).toBe(44);
+    expect(health(fx.naturalPB).score).toBe(88);
+    expect(health(fx.conventionalPB).score).toBe(53);
+    expect(health(fx.naturalPB).band.id).toBe('excellent');
   });
   it('exempts nuts from the saturated fat penalty but not when hydrogenated oil is added', () => {
     expect(health(fx.naturalPB).parts.nutrition.details.join(' ')).toMatch(/not penalized/);
@@ -70,11 +71,12 @@ describe('health score', () => {
   });
   it('does not treat plain sparkling water as ultra-processed', () => {
     const h = health({ ...fx.dietSoda, novaGroup: null, ingredientsText: 'Carbonated water.' });
-    expect(h.parts.processing.nova).toBe(1);
+    expect(h.parts.processing.whole).toBe(true);
+    expect(h.parts.processing.points).toBe(40);
   });
   it('does not count added vitamins as ingredients', () => {
     const h = health(fx.frostedCereal);
-    expect(h.parts.simplicity.count).toBe(5);
+    expect(h.parts.processing.count).toBe(5);
   });
   it('penalizes nitrites and BHT by tier', () => {
     expect(health(fx.bacon).parts.additives.points).toBe(7);
@@ -333,10 +335,13 @@ describe('data checks', () => {
     expect(fine.level).toBe('ok');
     expect(fine.stale).toBe(false);
   });
-  it('never changes a score', () => {
-    const bad = { ...base, per100: { ...base.per100, kcal: 900 } };
+  it('never withholds or changes a score: a flagged product is scored from the numbers it has', async () => {
+    const { healthScore } = await import('../src/lib/score.js');
+    const bad = { ...base, per100: { ...base.per100, sugars: 70 } };
     const settings = { allergies: {}, penalties: {}, gut: {} };
-    expect(analyze(bad, settings).health.score).toBe(analyze(base, settings).health.score);
+    const result = analyze(bad, settings);
+    expect(result.quality.level).toBe('check');
+    expect(result.health.score).toBe(healthScore(bad, parseIngredients(bad.ingredientsText), settings).score);
   });
 });
 
@@ -529,13 +534,14 @@ describe('ranking search results', () => {
 
 describe('drinks with numbers left off the label', () => {
   const soda = (per100) => ({ ...fx.dietSoda, name: 'Cola', ingredientsText: 'Carbonated water, sugar, caramel color, phosphoric acid, natural flavors, caffeine.', per100 });
-  it('fills in fiber and saturated fat for a drink, so the score is no longer an estimate', () => {
-    const listed = health(soda({ sugars: 10.6, sodiumMg: 4, satFat: 0, fiber: 0, fat: 0 }));
+  it('fills in saturated fat for a drink, so the score is no longer an estimate', () => {
+    const listed = health(soda({ sugars: 10.6, sodiumMg: 4, satFat: 0, fat: 0 }));
     const leftOff = health(soda({ sugars: 10.6, sodiumMg: 4, fat: 0 }));
     expect(leftOff.parts.nutrition.estimated).toBe(false);
     expect(leftOff.score).toBe(listed.score);
-    expect(leftOff.parts.nutrition.details.join(' ')).toMatch(/Fiber: not listed, counted as none/);
     expect(leftOff.parts.nutrition.details.join(' ')).toMatch(/Saturated fat: not listed, at most 0 g/);
+    // Fiber is not expected of a drink and is not scored for one.
+    expect(leftOff.parts.nutrition.details.join(' ')).not.toMatch(/Fiber/);
   });
   it('does not guess saturated fat when total fat is missing or not near zero', () => {
     expect(health(soda({ sugars: 10.6, sodiumMg: 4 })).parts.nutrition.estimated).toBe(true);
@@ -552,19 +558,24 @@ describe('drinks with numbers left off the label', () => {
 
 describe('nutrient scales', () => {
   const rowsOf = (p) => health(p).parts.nutrition.rows;
-  const cereal = { ...fx.granolaBar, ingredientsText: 'Whole grain oats, corn starch, sugar, salt.', per100: { sugars: 2.6, sodiumMg: 487, satFat: 1.3, fiber: 10.3 } };
+  const scalesOf = (p) => rowsOf(p).filter((r) => r.kind === 'scale');
+  const cereal = { ...fx.granolaBar, servingG: 39, ingredientsText: 'Whole grain oats, corn starch, sugar, salt.', per100: { sugars: 2.6, sodiumMg: 487, satFat: 1.3, fiber: 10.3, protein: 12.8, kcal: 359, fat: 6.4, carbs: 74 } };
   it('places each nutrient between its low and high lines', () => {
-    const rows = rowsOf(cereal);
-    expect(rows.map((r) => r.id)).toEqual(['sugar', 'sodium', 'satFat', 'fiber']);
+    const rows = scalesOf(cereal);
+    expect(rows.map((r) => r.id)).toEqual(['sugar', 'sodium', 'satFat', 'carbQuality', 'proteinKcal', 'density']);
     expect(rows.find((r) => r.id === 'sugar')).toMatchObject({ kind: 'scale', value: 2.6, unit: 'g', marks: [5, 22.5], level: 'low', better: 'less', basis: 'per 100 g' });
     expect(rows.find((r) => r.id === 'sodium')).toMatchObject({ marks: [120, 600], level: 'medium', unit: 'mg' });
     expect(rows.find((r) => r.id === 'satFat')).toMatchObject({ marks: [1.5, 5], level: 'low' });
-    expect(rows.find((r) => r.id === 'fiber')).toMatchObject({ marks: [3, 6], level: 'high', better: 'more' });
+    expect(rows.find((r) => r.id === 'carbQuality')).toMatchObject({ marks: [0.5, 1], level: 'high', better: 'more' });
+    expect(rows.find((r) => r.id === 'proteinKcal')).toMatchObject({ marks: [2.5, 5], level: 'medium', better: 'more', unit: 'g' });
+    expect(rows.find((r) => r.id === 'density')).toMatchObject({ marks: [150, 450], level: 'medium', better: 'less', unit: 'kcal', value: 359 });
     for (const r of rows) expect(r.max).toBeGreaterThan(r.marks[1]);
+    // The two sides of nutrition each get a heading with their points.
+    expect(rowsOf(cereal).filter((r) => r.kind === 'head').map((r) => [r.text, r.max])).toEqual([['To limit', 30], ['What it gives', 15]]);
   });
   it('marks a value at or past the high line as high', () => {
-    const rows = rowsOf({ ...cereal, per100: { sugars: 22.5, sodiumMg: 900, satFat: 5.1, fiber: 1 } });
-    expect(rows.map((r) => r.level)).toEqual(['high', 'high', 'high', 'low']);
+    const rows = scalesOf({ ...cereal, per100: { ...cereal.per100, sugars: 22.5, sodiumMg: 900, satFat: 5.1, fiber: 1 } });
+    expect(rows.slice(0, 4).map((r) => r.level)).toEqual(['high', 'high', 'high', 'low']);
   });
   it('uses the halved lines for drinks', () => {
     const rows = rowsOf({ ...fx.dietSoda, ingredientsText: 'Carbonated water, sugar, natural flavors.', per100: { sugars: 10.6, sodiumMg: 4, satFat: 0, fiber: 0 } });
@@ -573,15 +584,19 @@ describe('nutrient scales', () => {
   });
   it('writes a plain note where there is nothing to place on a scale', () => {
     const milk = rowsOf({ ...fx.oats, name: 'Whole Milk', kind: 'drink', ingredientsText: 'Milk, vitamin D3.', per100: { sugars: 4.8, sodiumMg: 44, fat: 3.3, satFat: 1.9 } });
-    expect(milk[0]).toEqual({ kind: 'note', text: '4.8 g natural sugar, not counted' });
-    expect(milk.find((r) => r.kind === 'note' && /Fiber: not listed/.test(r.text))).toBeTruthy();
+    expect(milk.find((r) => r.kind === 'note')).toEqual({ kind: 'note', text: '4.8 g natural sugar, not counted' });
+    expect(milk.some((r) => /Fiber/.test(r.text || r.label || ''))).toBe(false);
     const nuts = rowsOf(fx.peanutButter || { ...fx.oats, name: 'Peanut Butter', ingredientsText: 'Peanuts.', per100: { sugars: 6, sodiumMg: 5, satFat: 10, fiber: 6 } });
     expect(nuts.some((r) => r.kind === 'note' && /Saturated fat not penalized/.test(r.text))).toBe(true);
     expect(nuts.some((r) => r.id === 'satFat')).toBe(false);
   });
   it('keeps the written details in step with the scales', () => {
     const part = health(cereal).parts.nutrition;
-    expect(part.details).toEqual(['Sugar: 2.6 g per 100 g', 'Sodium: 487 mg per 100 g', 'Saturated fat: 1.3 g per 100 g', 'Fiber: 10.3 g per 100 g']);
+    expect(part.details).toEqual([
+      'Sugar: 2.6 g per 100 g', 'Sodium: 487 mg per 100 g', 'Saturated fat: 1.3 g per 100 g',
+      'Fiber: 1.4 g per 10 g of carbohydrate (10.3 g fiber, 74 g carbohydrate per 100 g)', 'Protein: 3.6 g per 100 kcal', 'Calories: 359 per 100 g',
+      'This is a grain food, so its fiber is judged against its carbohydrate, and counts for more',
+    ]);
   });
 });
 
@@ -594,16 +609,17 @@ describe('added sugar that contradicts the ingredient list', () => {
     const right = analyze(cola({ sugars: 10.6, addedSugars: 10.6 }), none);
     expect(wrong.health.score).toBe(right.health.score);
     const rows = wrong.health.parts.nutrition.rows;
-    expect(rows[0]).toMatchObject({ id: 'sugar', label: 'Sugar', value: 10.6, level: 'medium' });
-    expect(rows[1].text).toMatch(/Added sugar is listed as 0/);
+    expect(rows.find((r) => r.id === 'sugar')).toMatchObject({ label: 'Sugar', value: 10.6, level: 'medium' });
+    expect(rows.some((r) => /Added sugar is listed as 0/.test(r.text || ''))).toBe(true);
     expect(wrong.quality.issues.map((i) => i.id)).toContain('added-sugar');
     expect(right.quality.level).toBe('ok');
   });
   it('still trusts 0 g added sugar when the sweetener is a minor ingredient or the food is not sugary', () => {
     const bread = { ...fx.granolaBar, name: 'Bread', ingredientsText: 'Whole wheat flour, water, yeast, wheat gluten, salt, sugar, vinegar.', per100: { sugars: 6, addedSugars: 0, sodiumMg: 400, satFat: 0.5, fiber: 7 } };
-    expect(health(bread).parts.nutrition.rows[0]).toMatchObject({ label: 'Added sugar', value: 0, level: 'low' });
+    const sugarRow = (p) => health(p).parts.nutrition.rows.find((r) => r.id === 'sugar');
+    expect(sugarRow(bread)).toMatchObject({ label: 'Added sugar', value: 0, level: 'low' });
     const lowSugar = cola({ sugars: 1, addedSugars: 0 });
-    expect(health(lowSugar).parts.nutrition.rows[0]).toMatchObject({ label: 'Added sugar', value: 0 });
+    expect(sugarRow(lowSugar)).toMatchObject({ label: 'Added sugar', value: 0 });
     expect(analyze(lowSugar, none).quality.issues.map((i) => i.id)).not.toContain('added-sugar');
   });
   it('flags added sugar above total sugar', () => {
@@ -613,29 +629,36 @@ describe('added sugar that contradicts the ingredient list', () => {
 
 describe('scales for processing, simplicity and additives', () => {
   const partsOf = (p) => health(p).parts;
-  it('shows the processing group as one of four steps', () => {
+  it('shows where processing starts: a whole food, or a processed one', () => {
     const oats = partsOf(fx.oats).processing;
-    expect(oats.rows[0]).toMatchObject({ kind: 'steps', id: 'nova', value: '1', word: 'Unprocessed', active: 0, labels: ['1', '2', '3', '4'] });
-    expect(oats.rows[0].tones).toEqual(['excellent', 'good', 'poor', 'bad']);
-    expect(oats.legend).toMatch(/Group 1 earns 40 points/);
+    expect(oats.rows[0]).toMatchObject({ kind: 'steps', id: 'start', value: '40', word: 'Whole food', active: 0, labels: ['Whole 40', 'Processed 32'] });
+    expect(oats.rows.some((r) => r.kind === 'item' && r.text === 'No industrial ingredients' && r.tone === 'excellent')).toBe(true);
+    expect(oats.legend).toMatch(/A whole food starts at 40/);
+    const salted = partsOf({ ...fx.oats, ingredientsText: 'Oats, salt.' }).processing;
+    expect(salted.rows[0]).toMatchObject({ value: '32', word: 'Processed food', active: 1 });
+    expect(salted.points).toBe(32);
   });
-  it('adds the industrial-ingredient count for ultra-processed foods', () => {
-    const p = { ...fx.granolaBar, novaGroup: 4, ingredientsText: 'Corn, vegetable oil, maltodextrin, natural flavors, monosodium glutamate, red 40, salt.' };
+
+  it('lists each industrial ingredient with what it costs', () => {
+    const p = { ...fx.granolaBar, novaGroup: 4, ingredientsText: 'Corn, vegetable oil, maltodextrin, natural flavors, monosodium glutamate, red 40, wheat gluten, salt.' };
     const part = partsOf(p).processing;
-    expect(part.rows[0]).toMatchObject({ id: 'nova', value: '4', word: 'Ultra-processed', active: 3 });
-    const markers = part.rows.find((r) => r.id === 'markers');
-    expect(markers.labels).toEqual(['0 to 1', '2 to 3', '4 or more']);
-    expect(markers.active).toBe([1, 3, Infinity].findIndex((c) => part.markers.length <= c));
-    expect(markers.word).toBe(`${part.points} of 40 points`);
-    expect(part.rows.some((r) => r.kind === 'note' && r.text.includes(part.markers[0]))).toBe(true);
+    expect(part.industrial).toEqual(['maltodextrin', 'natural flavors', 'monosodium glutamate', 'red 40', 'wheat gluten']);
+    const items = part.rows.filter((r) => r.kind === 'item');
+    expect(items.find((r) => r.text === 'red 40')).toMatchObject({ tone: 'bad', tag: 'Industrial ingredient', points: '−8' });
+    expect(items.find((r) => r.text === 'wheat gluten')).toMatchObject({ tone: 'poor', tag: 'Taken from an ordinary food', points: '−4' });
+    // 32 to start, less four at 8 and one at 4: nothing is left.
+    expect(part.points).toBe(0);
+    expect(part.rows.some((r) => r.kind === 'note' && /NOVA group 4 \(ultra-processed\)\. That is shown for information and not scored/.test(r.text))).toBe(true);
   });
-  it('shows the ingredient count on its five steps', () => {
-    const one = partsOf(fx.oats).simplicity.rows[0];
-    expect(one).toMatchObject({ kind: 'steps', id: 'count', labels: ['1–3', '4–5', '6–9', '10–14', '15+'], active: 0, word: 'Very short' });
-    expect(one.tones).toEqual(['excellent', 'good', 'poor', 'bad', 'bad']);
-    const long = partsOf({ ...fx.oats, ingredientsText: 'a, b, c, d, e, f, g, h, i, j, k, l.' }).simplicity.rows[0];
-    expect(long).toMatchObject({ value: '12', active: 3, word: 'Long' });
+
+  it('does not score how many ingredients there are, only what they are', () => {
+    const long = partsOf({ ...fx.oats, ingredientsText: 'Tomatoes, onions, carrots, celery, lentils, garlic, basil, oregano, thyme, parsley, black pepper, bay leaf.' });
+    expect(long.simplicity).toBeUndefined();
+    expect(long.processing.points).toBe(40);
+    expect(long.processing.count).toBe(12);
+    expect(long.processing.rows.some((r) => r.kind === 'note' && /12 ingredients in all\. How many there are is not scored/.test(r.text))).toBe(true);
   });
+
   it('lists each flagged additive with how serious it is', () => {
     const none = partsOf(fx.oats).additives.rows;
     expect(none).toEqual([{ kind: 'item', tone: 'excellent', text: 'No additives of concern', tag: '', points: '' }]);
@@ -763,7 +786,8 @@ describe('ingredient lists that are cut off', () => {
     expect(after.quality.issues.map((i) => i.id)).not.toContain('list-cut-off');
     expect(after.health.score).toBeLessThan(before.health.score - 25);
     expect(after.health.parts.additives.rows.some((row) => /nitrite/i.test(row.text) && row.tone === 'bad')).toBe(true);
-    expect(after.health.parts.simplicity.points).toBe(0);
+    expect(after.health.parts.processing.points).toBe(0);
+    expect(after.health.parts.processing.industrial.length).toBeGreaterThan(4);
   });
   it('flags a meat named on the front that the list never mentions', () => {
     const bacon = { ...cutOff, name: 'Hickory Smoked Premium Bacon', ingredientsText: 'Water, salt, sugar, sodium phosphate, sodium erythorbate, sodium nitrite.' };
@@ -914,7 +938,7 @@ describe('carbohydrate quality for grain foods', () => {
     const lentils = (carbs) => grain({ name: 'Lentils', categoriesTags: ['legumes'], novaGroup: 1, ingredientsText: 'Lentils.', per100: { sugars: 2, sodiumMg: 6, satFat: 0.2, fiber: 11, protein: 25, kcal: 350, fat: 1, carbs } });
     expect(health(lentils(60)).score).toBe(health(lentils(20)).score);
     expect(row(lentils(60), 'carbQuality')).toBeUndefined();
-    expect(row(lentils(60), 'fiber')).toBeDefined();
+    expect(row(lentils(60), 'fiberKcal')).toBeDefined();
     expect(health(lentils(60)).parts.nutrition.details.join(' ')).toMatch(/Total carbohydrate: 60 g per 100 g, shown for information and not scored/);
   });
 
@@ -1093,5 +1117,164 @@ describe('sharpening a picture before a second reading', () => {
     expect(grey[19]).toBeCloseTo(180, 0);
     expect(grey[7]).toBeLessThan(before[7]);
     expect(grey[12]).toBeGreaterThan(before[12]);
+  });
+});
+
+describe('the three parts of the health score', () => {
+  const food = (over) => ({ ...fx.oats, name: 'Food', brand: '', categoriesTags: [], kind: 'food', novaGroup: null, additivesTags: [], servingG: 40, ...over });
+  const part = (p, name) => health(p).parts[name];
+  const beans = food({ name: 'Black beans', servingG: 130, ingredientsText: 'Black beans, water, salt.', per100: { sugars: 0.5, sodiumMg: 110, satFat: 0.1, fiber: 4.9, protein: 6.6, kcal: 107, fat: 0.4, carbs: 19 } });
+
+  it('weighs nutrition 45, processing 40 and additives 15, and nothing else', () => {
+    const h = health(beans);
+    expect(Object.keys(h.parts)).toEqual(['processing', 'nutrition', 'additives']);
+    expect([h.parts.nutrition.max, h.parts.processing.max, h.parts.additives.max]).toEqual([45, 40, 15]);
+    expect(h.score).toBe(h.parts.nutrition.points + h.parts.processing.points + h.parts.additives.points);
+  });
+
+  it('calls a score Excellent from 80', async () => {
+    const { bandFor } = await import('../src/lib/score.js');
+    expect([bandFor(80).id, bandFor(79).id, bandFor(50).id, bandFor(49).id, bandFor(24).id]).toEqual(['excellent', 'good', 'good', 'poor', 'bad']);
+  });
+
+  describe('processing', () => {
+    it('starts a whole food at 40 and one with salt, sugar or oil at 32', () => {
+      expect(part(food({ ingredientsText: 'Lentils.' }), 'processing').points).toBe(40);
+      expect(part(food({ ingredientsText: 'Milk, cultures.' }), 'processing').points).toBe(40);
+      expect(part(beans, 'processing').points).toBe(32);
+      expect(part(food({ ingredientsText: 'Potatoes, sunflower oil.' }), 'processing').points).toBe(32);
+    });
+
+    it('counts a cooking ingredient, and a food made mainly from a refined grain, as processed', () => {
+      expect(part(food({ ingredientsText: 'Cane sugar.' }), 'processing')).toMatchObject({ points: 32, whole: false });
+      const white = part(food({ ingredientsText: 'Semolina (wheat), durum wheat flour.' }), 'processing');
+      expect(white).toMatchObject({ points: 32, whole: false });
+      expect(white.rows.some((r) => /main ingredient is a refined grain/.test(r.text || ''))).toBe(true);
+      expect(part(food({ ingredientsText: 'Jasmine rice.' }), 'processing').points).toBe(32);
+      for (const list of ['Whole grain durum wheat flour.', 'Brown rice.', 'Whole grain oats.', 'Sprouted wheat, water.']) expect(part(food({ ingredientsText: list }), 'processing').points, list).toBe(40);
+      // A drink is not a grain food: rice in a rice drink does not make it refined.
+      expect(part(food({ kind: 'drink', ingredientsText: 'Water, rice.' }), 'processing').points).toBe(40);
+    });
+
+    it('takes 8 points for an industrial ingredient and 4 for one taken out of an ordinary food', () => {
+      const bread = (extra) => part(food({ ingredientsText: `Whole wheat flour, water, yeast, salt${extra}.` }), 'processing').points;
+      expect(bread('')).toBe(32);
+      expect(bread(', soy lecithin')).toBe(24);
+      expect(bread(', wheat gluten')).toBe(28);
+      expect(bread(', wheat gluten, oat fiber')).toBe(24);
+      expect(bread(', natural flavor, soy lecithin, monoglycerides, datem')).toBe(0);
+      expect(bread(', natural flavor, soy lecithin, monoglycerides, datem, guar gum')).toBe(0);
+    });
+
+    it('knows the wider list: milk parts, added fibers, gelling agents, phosphates and glazes', () => {
+      const found = (list) => part(food({ ingredientsText: list }), 'processing').industrial;
+      expect(found('Oats, whey, lactose, inulin, pectin, gelatin, dipotassium phosphate, confectioner\'s glaze.')).toEqual(['whey', 'lactose', 'inulin', 'pectin', 'gelatin', 'dipotassium phosphate', 'confectioner\'s glaze']);
+      // Ordinary things that share a word with them.
+      expect(found('Gluten-free oats, milk, calcium carbonate, monocalcium phosphate, baking soda, enzymes, vinegar, caramel.')).toEqual([]);
+    });
+
+    it('falls back on the database grouping when there is no ingredient list', () => {
+      const p = part(food({ ingredientsText: '', novaGroup: 4, additivesTags: ['en:e330'] }), 'processing');
+      expect(p).toMatchObject({ points: 16, estimated: true });
+      expect(part(food({ ingredientsText: '', novaGroup: 1 }), 'processing').points).toBe(40);
+      expect(part(food({ ingredientsText: '', novaGroup: null }), 'processing').available).toBe(false);
+    });
+  });
+
+  describe('nutrition: what to limit', () => {
+    it('gives nothing for sodium or saturated fat when a serving over 100 g passes the per-serving line', () => {
+      const soup = (servingG) => food({ name: 'Soup', servingG, ingredientsText: 'Water, chicken, noodles, salt.', per100: { sugars: 0.5, sodiumMg: 360, satFat: 0.4, fiber: 0.4, protein: 2.5, kcal: 40, fat: 1, carbs: 5 } });
+      const cup = part(soup(100), 'nutrition');
+      const can = part(soup(300), 'nutrition');
+      expect(can.points).toBeLessThan(cup.points);
+      expect(can.details.join(' ')).toMatch(/A serving holds 1080 mg of sodium\. More than 720 mg earns no sodium points/);
+      expect(cup.details.join(' ')).not.toMatch(/A serving holds \d+ mg of sodium/);
+      const lasagna = part(food({ servingG: 250, ingredientsText: 'Pasta, beef, cheese, tomatoes.', per100: { sugars: 3, sodiumMg: 200, satFat: 3, fiber: 1, protein: 8, kcal: 150, fat: 7, carbs: 13 } }), 'nutrition');
+      expect(lasagna.details.join(' ')).toMatch(/A serving holds 7.5 g of saturated fat/);
+    });
+
+    it('lets sugar carry most of the points in a drink, and does not score fiber there', () => {
+      const drink = (sugars) => food({ kind: 'drink', servingG: 240, ingredientsText: 'Water, sugar.', per100: { sugars, sodiumMg: 5, satFat: 0, protein: 0, kcal: sugars * 4, fat: 0, carbs: sugars } });
+      const limit = (p) => part(p, 'nutrition').rows.find((r) => r.kind === 'head' && r.text === 'To limit').points;
+      expect(limit(drink(2))).toBe(30);
+      expect(limit(drink(12))).toBe(10);
+    });
+
+    it('gives a drink sweetened without sugar half the sugar points at most', () => {
+      const cola = (list, per100) => food({ kind: 'drink', servingG: 355, ingredientsText: list, per100: { sodiumMg: 10, satFat: 0, protein: 0, fat: 0, ...per100 } });
+      const limit = (p) => part(p, 'nutrition').rows.find((r) => r.kind === 'head' && r.text === 'To limit').points;
+      const diet = cola('Carbonated water, caramel color, aspartame, natural flavors.', { sugars: 0, kcal: 0, carbs: 0 });
+      expect(limit(diet)).toBe(20);
+      expect(part(diet, 'nutrition').details.join(' ')).toMatch(/Sweetened without sugar, so it earns half the sugar points at most/);
+      // The same drink with the sugar line left off the label, or no numbers but calories.
+      expect(limit(cola('Carbonated water, caramel color, aspartame, natural flavors.', { kcal: 0, carbs: 0 }))).toBe(20);
+      expect(limit(cola('Carbonated water, caramel color, aspartame, natural flavors.', { kcal: 0 }))).toBe(20);
+      // Sugar and a sweetener together: the real sugar still counts in full.
+      expect(limit(cola('Carbonated water, sugar, sucralose, natural flavors.', { sugars: 11, kcal: 44, carbs: 11 }))).toBeLessThanOrEqual(12);
+      // Plain sparkling water is not affected, and caramel color is not a sweetener.
+      expect(limit(cola('Carbonated water.', { sugars: 0, kcal: 0, carbs: 0 }))).toBe(30);
+      expect(limit(cola('Carbonated water, caramel color.', { sugars: 0, kcal: 0, carbs: 0 }))).toBe(30);
+    });
+
+    it('does not score nutrition at all without sugar, sodium or saturated fat numbers', () => {
+      const p = part(food({ ingredientsText: 'Whole grain oats, sugar.', per100: { fiber: 9, protein: 12, kcal: 380, fat: 6, carbs: 70 } }), 'nutrition');
+      expect(p.available).toBe(false);
+    });
+  });
+
+  describe('nutrition: what the food gives', () => {
+    const value = (p) => part(p, 'nutrition').rows.find((r) => r.kind === 'head' && r.text === 'What it gives').points;
+
+    it('gives beans every value point and cookies almost none', () => {
+      expect(value(beans)).toBe(15);
+      const cookies = food({ servingG: 34, ingredientsText: 'Unbleached enriched flour, sugar, palm oil, cocoa.', per100: { sugars: 41, sodiumMg: 380, satFat: 6, fiber: 2.9, protein: 2.9, kcal: 471, fat: 20, carbs: 73 } });
+      expect(value(cookies)).toBeLessThanOrEqual(1);
+    });
+
+    it('asks a serving to hold a worthwhile amount, so watery foods are not flattered', () => {
+      const broth = (servingG) => food({ servingG, ingredientsText: 'Water, chicken, carrots, salt.', per100: { sugars: 0.3, sodiumMg: 150, satFat: 0.1, fiber: 0.4, protein: 1.2, kcal: 20, fat: 0.4, carbs: 2 } });
+      const small = part(broth(120), 'nutrition');
+      expect(small.details.join(' ')).toMatch(/A serving holds only 0.5 g of fiber/);
+      expect(small.details.join(' ')).toMatch(/A serving holds only 1.4 g of protein/);
+      expect(value(broth(120))).toBeLessThan(value(broth(600)));
+      // With no serving size there is nothing to check against.
+      expect(part(broth(null), 'nutrition').details.join(' ')).not.toMatch(/A serving holds only/);
+    });
+
+    it('counts calories per 100 g against foods with something added, and exempts plain foods and nuts', () => {
+      const density = (p) => part(p, 'nutrition').rows.find((r) => r.id === 'density');
+      const chips = food({ servingG: 28, ingredientsText: 'Potatoes, vegetable oil, salt.', per100: { sugars: 0.5, sodiumMg: 530, satFat: 5, fiber: 3.5, protein: 7, kcal: 536, fat: 35, carbs: 53 } });
+      expect(density(chips)).toMatchObject({ value: 536, level: 'high', better: 'less' });
+      const rice = food({ servingG: 45, ingredientsText: 'Jasmine rice.', per100: { sugars: 0, sodiumMg: 0, satFat: 0, fiber: 0.6, protein: 7, kcal: 360, fat: 0.6, carbs: 80 } });
+      expect(density(rice)).toBeUndefined();
+      expect(part(rice, 'nutrition').details.join(' ')).toMatch(/Calories are not counted against plain foods/);
+      const almonds = food({ servingG: 28, ingredientsText: 'Almonds, sea salt.', per100: { sugars: 4, sodiumMg: 300, satFat: 3.8, fiber: 12, protein: 21, kcal: 600, fat: 52, carbs: 21 } });
+      expect(density(almonds)).toBeUndefined();
+    });
+
+    it('weighs fiber more for a grain food, judged against its carbohydrate', () => {
+      const bread = (fiber, list) => food({ servingG: 45, ingredientsText: list, per100: { sugars: 4, sodiumMg: 400, satFat: 0.5, fiber, protein: 9, kcal: 250, fat: 3, carbs: 46 } });
+      const white = bread(2.2, 'Enriched wheat flour, water, yeast, salt.');
+      const whole = bread(7, 'Whole wheat flour, water, yeast, salt.');
+      expect(value(whole) - value(white)).toBeGreaterThanOrEqual(9);
+      expect(part(whole, 'nutrition').details.join(' ')).toMatch(/grain food, so its fiber is judged against its carbohydrate/);
+    });
+
+    it('measures a drink against water', () => {
+      const drink = (list, per100) => food({ kind: 'drink', servingG: 355, ingredientsText: list, per100: { sodiumMg: 5, satFat: 0, fat: 0, ...per100 } });
+      expect(value(drink('Carbonated water, natural lime flavor.', { sugars: 0, kcal: 0, carbs: 0, protein: 0 }))).toBe(15);
+      expect(value(drink('Carbonated water, aspartame.', { sugars: 0, kcal: 0, carbs: 0, protein: 0 }))).toBe(0);
+      expect(value(drink('Carbonated water, sugar.', { sugars: 10.6, kcal: 42, carbs: 10.6, protein: 0 }))).toBe(0);
+      expect(value(drink('Milk.', { sugars: 4.8, kcal: 61, carbs: 4.8, protein: 3.3, fat: 3.3, satFat: 1.9 }))).toBe(15);
+      // Calories left off a sugary drink's entry do not make it calorie-free.
+      expect(value(drink('Carbonated water, sugar.', { sugars: 10.6 }))).toBe(0);
+    });
+
+    it('falls back on the limit side alone when the calories cannot be known', () => {
+      const p = part(food({ ingredientsText: 'Oats, sugar.', per100: { sugars: 10, sodiumMg: 100, satFat: 1 } }), 'nutrition');
+      expect(p).toMatchObject({ available: true, estimated: true });
+      expect(p.rows.some((r) => r.kind === 'head')).toBe(false);
+      expect(p.rows.at(-1).text).toMatch(/Calories are not listed/);
+    });
   });
 });

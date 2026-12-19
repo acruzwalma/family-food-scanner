@@ -3,7 +3,7 @@ import { useStore, go } from '../store.jsx';
 import { AllergyEditor, PenaltyEditor, GutEditor, ThemeEditor } from '../prefs.jsx';
 import { TopBar } from '../ui.jsx';
 import {
-  WEIGHTS, NUTRIENT_LINES, FIBER, CARB_QUALITY, PANEL_CHECKS, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
+  WEIGHTS, NUTRITION, NUTRIENT_LINES, PORTION, VALUE, PROCESSING, SWEETENED_DRINK_SUGAR_SHARE, CARB_QUALITY, PANEL_CHECKS, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
   PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS, SOURCE_COMPARE,
 } from '../lib/rules.js';
 import { CATEGORY_POOL } from '../lib/categories.js';
@@ -146,33 +146,75 @@ export function About() {
       <div class="card">
         <table class="plain">
           <tr><th>Part</th><th>Points</th><th>Full points for</th></tr>
-          <tr><td>Processing</td><td>{WEIGHTS.processing}</td><td>Whole or minimally processed food (NOVA group 1). Ultra-processed foods earn 0 to 10.</td></tr>
-          <tr><td>Nutrition</td><td>{WEIGHTS.nutrition}</td><td>Low sugar, sodium and saturated fat; high fiber</td></tr>
-          <tr><td>Simplicity</td><td>{WEIGHTS.simplicity}</td><td>Three ingredients or fewer. Added vitamins and minerals are not counted.</td></tr>
+          <tr><td>Nutrition</td><td>{WEIGHTS.nutrition}</td><td>Low sugar, sodium and saturated fat, and plenty of fiber and protein for the calories</td></tr>
+          <tr><td>Processing</td><td>{WEIGHTS.processing}</td><td>A whole food with nothing industrial added</td></tr>
           <tr><td>Additives</td><td>{WEIGHTS.additives}</td><td>No additives from the lists below</td></tr>
         </table>
         <p class="small muted" style={{ margin: '10px 0 0' }}>
           {BANDS.map((b) => `${b.min}+ ${b.label}`).join(' · ')}
         </p>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+          <li>How many ingredients a food has is not scored, only what they are. A soup or pizza made of twenty ordinary foods loses nothing for the length of its list.</li>
+          <li>A score compares a food with other foods, and a drink with other drinks. Drinks are measured against water, so a drink's score and a food's score are not on the same footing.</li>
+        </ul>
       </div>
 
-      <h2>Nutrition lines (per 100 g)</h2>
+      <h2>Processing</h2>
       <div class="card">
         <table class="plain">
-          <tr><th>Nutrient</th><th>Points</th><th>Full at</th><th>Zero at</th></tr>
-          <tr><td>Sugar</td><td>{NUTRIENT_LINES.sugar.points}</td><td>{NUTRIENT_LINES.sugar.low} g</td><td>{NUTRIENT_LINES.sugar.high} g</td></tr>
-          <tr><td>Sodium</td><td>{NUTRIENT_LINES.sodium.points}</td><td>{NUTRIENT_LINES.sodium.low} mg</td><td>{NUTRIENT_LINES.sodium.high} mg</td></tr>
-          <tr><td>Saturated fat</td><td>{NUTRIENT_LINES.satFat.points}</td><td>{NUTRIENT_LINES.satFat.low} g</td><td>{NUTRIENT_LINES.satFat.high} g</td></tr>
-          <tr><td>Fiber</td><td>{FIBER.points}</td><td>{FIBER.full} g or more</td><td>0 g</td></tr>
+          <tr><th>Starting point</th><th>Points</th></tr>
+          <tr><td>Whole food: nothing added, nothing refined</td><td>{PROCESSING.whole}</td></tr>
+          <tr><td>Processed: salt, sugar or oil added, a cooking ingredient, or made mainly from a refined grain such as white flour or white rice</td><td>{PROCESSING.processed}</td></tr>
+        </table>
+        <table class="plain" style={{ marginTop: 10 }}>
+          <tr><th>Then, for each</th><th>Points</th></tr>
+          <tr><td>Industrial ingredient: flavoring, color, sweetener, emulsifier, gum, modified starch, protein isolate, phosphate and the like</td><td>−{PROCESSING.perIndustrial}</td></tr>
+          <tr><td>Ingredient taken out of an ordinary food: gluten, whey, added fiber, pectin, gelatin</td><td>−{PROCESSING.perMild}</td></tr>
         </table>
         <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
-          <li>Drinks use half of each sugar, sodium and saturated fat line. Milk counts as a drink; condensed, evaporated and powdered milk and infant formula do not.</li>
-          <li>Drink labels often leave numbers out. A drink that lists no fiber is counted as having none. A drink that lists no saturated fat gets full points for it when its total fat is {NUTRIENT_LINES.satFat.low / 2} g per 100 ml or less, since saturated fat cannot exceed total fat.</li>
+          <li>These are the kinds of ingredient the NOVA classification names as signs of ultra-processing. The database's own NOVA group is shown on each product for information, but it is not scored: it treats one flavoring the same as a dozen additives.</li>
+          <li>Natural flavors and natural colors count, as they do in NOVA. Preservatives do not; the ones with known risks are under Additives.</li>
+          <li>Added vitamins and minerals are not counted.</li>
+          <li>The costs are this app's own choice, not a published standard.</li>
+        </ul>
+      </div>
+
+      <h2>Nutrition: what to limit ({NUTRITION.limit} points)</h2>
+      <div class="card">
+        <table class="plain">
+          <tr><th>Per 100 g</th><th>Points</th><th>In a drink</th><th>Full at</th><th>Zero at</th></tr>
+          <tr><td>Sugar</td><td>{NUTRIENT_LINES.sugar.points}</td><td>{NUTRIENT_LINES.sugar.drinkPoints}</td><td>{NUTRIENT_LINES.sugar.low} g</td><td>{NUTRIENT_LINES.sugar.high} g</td></tr>
+          <tr><td>Sodium</td><td>{NUTRIENT_LINES.sodium.points}</td><td>{NUTRIENT_LINES.sodium.drinkPoints}</td><td>{NUTRIENT_LINES.sodium.low} mg</td><td>{NUTRIENT_LINES.sodium.high} mg</td></tr>
+          <tr><td>Saturated fat</td><td>{NUTRIENT_LINES.satFat.points}</td><td>{NUTRIENT_LINES.satFat.drinkPoints}</td><td>{NUTRIENT_LINES.satFat.low} g</td><td>{NUTRIENT_LINES.satFat.high} g</td></tr>
+        </table>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+          <li>Drinks use half of each line. Milk counts as a drink; condensed, evaporated and powdered milk and infant formula do not.</li>
+          <li>A meal is eaten whole: when a serving is over {PORTION.over} g and holds more than {PORTION.sodiumMg} mg of sodium or {PORTION.satFat} g of saturated fat, that nutrient earns nothing.</li>
           <li>Sugar counts only when a sweetener or juice is in the ingredient list. When the label gives added sugar, that is the number used. If it says 0 while a sweetener is one of the first three ingredients and the food is sugary, all the sugar is counted and the entry is marked "Data in doubt".</li>
-          <li>The amount of carbohydrate is shown but never scored: oats, beans and fruit are high in it. What counts is its quality, which is added sugar and fiber.</li>
-          <li>For grain foods (bread, cereal, crackers, pasta) the fiber is judged against the carbohydrate instead of per 100 g. {CARB_QUALITY.full} g of fiber for every 10 g of carbohydrate, the ratio in whole wheat, earns the full {FIBER.points} points; {CARB_QUALITY.none} g or less earns none. A grain food here means one that gets at least half its calories from carbohydrate and has a grain among its first {CARB_QUALITY.mainIngredients} ingredients. The rule comes from studies that compared products, not from studies of health outcomes, and it moves a score by {FIBER.points} points at most.</li>
+          <li>A drink sweetened without sugar earns at most {Math.round(SWEETENED_DRINK_SUGAR_SHARE * 100)}% of the sugar points. The evidence on such sweeteners is uncertain, so they are neither waved through nor treated like sugar.</li>
+          <li>Drink labels often leave numbers out. Sugar cannot exceed total carbohydrate and saturated fat cannot exceed total fat, so a near-zero total settles either.</li>
           <li>Nuts, seeds, their butters and olive oil are exempt from the saturated fat penalty.</li>
           <li>Powders are scored as mixed, not as dry powder.</li>
+          <li>The lines are those of the UK front-of-pack traffic-light scheme.</li>
+        </ul>
+      </div>
+
+      <h2>Nutrition: what the food gives ({NUTRITION.value} points)</h2>
+      <div class="card">
+        <table class="plain">
+          <tr><th>For the calories</th><th>Points</th><th>Grain food</th><th>Full at</th></tr>
+          <tr><td>Fiber</td><td>{VALUE.fiber}</td><td>{VALUE.grain.fiber}</td><td>{VALUE.fiberFull} g per 100 kcal</td></tr>
+          <tr><td>Protein</td><td>{VALUE.protein}</td><td>{VALUE.grain.protein}</td><td>{VALUE.proteinFull} g per 100 kcal</td></tr>
+          <tr><td>Calories per 100 g</td><td>{VALUE.density}</td><td>{VALUE.grain.density}</td><td>{VALUE.densityLow} or fewer; none at {VALUE.densityHigh}</td></tr>
+        </table>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+          <li>Counting per calorie is fair to dry and moist foods alike, but it flatters watery ones. So full marks also need {VALUE.servingFiber} g of fiber or {VALUE.servingProtein} g of protein in a serving, a tenth of the US daily value.</li>
+          <li>For grain foods (bread, cereal, crackers, pasta) fiber is judged against the carbohydrate: {CARB_QUALITY.full} g of fiber for every 10 g, the ratio in whole wheat, earns full points and {CARB_QUALITY.none} g or less earns none. A grain food here gets at least half its calories from carbohydrate and has a grain among its first {CARB_QUALITY.mainIngredients} ingredients.</li>
+          <li>The amount of carbohydrate itself is shown but never scored: oats, beans and fruit are high in it.</li>
+          <li>Calories per 100 g only count against foods with something added. Plain foods, nuts, seeds and olive oil are exempt: oats, rice and almonds are dense too.</li>
+          <li>A drink is measured against water. With no calories and no sweetener it earns every value point; with no calories but sweetened it earns none; with calories, the protein it gives for them decides.</li>
+          <li>Vitamins and minerals are not counted. The database does not list them reliably, and counting them would reward sugary foods with vitamins added.</li>
+          <li>The fiber line is the usual 14 g per 1,000 kcal. The other lines and the points are this app's own choice, not a published standard.</li>
         </ul>
       </div>
 

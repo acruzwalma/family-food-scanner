@@ -8,7 +8,9 @@ and costs nothing to run.
 
 - The app opens on **Search**, with its categories. The camera is only used once the Scan tab is chosen.
 - **Scan** a barcode with the phone camera, or type the number.
-- **Health score** out of 100: processing (40), nutrition (30), ingredient simplicity (15), additives (15).
+- **Health score** out of 100: nutrition (45), processing (40), additives (15). Nutrition counts what to limit (sugar,
+  sodium, saturated fat) and what the food gives (fiber and protein for its calories). Processing starts from whether
+  the food is whole and takes points off for each industrial ingredient. The number of ingredients is not scored.
 - **Allergy warnings** for gluten and peanut, each set to off, relaxed or strict per person.
 - **Optional penalties** each person can switch on: seed oils, artificial sweeteners, emulsifiers and gums, "natural flavors".
 - **Gut comfort add-on**: a Low / Moderate / High rating for common digestive triggers, with a person's known triggers highlighted.

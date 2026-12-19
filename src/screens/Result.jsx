@@ -106,8 +106,13 @@ function Flag({ row }) {
   );
 }
 
+/** A heading for one side of a part, with the points that side earned. */
+function Head({ row }) {
+  return <p class="scale-headline"><b>{row.text}</b><span>{row.points} / {row.max}</span></p>;
+}
+
 function PartRows({ rows, legend }) {
-  const draw = { scale: Scale, steps: Steps, item: Flag };
+  const draw = { scale: Scale, steps: Steps, item: Flag, head: Head };
   // Several amounts on the same basis: say "per 100 g" once, below, instead of on every line.
   // A ratio has no basis of its own and does not count.
   const bases = [...new Set(rows.filter((r) => r.kind === 'scale' && r.basis).map((r) => r.basis))];
@@ -394,12 +399,18 @@ export function Result({ code, lead = 'health' }) {
         <div class="card flush">
           <Part title="Processing" part={health.parts.processing} />
           <Part title="Nutrition" part={health.parts.nutrition} />
-          <Part title="Simplicity" part={health.parts.simplicity} />
           <Part title="Additives" part={health.parts.additives} />
           {health.optional.map((o) => (
             <details class="part"><summary>{o.label} <span class="tag-precaution">precautionary</span><span class="pts">−{o.points}</span></summary><ul><li>{o.hits.join(', ')}</li></ul></details>
           ))}
         </div>
+      )}
+      {health.score !== null && (
+        <p class="muted small" style={{ margin: '0 2px 12px' }}>
+          {product.kind === 'food' || !product.kind
+            ? 'The score compares this with other foods. Drinks are scored against water, so the two are not on the same footing.'
+            : 'The score compares this with other drinks, measured against water. Foods are scored on a different footing.'}
+        </p>
       )}
 
       {isProtein && !proteinFirst && <ProteinCard protein={protein} />}

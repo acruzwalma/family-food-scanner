@@ -3,6 +3,7 @@ import * as fx from './fixtures.js';
 import { analyze } from '../src/lib/analyze.js';
 import { DEFAULT_SETTINGS } from '../src/lib/storage.js';
 import { codeKey, sameCode, findByCode } from '../src/lib/barcode.js';
+import { mergeReadings } from '../src/lib/label-merge.js';
 import { mendWords, nearest, assessReading, withMarkers, listLines, settleList, UNREADABLE, isKnown } from '../src/lib/label-words.js';
 import { flattenGrey } from '../src/lib/picture.js';
 import { keptSize } from '../src/lib/photos.js';
@@ -2000,5 +2001,73 @@ describe('a reading the app is fairly sure of', () => {
   it('leaves out a lost line of the Nutrition Facts without marking it', () => {
     const panel = { text: 'ahout 4 servings per contalner Calorles 35O', confidence: 30, words: [] };
     expect(assessReading([line(sureWords.slice(0, 12)), panel, line(sureWords.slice(12))]).gaps).toBe(0);
+  });
+});
+
+describe('combining the copied text with the app\'s own reading', () => {
+  const app = '[?] ROLLED OATS, ORGANIC BROWN RICE SYRUP SOY RICE CRISPS (SOY PROTEIN ISOLATE, RICE FLOUR, BARLEY MALT EXTRACT). ORGANIC. ROASTED [?] MACADAMIA NUTS, CHICORY ROOT FIBER, ORGANIC SOY FLOUR, ORGANIC HIGH OLEIC SUNFLOWER AND/OR [?] NATURAL FLAVOR, ORGANIC MOLASSES, SOY LECITHIN, ORGANIC CANE SUGAR. [?] MACADAMIA [?] MAY CONTAIN: MILK. PEANUT, SESAME, OTHER TREE NUTS, WHEAT.';
+  const whole = 'ORGANIC ROLLED OATS, ORGANIC BROWN RICE SYRUP, SOY RICE CRISPS (SOY PROTEIN ISOLATE, RICE FLOUR, BARLEY MALT EXTRACT), ORGANIC ROASTED SOYBEANS, ORGANIC TAPIOCA SYRUP, MACADAMIA NUTS, CHICORY ROOT FIBER, ORGANIC SOY FLOUR, ORGANIC HIGH OLEIC SUNFLOWER AND/OR SOYBEAN OIL, COCOA BUTTER, SALT, NATURAL FLAVOR, ORGANIC MOLASSES, SOY LECITHIN, ORGANIC CANE SUGAR. CONTAINS: SOY, MACADAMIA NUT. MAY CONTAIN: MILK, PEANUT, SESAME, OTHER TREE NUTS, WHEAT.';
+
+  it('uses the copied text where the app could not read, and where the two disagree', () => {
+    const m = mergeReadings(whole, app, { pastedFromStart: true });
+    expect(m.text).toBe(whole);
+    expect(m.text).not.toContain('[?]');
+    expect(m.added).toEqual([]);
+    // "SYRUP," against "SYRUP" and the like are the same word; a stray "ORGANIC." is a difference.
+    expect(m.agreed).toBeGreaterThan(40);
+  });
+
+  it('adds the "Contains" line the selection stopped short of, and says so', () => {
+    const stoppedEarly = whole.slice(0, whole.indexOf(' CONTAINS:'));
+    const m = mergeReadings(stoppedEarly, 'ROLLED OATS, ORGANIC CANE SUGAR. MAY CONTAIN: MILK, PEANUT, SESAME, OTHER TREE NUTS, WHEAT.');
+    expect(m.text.endsWith('ORGANIC CANE SUGAR. MAY CONTAIN: MILK, PEANUT, SESAME, OTHER TREE NUTS, WHEAT.')).toBe(true);
+    expect(m.added).toEqual(['MAY CONTAIN: MILK, PEANUT, SESAME, OTHER TREE NUTS, WHEAT.']);
+  });
+
+  it('adds the start the selection missed, unless the copied text began at the heading', () => {
+    const lateStart = 'SUGAR, PALM KERNEL OIL, SALT.';
+    const appRead = 'PEANUTS, MILK PROTEIN ISOLATE, SUGAR, PALM KERNEL OIL, SALT.';
+    expect(mergeReadings(lateStart, appRead).text).toBe('PEANUTS, MILK PROTEIN ISOLATE, SUGAR, PALM KERNEL OIL, SALT.');
+    expect(mergeReadings(lateStart, appRead, { pastedFromStart: true }).text).toBe(lateStart);
+    // A start the app itself could not read is not added.
+    expect(mergeReadings(lateStart, '[?] ISOLATE, SUGAR, PALM KERNEL OIL, SALT.').text).toBe(lateStart);
+  });
+
+  it('adds what the app read beyond the copied text, keeping a mark for what neither of them read', () => {
+    const m = mergeReadings('PEANUTS, SUGAR, SALT.', 'PEANUTS, SUGAR, SALT. [?] CONTAINS: PEANUTS, MILK, SOY.');
+    // The gap right after the copied text is what the copied text already covered.
+    expect(m.text).toBe('PEANUTS, SUGAR, SALT. CONTAINS: PEANUTS, MILK, SOY.');
+    const inner = mergeReadings('OATS, CANE SUGAR.', 'OATS, CANE SUGAR. [?] MACADAMIA [?] MAY CONTAIN: MILK, PEANUT, SESAME, WHEAT.');
+    expect(inner.text).toBe('OATS, CANE SUGAR. MACADAMIA [?] MAY CONTAIN: MILK, PEANUT, SESAME, WHEAT.');
+  });
+
+  it('lets the copied text win a disagreement, and reports it', () => {
+    const m = mergeReadings('PEANUTS, MALTITOL, WHEY PROTEIN ISOLATE, SALT.', 'PEANUTS, MALTODEXTRIN, WHEY PROTEIN ISOLATE, SALT.', { pastedFromStart: true });
+    expect(m.text).toBe('PEANUTS, MALTITOL, WHEY PROTEIN ISOLATE, SALT.');
+    expect(m.differences).toEqual([{ pasted: 'MALTITOL,', app: 'MALTODEXTRIN,', used: 'pasted' }]);
+  });
+
+  it('settles a disagreement by the list of ingredient words when the copied word is no word at all', () => {
+    const m = mergeReadings('PEANUTS, MALTODEXTRlN, RlBOFLAVIN, SALT.', 'PEANUTS, MALTODEXTRIN, RIBOFLAVIN, SALT.', { pastedFromStart: true });
+    expect(m.text).toBe('PEANUTS, MALTODEXTRIN, RIBOFLAVIN, SALT.');
+    expect(m.differences.map((d) => d.used)).toEqual(['app']);
+    // Not when the app's word is a different word altogether, or no word either.
+    expect(mergeReadings('PEANUTS, XYLOQZ, SALT.', 'PEANUTS, SUGAR, SALT.').text).toBe('PEANUTS, XYLOQZ, SALT.');
+    expect(mergeReadings('PEANUTS, MALTODEXTRlN, SALT.', 'PEANUTS, MALTODEXTRlM, SALT.').text).toBe('PEANUTS, MALTODEXTRlN, SALT.');
+  });
+
+  it('does not let nonsense from the app into the middle of the list', () => {
+    const m = mergeReadings('PEANUTS, SUGAR, SALT.', 'PEANUTS, UoaaTen ATE Fb SUGAR, SALT.', { pastedFromStart: true });
+    expect(m.text).toBe('PEANUTS, SUGAR, SALT.');
+    // But a run of real ingredients the copied text has a hole for is added.
+    const hole = mergeReadings('PEANUTS, SUGAR, SALT.', 'PEANUTS, PALM KERNEL OIL, SOYBEAN OIL, MILK PROTEIN ISOLATE, SUGAR, SALT.', { pastedFromStart: true });
+    expect(hole.text).toBe('PEANUTS, PALM KERNEL OIL, SOYBEAN OIL, MILK PROTEIN ISOLATE, SUGAR, SALT.');
+    expect(hole.added).toHaveLength(1);
+  });
+
+  it('stands on one reading when the other is missing, or is of something else', () => {
+    expect(mergeReadings('', 'PEANUTS, SALT.').text).toBe('PEANUTS, SALT.');
+    expect(mergeReadings('PEANUTS, SALT.', '').text).toBe('PEANUTS, SALT.');
+    expect(mergeReadings('PEANUTS, SALT.', 'WATER, BARLEY MALT, HOPS, YEAST.').text).toBe('PEANUTS, SALT.');
   });
 });

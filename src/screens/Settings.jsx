@@ -307,7 +307,8 @@ export function About() {
       <h2>Ingredients from a label photo</h2>
       <div class="card">
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
-          <li>A photo is read by the app as soon as it is taken. The phone's own reader is better still: "Copy the text from the photo" shows the photo large, so that the print can be pressed, selected, copied and pasted in.</li>
+          <li>A photo is read by the app as soon as it is taken. The phone's own reader is better still: the photo is shown large on the same page, so that the print can be pressed, selected, copied and pasted into the box under it. Pasting is optional.</li>
+          <li>When there is copied text as well as the app's reading, the two are lined up word for word to build the list. The copied text wins wherever they disagree. The app's reading adds what the selection missed, such as a "Contains" line, and that is pointed out. Where the copied word is no real word and the app's is, the real one is used. Every place they differ is listed for you to check.</li>
           <li>A photo is read up to three ways and the best reading is kept: with the print separated from the background area by area, then the ordinary way, then from a copy with the lighting evened out.</li>
           <li>When the app is unsure of part of a reading (a whole line, or the words where a wrapper curves away), that part is marked <b>[?]</b> for you to fill in, and you cannot go on until each one is replaced or deleted. A reading it is sure of throughout is left unmarked.</li>
           <li>Each word is compared with about 3,500 words that ingredient lists are made of. A misread word is changed to a real one only when one is close: one or two letters off, fewer for short words. Every change is listed and can be undone. Words it does not know are pointed out and left as read.</li>

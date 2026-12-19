@@ -402,6 +402,16 @@ details.part summary.ps .part-meter { grid-area: 3 / 1 / 4 / -1; height: 6px; bo
 .own-photos img { display: block; width: 96px; height: 96px; object-fit: cover; }
 .own-photos span { display: block; font-size: 0.75rem; padding: 3px 4px; color: var(--muted); }
 /* The photo shown large, for the phone's own text selection. Nothing here may stop a press on the picture. */
-.photo-text { overflow: auto; max-height: 58vh; margin: 0 -16px; background: var(--note-bg); -webkit-overflow-scrolling: touch; }
+.photo-text { overflow: auto; max-height: 44vh; margin: 0 -16px; background: var(--note-bg); -webkit-overflow-scrolling: touch; }
 .photo-text img { display: block; max-width: none; height: auto; -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
 .copy-steps { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+/* The check screen: the photo, the copied text, the app's reading, and the list built from them. */
+.stack.tight { gap: 8px; }
+h3.part { margin: 6px 0 0; font-size: 1rem; }
+h3.part small { font-weight: 400; color: var(--muted); font-size: 0.82rem; margin-left: 6px; }
+.paste-box { min-height: 74px; }
+.app-read { margin: 0; font-size: 0.92rem; }
+.app-read summary { cursor: pointer; font-weight: 600; }
+.differences { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.differences b { font-weight: 500; text-decoration: line-through; color: var(--muted); }
+.differences b.used { font-weight: 700; text-decoration: none; color: var(--text); }

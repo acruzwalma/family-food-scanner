@@ -5,6 +5,9 @@ export function Scan() {
   const videoRef = useRef(null);
   const [status, setStatus] = useState('starting'); // starting | scanning | error
   const [error, setError] = useState('');
+  const [denied, setDenied] = useState(false);
+  // Counts the tries, so that asking for the camera again starts it afresh.
+  const [attempt, setAttempt] = useState(0);
   const [torch, setTorch] = useState(null);
   const [torchOn, setTorchOn] = useState(false);
   const [manual, setManual] = useState('');
@@ -12,6 +15,7 @@ export function Scan() {
   useEffect(() => {
     let scanner = null;
     let cancelled = false;
+    setStatus('starting');
     (async () => {
       try {
         const { startScanner } = await import('../lib/scanner.js');
@@ -25,10 +29,12 @@ export function Scan() {
         setStatus('scanning');
       } catch (e) {
         if (cancelled) return;
-        const denied = e && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
-        setError(denied
-          ? 'Camera access is blocked. Allow the camera for this site in your browser settings, or type the barcode below.'
-          : 'The camera could not be started. You can type the barcode below.');
+        const refused = Boolean(e) && (e.name === 'NotAllowedError' || e.name === 'SecurityError');
+        setDenied(refused);
+        // A phone asks again when the camera is asked for again, so a slip of the finger is no reason to restart the app.
+        setError(refused
+          ? (attempt === 0 ? 'The camera was not allowed.' : 'The camera is still not allowed. If the phone did not ask, allow the camera for this app in the phone\'s Settings.')
+          : 'The camera could not be started.');
         setStatus('error');
       }
     })();
@@ -36,7 +42,7 @@ export function Scan() {
       cancelled = true;
       if (scanner) scanner.stop();
     };
-  }, []);
+  }, [attempt]);
 
   const toggleTorch = async () => {
     try {
@@ -63,7 +69,13 @@ export function Scan() {
         {status === 'scanning' && <div class="frame" />}
         {status === 'scanning' && <div class="hint">Looking for a barcode…</div>}
         {status === 'starting' && <div class="message">Starting the camera…</div>}
-        {status === 'error' && <div class="message">{error}</div>}
+        {status === 'error' && (
+          <div class="message">
+            <p style={{ margin: '0 0 12px' }}>{error}</p>
+            <button class="btn primary" onClick={() => setAttempt(attempt + 1)}>{denied ? 'Allow the camera' : 'Try the camera again'}</button>
+            <p class="small" style={{ margin: '12px 0 0', opacity: 0.85 }}>Or type the barcode below.</p>
+          </div>
+        )}
         {torch && (
           <button class="torch" aria-label="Flashlight" aria-pressed={String(torchOn)} onClick={toggleTorch}>🔦</button>
         )}

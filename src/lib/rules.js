@@ -41,6 +41,18 @@ export const VALUE = {
   noCalories: 5,
 };
 
+// The one-line verdict on each part and each row. For a row or a part, the share of its points
+// that it earned; for processing, the points it kept.
+export const VERDICTS = {
+  row: { good: 0.75, fair: 0.35 }, // Good / Fair / Poor
+  nutrition: { good: 0.75, mixed: 0.45 }, // Good / Mixed / Poor
+  processing: { light: 24, processed: 12 }, // Whole food at full points / Lightly processed / Processed / Heavily processed
+};
+
+// The short "why" list above the score's parts: at most this many losses and gains each, a loss
+// only when it cost at least `minLoss` points, a gain only from a row worth at least `minWorth`.
+export const REASONS = { most: 3, lines: 4, minLoss: 3, minWorth: 5 };
+
 // ---------- Processing ----------
 // A whole food starts with every point. Adding salt, sugar or oil, or starting from a refined
 // grain, makes it a processed food. Each industrial ingredient then takes points off; those that

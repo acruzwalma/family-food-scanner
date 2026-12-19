@@ -4,7 +4,7 @@ import * as draw from './rows.js';
 import {
   WEIGHTS, NUTRITION, NUTRIENT_LINES, PORTION, SWEETENED_DRINK_SUGAR_SHARE, NON_SUGAR_SWEETENER, VALUE, CARB_QUALITY, PROCESSING, BANDS,
   POWDER_PREPARED_ML, POWDER_DEFAULT_SERVING_G, SCALE_HEADROOM, ADDED_SUGAR_ZERO, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES,
-  UPF_MARKERS, MILD_INDUSTRIAL, REFINED_GRAIN, NOT_REFINED, REFINED_MAIN, CARBONATION, ADDED_SUGAR, JUICE, ADDED_SALT, ADDED_FAT, CULINARY, FORTIFICANT,
+  REASONS, VERDICTS, UPF_MARKERS, MILD_INDUSTRIAL, REFINED_GRAIN, NOT_REFINED, REFINED_MAIN, CARBONATION, ADDED_SUGAR, JUICE, ADDED_SALT, ADDED_FAT, CULINARY, FORTIFICANT,
   HEALTHY_FAT_FIRST, UNHEALTHY_FAT, NUT_BUTTER_NAME,
 } from './rules.js';
 
@@ -56,6 +56,14 @@ export function isWholeFood(product, parsed) {
   return nothingAdded(parsed) && !(isFood(product) && refinedGrainMain(parsed));
 }
 
+/** One word for how processed a food is, from the points it kept. */
+function processingVerdict(points, whole) {
+  if (whole && points === PROCESSING.whole) return { tone: 'excellent', word: 'Whole food' };
+  if (points >= VERDICTS.processing.light) return { tone: 'good', word: 'Lightly processed' };
+  if (points >= VERDICTS.processing.processed) return { tone: 'poor', word: 'Processed' };
+  return { tone: 'bad', word: 'Heavily processed' };
+}
+
 /**
  * Processing: a whole food starts with every point, a processed one with fewer, and each
  * industrial ingredient takes points off. The number of ingredients is not scored.
@@ -63,17 +71,15 @@ export function isWholeFood(product, parsed) {
 function scoreProcessing(product, parsed) {
   const max = WEIGHTS.processing;
   const P = PROCESSING;
-  const group = product.novaGroup;
-  const groupNote = group ? `The food database files this under NOVA group ${group} (${NOVA_WORDS[group]}). That is shown for information and not scored.` : '';
-  const legend = `A whole food starts at ${P.whole}. One with salt, sugar or oil added, or made mainly from a refined grain, starts at ${P.processed}. Each industrial ingredient takes off ${P.perIndustrial}, or ${P.perMild} when it is simply taken out of an ordinary food.`;
+  const group = product.novaGroup || null;
 
   if (!parsed.hasText) {
     // No ingredient list: fall back on the database's own grouping and its count of additives.
     if (!group) return { available: false, max, points: 0, details: ['No processing data for this product'] };
     const assumed = Math.max(2, (product.additivesTags || []).length);
     const points = group === 1 ? P.whole : group < 4 ? P.processed : Math.max(0, P.processed - P.perIndustrial * assumed);
-    const text = 'There is no ingredient list here, so this is estimated from the food database\'s own grouping';
-    return { available: true, max, points, details: [text, groupNote], rows: [draw.note(text), draw.note(groupNote)], legend, estimated: true, industrial: [], whole: group === 1 };
+    const text = `There is no ingredient list here, so this is estimated from the food database, which files it as ${NOVA_WORDS[group]}`;
+    return { available: true, max, points, details: [text], rows: [draw.note(text)], estimated: true, industrial: [], whole: group === 1, group, verdict: processingVerdict(points, group === 1), start: points, why: '' };
   }
 
   const industrial = upfMarkers(parsed);
@@ -83,37 +89,29 @@ function scoreProcessing(product, parsed) {
   const cost = P.perIndustrial * (industrial.length - mild.length) + P.perMild * mild.length;
   const points = Math.max(0, start - cost);
 
-  let why = 'Nothing is added and nothing is refined';
+  let why = 'nothing is added and nothing is refined';
   if (!whole) {
-    if (industrial.length) why = 'It contains industrial ingredients';
-    else if (isFood(product) && refinedGrainMain(parsed)) why = 'Its main ingredient is a refined grain';
-    else if (parsed.leaves.length === 1 && CULINARY.test(parsed.leaves[0].text)) why = 'It is a cooking ingredient';
-    else why = 'Salt, sugar or oil is added';
+    if (has(parsed, ADDED_SALT) || has(parsed, ADDED_SUGAR) || has(parsed, ADDED_FAT)) why = 'salt, sugar or oil is added';
+    else if (isFood(product) && refinedGrainMain(parsed)) why = 'its main ingredient is a refined grain';
+    else if (parsed.leaves.length === 1 && CULINARY.test(parsed.leaves[0].text)) why = 'it is a cooking ingredient';
+    else why = 'it contains industrial ingredients';
   }
-  const details = [`${whole ? 'Whole food' : 'Processed food'}: starts at ${start}. ${why}.`];
-  const rows = [
-    draw.steps({ id: 'start', label: 'Starting point', value: String(start), word: whole ? 'Whole food' : 'Processed food', labels: [`Whole ${P.whole}`, `Processed ${P.processed}`], tones: ['excellent', 'good'], active: whole ? 0 : 1 }),
-    draw.note(`${why}.`),
+  const shown = industrial.slice(0, 12);
+  const lines = [
+    { text: `Starts as a ${whole ? 'whole' : 'processed'} ${isFood(product) ? 'food' : 'drink'}`, sub: why, amount: String(start) },
+    ...shown.map((name) => (MILD_INDUSTRIAL.test(name)
+      ? { text: name, sub: 'taken out of an ordinary food', amount: `−${P.perMild}` }
+      // Plain sparkling water is not marked down; carbonation counts only beside other industrial ingredients.
+      : { text: name, sub: CARBONATION.test(name) ? 'carbonation, in a drink with other industrial ingredients' : 'industrial ingredient', amount: `−${P.perIndustrial}` })),
   ];
-  if (industrial.length) {
-    details.push(`Industrial ingredients: ${industrial.join(', ')}`);
-    const shown = industrial.slice(0, 12);
-    for (const name of shown) {
-      const isMild = MILD_INDUSTRIAL.test(name);
-      rows.push(draw.item({ tone: isMild ? 'poor' : 'bad', text: name, tag: isMild ? 'Taken from an ordinary food' : 'Industrial ingredient', points: `−${isMild ? P.perMild : P.perIndustrial}` }));
-    }
-    if (industrial.length > shown.length) rows.push(draw.note(`and ${industrial.length - shown.length} more`));
-    if (cost > start) rows.push(draw.note('Together they take off more than the starting points, so none are left'));
-  } else {
-    details.push('No industrial ingredients');
-    rows.push(draw.item({ tone: 'excellent', text: 'No industrial ingredients' }));
-  }
+  if (industrial.length > shown.length) lines.push({ text: `and ${industrial.length - shown.length} more`, sub: '', amount: '' });
+  const rows = [draw.ledger({ id: 'processing', lines, total: { text: 'Left', amount: `${points} of ${max}` } })];
   const count = Math.max(1, countedIngredients(parsed).length);
-  const countNote = `${count} ingredient${count === 1 ? '' : 's'} in all. How many there are is not scored, only what they are.`;
-  details.push(countNote);
-  rows.push(draw.note(countNote));
-  if (groupNote) rows.push(draw.note(groupNote));
-  return { available: true, max, points, details, rows, legend, estimated: false, industrial, whole, count };
+  const details = [
+    `${whole ? 'Whole food' : 'Processed food'}: starts at ${start}, because ${why}`,
+    industrial.length ? `Industrial ingredients: ${industrial.join(', ')}` : 'No industrial ingredients',
+  ];
+  return { available: true, max, points, details, rows, estimated: false, industrial, mild, whole, count, group, verdict: processingVerdict(points, whole), start, why };
 }
 
 export function healthyFatExempt(product, parsed) {
@@ -187,30 +185,45 @@ function caloriesOf(n, drink = false) {
   return 9 * (num(n.fat) ?? 0) + 4 * (carbs ?? 0) + 4 * (num(n.protein) ?? 0);
 }
 
+/** How to write an amount: one decimal for grams, none for milligrams and calories. */
+const grams = (v) => `${round1(v)} g`;
+
+/** What a row says when it is one of the main reasons for a score: a loss, or a gain. */
+function phrase(share, { high, some, low }) {
+  const g = draw.grade(share);
+  return g.word === 'Poor' ? { lose: high } : g.word === 'Fair' ? { lose: some } : { gain: low };
+}
+
 /**
  * The "value" side of nutrition: what the food gives for its calories.
- * @returns {{share: number, rows: object[], details: string[]}|null} null when it cannot be worked out
+ * @returns {{share: number, entries: object[], notes: string[]}|null} null when it cannot be worked out
  */
 function nutritionValue(product, parsed) {
-  const n = product.per100 || {};
+  // Per calorie, so per 100 g and per serving say the same thing: use whichever lists the calories.
+  const listed = (set) => set && (num(set.kcal) !== null || num(set.protein) !== null);
+  const n = listed(product.per100) || isFood(product) ? product.per100 || {} : listed(product.perServing) ? product.perServing : product.per100 || {};
   const kcal = caloriesOf(n, !isFood(product));
-  const rows = [];
-  const details = [];
-  const say = (text) => { details.push(text); rows.push(draw.note(text)); };
+  const entries = [];
+  const notes = [];
+  const total = NUTRITION.value;
 
   if (!isFood(product)) {
     if (kcal === null) return null;
     // A drink is measured against water, which gives nothing and needs to give nothing.
     if (kcal < VALUE.noCalories) {
       const sweetened = product.kind === 'drink' && has(parsed, NON_SUGAR_SWEETENER);
-      say(sweetened ? 'No calories, but sweetened: a drink is measured against water, and this earns no value points' : 'No calories and not sweetened: as good as water, so it earns every value point');
-      return { share: sweetened ? 0 : 1, rows, details };
+      entries.push(sweetened
+        ? { row: draw.line({ id: 'water', label: 'Against water', text: 'No calories, but sweetened: nothing gained over water', points: 0, worth: total }), lose: 'Sweetened, with nothing to offer over water' }
+        : { row: draw.line({ id: 'water', label: 'Against water', text: 'No calories and not sweetened: as good as water', points: total, worth: total }), gain: 'As good as water' });
+      return { share: sweetened ? 0 : 1, entries, notes };
     }
     const per = ((num(n.protein) ?? 0) / kcal) * 100;
-    details.push(`Protein: ${round1(per)} g per 100 kcal`);
-    rows.push(draw.scale({ id: 'proteinKcal', label: 'Protein per 100 kcal', value: per, unit: 'g', basis: '', marks: [VALUE.proteinFull / 2, VALUE.proteinFull], better: 'more', headroom: SCALE_HEADROOM }));
-    say('For a drink with calories, value is the protein it gives for them');
-    return { share: clamp(per / VALUE.proteinFull), rows, details };
+    const share = clamp(per / VALUE.proteinFull);
+    entries.push({
+      row: draw.scale({ id: 'proteinKcal', label: 'Protein for its calories', value: per, unit: 'g', basis: '', marks: [VALUE.proteinFull / 2, VALUE.proteinFull], better: 'more', headroom: SCALE_HEADROOM, points: share * total, worth: total, amount: `${grams(per)} per 100 kcal` }),
+      ...phrase(share, { high: 'Calories with little to offer', some: 'Some protein for its calories', low: 'Plenty of protein for its calories' }),
+    });
+    return { share, entries, notes };
   }
   if (!kcal) return null;
 
@@ -219,58 +232,67 @@ function nutritionValue(product, parsed) {
   const serving = num(product.servingG);
   // Per calorie flatters watery foods, so a serving must also hold a worthwhile amount.
   const floor = (per100, line) => (serving ? clamp(((per100 * serving) / 100) / line) : 1);
-  let got = 0;
-  let of = 0;
 
   if (num(n.fiber) !== null) {
-    let share;
-    if (grain) {
-      const per10 = (n.fiber / n.carbs) * 10;
-      share = clamp((per10 - CARB_QUALITY.none) / (CARB_QUALITY.full - CARB_QUALITY.none));
-      details.push(`Fiber: ${round1(per10)} g per 10 g of carbohydrate (${round1(n.fiber)} g fiber, ${round1(n.carbs)} g carbohydrate per 100 g)`);
-      rows.push(draw.scale({ id: 'carbQuality', label: 'Fiber per 10 g carbs', value: per10, unit: 'g', basis: '', marks: [CARB_QUALITY.none, CARB_QUALITY.full], better: 'more', headroom: SCALE_HEADROOM }));
-      rows.push(draw.note(`${round1(n.fiber)} g fiber for ${round1(n.carbs)} g carbohydrate per 100 g`));
-    } else {
-      const per = (n.fiber / kcal) * 100;
-      share = clamp(per / VALUE.fiberFull);
-      details.push(`Fiber: ${round1(per)} g per 100 kcal`);
-      rows.push(draw.scale({ id: 'fiberKcal', label: 'Fiber per 100 kcal', value: per, unit: 'g', basis: '', marks: [VALUE.fiberFull / 2, VALUE.fiberFull], better: 'more', headroom: SCALE_HEADROOM }));
-    }
+    const per = grain ? (n.fiber / n.carbs) * 10 : (n.fiber / kcal) * 100;
+    let share = grain ? clamp((per - CARB_QUALITY.none) / (CARB_QUALITY.full - CARB_QUALITY.none)) : clamp(per / VALUE.fiberFull);
+    let why = '';
     const enough = floor(n.fiber, VALUE.servingFiber);
-    if (enough < share) {
-      share = enough;
-      say(`A serving holds only ${round1((n.fiber * serving) / 100)} g of fiber, so it earns ${round1(share * W.fiber)} of ${W.fiber} points`);
-    }
-    got += share * W.fiber;
-    of += W.fiber;
+    if (enough < share) { share = enough; why = `only ${grams((n.fiber * serving) / 100)} in a serving`; }
+    entries.push({
+      row: draw.scale({
+        id: grain ? 'carbQuality' : 'fiberKcal', label: grain ? 'Fiber for its carbohydrate' : 'Fiber for its calories', value: per, unit: 'g', basis: '',
+        marks: grain ? [CARB_QUALITY.none, CARB_QUALITY.full] : [VALUE.fiberFull / 2, VALUE.fiberFull], better: 'more', headroom: SCALE_HEADROOM,
+        points: share * W.fiber, worth: W.fiber, amount: `${grams(per)} per ${grain ? '10 g' : '100 kcal'}`, why,
+      }),
+      ...phrase(share, { high: 'Very little fiber', some: 'Not much fiber', low: grain ? 'Plenty of fiber for its carbohydrate' : 'Plenty of fiber' }),
+    });
   }
   if (num(n.protein) !== null) {
     const per = (n.protein / kcal) * 100;
     let share = clamp(per / VALUE.proteinFull);
-    details.push(`Protein: ${round1(per)} g per 100 kcal`);
-    rows.push(draw.scale({ id: 'proteinKcal', label: 'Protein per 100 kcal', value: per, unit: 'g', basis: '', marks: [VALUE.proteinFull / 2, VALUE.proteinFull], better: 'more', headroom: SCALE_HEADROOM }));
+    let why = '';
     const enough = floor(n.protein, VALUE.servingProtein);
-    if (enough < share) {
-      share = enough;
-      say(`A serving holds only ${round1((n.protein * serving) / 100)} g of protein, so it earns ${round1(share * W.protein)} of ${W.protein} points`);
-    }
-    got += share * W.protein;
-    of += W.protein;
+    if (enough < share) { share = enough; why = `only ${grams((n.protein * serving) / 100)} in a serving`; }
+    entries.push({
+      row: draw.scale({ id: 'proteinKcal', label: 'Protein for its calories', value: per, unit: 'g', basis: '', marks: [VALUE.proteinFull / 2, VALUE.proteinFull], better: 'more', headroom: SCALE_HEADROOM, points: share * W.protein, worth: W.protein, amount: `${grams(per)} per 100 kcal`, why }),
+      ...phrase(share, { high: 'Little protein for its calories', some: '', low: 'Plenty of protein for its calories' }),
+    });
   }
   // Oats, rice, pasta and nuts are dense as sold and fine to eat, so calories only count against
   // foods with something added.
   if (nothingAdded(parsed) || healthyFatExempt(product, parsed)) {
-    got += W.density;
-    say('Calories are not counted against plain foods, nuts, seeds and olive oil');
+    entries.push({ row: draw.line({ id: 'density', label: 'Calories', text: 'Not counted against plain foods, nuts and seeds', points: W.density, worth: W.density }) });
   } else {
-    got += clamp((VALUE.densityHigh - kcal) / (VALUE.densityHigh - VALUE.densityLow)) * W.density;
-    details.push(`Calories: ${Math.round(kcal)} per 100 g`);
-    rows.push(draw.scale({ id: 'density', label: 'Calories per 100 g', value: kcal, unit: 'kcal', basis: '', marks: [VALUE.densityLow, VALUE.densityHigh], better: 'less', headroom: SCALE_HEADROOM }));
+    const share = clamp((VALUE.densityHigh - kcal) / (VALUE.densityHigh - VALUE.densityLow));
+    entries.push({
+      row: draw.scale({ id: 'density', label: 'Calories', value: kcal, unit: '', basis: '', marks: [VALUE.densityLow, VALUE.densityHigh], better: 'less', headroom: SCALE_HEADROOM, points: share * W.density, worth: W.density, amount: `${Math.round(kcal)} per 100 g` }),
+      ...phrase(share, { high: 'Many calories in each bite', some: '', low: '' }),
+    });
   }
-  of += W.density;
-  if (grain) say('This is a grain food, so its fiber is judged against its carbohydrate, and counts for more');
-  if (num(n.carbs) !== null && !grain) say(`Total carbohydrate: ${round1(n.carbs)} g per 100 g, shown for information and not scored`);
-  return { share: got / of, rows, details };
+  // Shown so the number is not hidden, but never scored: it says nothing about quality by itself.
+  if (num(n.carbs) !== null && !grain) notes.push(`Total carbohydrate: ${grams(n.carbs)} per 100 g. Shown for information, not scored.`);
+  const of = entries.reduce((s, e) => s + e.row.worth, 0);
+  return { share: entries.reduce((s, e) => s + e.row.points, 0) / of, entries, notes };
+}
+
+/** Writes a row as one line of text, for screen readers, tests and anywhere without the drawing. */
+function rowText(row) {
+  if (row.kind === 'scale') return `${row.label}: ${row.amount}${row.basis ? ` ${row.basis}` : ''} (${row.where})`;
+  if (row.kind === 'line') return `${row.label}: ${row.text}`;
+  return row.text || '';
+}
+
+/**
+ * Turns exact row points into whole numbers that add up to the heading above them, scaled when a
+ * side stands in for more points than its rows are worth (a number missing, or no calories listed).
+ */
+function settle(entries, headPoints, headMax) {
+  const worth = entries.reduce((s, e) => s + e.row.worth, 0);
+  const factor = worth ? headMax / worth : 1;
+  const shown = draw.wholeNumbers(entries.map((e) => e.row.points * factor), headPoints);
+  const worths = draw.wholeNumbers(entries.map((e) => e.row.worth * factor), headMax);
+  entries.forEach((e, i) => { e.exact = e.row.points * factor; e.exactWorth = e.row.worth * factor; e.row.points = shown[i]; e.row.worth = worths[i]; });
 }
 
 /**
@@ -284,19 +306,12 @@ function scoreNutrition(product, parsed) {
   const div = basis.drink ? 2 : 1;
   const food = isFood(product);
   const worth = (line) => (food ? line.points : line.drinkPoints);
-  const details = [];
-  const rows = [];
-  const note = (text) => { details.push(text); rows.push(draw.note(text)); };
-  // Where a value sits between the "low" line (full points) and the "high" line (no points).
-  const scale = (id, label, value, unit, line) => {
-    details.push(`${label}: ${unit === 'mg' ? Math.round(value) : round1(value)} ${unit} ${basis.label}`);
-    rows.push(draw.scale({ id, label, value, unit, basis: basis.label, marks: [line.low / div, line.high / div], headroom: SCALE_HEADROOM }));
-  };
+  const limit = [];
+  const notes = [];
   // The amount in one serving, for foods eaten as a meal.
   const serving = num(product.servingG);
   const inServing = (key) => (food && serving > PORTION.over && num(product.per100?.[key]) !== null ? (product.per100[key] * serving) / 100 : null);
-  let earned = 0;
-  let availableMax = 0;
+  const marks = (line) => [line.low / div, line.high / div];
   let estimated = basis.estimated;
   if (!Object.values(v).some((x) => num(x) !== null)) {
     return { available: false, max, points: 0, details: ['No nutrition numbers for this product'] };
@@ -305,64 +320,68 @@ function scoreNutrition(product, parsed) {
   // Sugar: only counts when a sweetener or juice is in the ingredient list.
   let sugars = num(v.sugars);
   const added = num(v.addedSugars);
+  const sugarLine = NUTRIENT_LINES.sugar;
   // Drink labels often leave sugar out. It cannot exceed the total carbohydrate, so a near-zero total settles it.
-  let sugarFromCarbs = false;
+  let sugarBound = '';
   const sugarCeiling = num(v.carbs) ?? (num(v.kcal) !== null ? v.kcal / 4 : null);
-  if (sugars === null && added === null && product.kind === 'drink' && sugarCeiling !== null && sugarCeiling <= NUTRIENT_LINES.sugar.low / div) {
+  if (sugars === null && added === null && product.kind === 'drink' && sugarCeiling !== null && sugarCeiling <= sugarLine.low / div) {
     sugars = sugarCeiling;
-    sugarFromCarbs = true;
+    sugarBound = num(v.carbs) !== null ? 'carbohydrate' : 'calories';
   }
   const hasJuice = parsed.hasText && has(parsed, JUICE);
   const hasSweetener = parsed.hasText && has(parsed, ADDED_SUGAR);
-  const sugarLine = NUTRIENT_LINES.sugar;
+  const sweetenedWithoutSugar = product.kind === 'drink' && parsed.hasText && has(parsed, NON_SUGAR_SWEETENER);
   let countedSugar = null;
   let sugarLabel = 'Sugar';
-  let sugarNote = '';
-  let sugarAfter = '';
+  let natural = false;
+  let contradicted = false;
   if (hasJuice && sugars !== null) countedSugar = sugars;
   else if (added !== null && addedSugarContradicted(added, sugars, parsed, sugarLine.low / div)) {
     // The entry says no added sugar, yet a sweetener is a main ingredient and the food is sugary.
     countedSugar = sugars;
-    sugarAfter = 'Added sugar is listed as 0, but a sweetener is a main ingredient, so all the sugar is counted';
+    contradicted = true;
   } else if (added !== null) {
     countedSugar = added;
     sugarLabel = 'Added sugar';
   } else if (parsed.hasText && !hasSweetener && !hasJuice) {
     countedSugar = 0;
-    sugarNote = sugars ? `${round1(sugars)} g natural sugar, not counted` : 'No added sugar';
+    natural = true;
   } else if (sugars !== null) {
     countedSugar = sugars;
     if (!parsed.hasText) estimated = true;
   }
+  const sugarWorth = worth(sugarLine);
+  const sugarCap = sugarWorth * SWEETENED_DRINK_SUGAR_SHARE;
+  const sugarWords = { high: `High in ${sugarLabel.toLowerCase()}`, some: `Some ${sugarLabel.toLowerCase()}`, low: countedSugar !== null && countedSugar <= ADDED_SUGAR_ZERO ? 'No added sugar' : `Low in ${sugarLabel.toLowerCase()}` };
   if (countedSugar !== null) {
-    let points = slide(countedSugar, sugarLine.low / div, sugarLine.high / div, worth(sugarLine));
-    availableMax += worth(sugarLine);
-    if (sugarFromCarbs) note(`Sugar: not listed, at most ${round1(sugars)} g ${basis.label} (${num(v.carbs) !== null ? 'the total carbohydrate' : 'from its calories'})`);
-    else if (sugarNote) note(sugarNote);
-    else scale('sugar', sugarLabel, countedSugar, 'g', sugarLine);
-    if (sugarAfter) note(sugarAfter);
+    let points = slide(countedSugar, sugarLine.low / div, sugarLine.high / div, sugarWorth);
     // A drink that tastes sweet without sugar does not earn the points of an unsweetened one.
-    const cap = worth(sugarLine) * SWEETENED_DRINK_SUGAR_SHARE;
-    if (product.kind === 'drink' && parsed.hasText && has(parsed, NON_SUGAR_SWEETENER) && points > cap) {
-      points = cap;
-      note('Sweetened without sugar, so it earns half the sugar points at most');
+    const capped = sweetenedWithoutSugar && points > sugarCap;
+    if (capped) points = sugarCap;
+    const tail = capped ? '. Sweetened without sugar, so half the points at most' : '';
+    let row;
+    if (sugarBound) row = draw.line({ id: 'sugar', label: 'Sugar', text: `Not listed. At most ${grams(sugars)}, going by its ${sugarBound}${tail}`, points, worth: sugarWorth });
+    else if (natural) row = draw.line({ id: 'sugar', label: 'Sugar', text: `${sugars ? `None added: its ${grams(sugars)} is natural and not counted` : 'None added'}${tail}`, points, worth: sugarWorth });
+    else {
+      const why = contradicted ? 'listed as 0 g added, but a sweetener is a main ingredient, so all the sugar counts' : capped ? 'sweetened without sugar, so half the points at most' : '';
+      row = draw.scale({ id: 'sugar', label: sugarLabel, value: countedSugar, unit: 'g', basis: basis.label, marks: marks(sugarLine), headroom: SCALE_HEADROOM, points, worth: sugarWorth, amount: grams(countedSugar), why });
     }
-    earned += points;
-  } else if (product.kind === 'drink' && parsed.hasText && has(parsed, NON_SUGAR_SWEETENER)) {
+    limit.push({ row, ...(capped ? { lose: 'Sweetened without sugar' } : phrase(points / sugarWorth, sugarWords)) });
+  } else if (sweetenedWithoutSugar) {
     // No sugar number at all, but it is sweetened without sugar: half the sugar points is the most it could earn.
-    availableMax += worth(sugarLine);
-    earned += worth(sugarLine) * SWEETENED_DRINK_SUGAR_SHARE;
-    note('Sugar is not listed. It is sweetened without sugar, so it earns half the sugar points');
+    limit.push({ row: draw.line({ id: 'sugar', label: 'Sugar', text: 'Not listed. Sweetened without sugar, so half the points', points: sugarCap, worth: sugarWorth }), lose: 'Sweetened without sugar' });
   }
 
   const sodium = num(v.sodiumMg);
   if (sodium !== null) {
     const line = NUTRIENT_LINES.sodium;
-    availableMax += worth(line);
-    scale('sodium', 'Sodium', sodium, 'mg', line);
     const meal = inServing('sodiumMg');
-    if (meal > PORTION.sodiumMg) note(`A serving holds ${Math.round(meal)} mg of sodium. More than ${PORTION.sodiumMg} mg earns no sodium points.`);
-    else earned += slide(sodium, line.low / div, line.high / div, worth(line));
+    const over = meal > PORTION.sodiumMg;
+    const points = over ? 0 : slide(sodium, line.low / div, line.high / div, worth(line));
+    limit.push({
+      row: draw.scale({ id: 'sodium', label: 'Sodium', value: sodium, unit: 'mg', basis: basis.label, marks: marks(line), headroom: SCALE_HEADROOM, points, worth: worth(line), amount: `${Math.round(sodium)} mg`, why: over ? `${Math.round(meal)} mg in a serving, over the ${PORTION.sodiumMg} mg line: no points` : '' }),
+      ...(over ? { lose: 'A serving is high in sodium' } : phrase(points / worth(line), { high: 'High in sodium', some: 'Some sodium', low: 'Low in sodium' })),
+    });
   }
 
   // Drink labels often leave out saturated fat. It cannot exceed total fat, so a near-zero total settles it.
@@ -374,45 +393,54 @@ function scoreNutrition(product, parsed) {
   }
   if (satFat !== null) {
     const line = NUTRIENT_LINES.satFat;
-    availableMax += worth(line);
+    const full = worth(line);
     const meal = inServing('satFat');
     if (satFatFromTotal) {
-      earned += worth(line);
-      note(`Saturated fat: not listed, at most ${round1(satFat)} g ${basis.label} (the total fat)`);
+      limit.push({ row: draw.line({ id: 'satFat', label: 'Saturated fat', text: `Not listed. At most ${grams(satFat)}, going by its total fat`, points: full, worth: full }), gain: 'Low in saturated fat' });
     } else if (healthyFatExempt(product, parsed)) {
-      earned += worth(line);
-      note('Saturated fat not penalized: nuts, seeds and olive oil are exempt');
+      limit.push({ row: draw.line({ id: 'satFat', label: 'Saturated fat', text: 'Not counted: nuts, seeds and olive oil are exempt', points: full, worth: full }) });
     } else {
-      scale('satFat', 'Saturated fat', satFat, 'g', line);
-      if (meal > PORTION.satFat) note(`A serving holds ${round1(meal)} g of saturated fat. More than ${PORTION.satFat} g earns no saturated fat points.`);
-      else earned += slide(satFat, line.low / div, line.high / div, worth(line));
+      const over = meal > PORTION.satFat;
+      const points = over ? 0 : slide(satFat, line.low / div, line.high / div, full);
+      limit.push({
+        row: draw.scale({ id: 'satFat', label: 'Saturated fat', value: satFat, unit: 'g', basis: basis.label, marks: marks(line), headroom: SCALE_HEADROOM, points, worth: full, amount: grams(satFat), why: over ? `${grams(meal)} in a serving, over the ${PORTION.satFat} g line: no points` : '' }),
+        ...(over ? { lose: 'A serving is high in saturated fat' } : phrase(points / full, { high: 'High in saturated fat', some: 'Some saturated fat', low: 'Low in saturated fat' })),
+      });
     }
   }
 
-  const limitShare = availableMax ? earned / availableMax : null;
-  if (limitShare !== null && availableMax < NUTRITION.limit) {
+  const available = limit.reduce((s, e) => s + e.row.worth, 0);
+  // Without sugar, sodium or saturated fat there is nothing to hold the food to, and value alone would flatter it.
+  if (!available) return { available: false, max, points: 0, details: ['No sugar, sodium or saturated fat numbers for this product'] };
+  const limitShare = limit.reduce((s, e) => s + e.row.points, 0) / available;
+  if (available < NUTRITION.limit) {
     estimated = true;
-    note('Some of these numbers are missing');
+    notes.push('Some of these numbers are missing, so the ones listed stand in for them.');
   }
   const value = nutritionValue(product, parsed);
-  // Without sugar, sodium or saturated fat there is nothing to hold the food to, and value alone would flatter it.
-  if (limitShare === null) return { available: false, max, points: 0, details: ['No sugar, sodium or saturated fat numbers for this product'] };
-
   let points;
-  const limitRows = rows.splice(0);
+  const rows = [];
   if (value) {
     points = limitShare * NUTRITION.limit + value.share * NUTRITION.value;
-    rows.push(draw.head('To limit', Math.round(limitShare * NUTRITION.limit), NUTRITION.limit), ...limitRows);
-    rows.push(draw.head('What it gives', Math.round(value.share * NUTRITION.value), NUTRITION.value), ...value.rows);
-    details.push(...value.details);
+    const [limitShown, valueShown] = draw.wholeNumbers([limitShare * NUTRITION.limit, value.share * NUTRITION.value], Math.round(points));
+    settle(limit, limitShown, NUTRITION.limit);
+    settle(value.entries, valueShown, NUTRITION.value);
+    rows.push(draw.head('To limit', limitShown, NUTRITION.limit, basis.label), ...limit.map((e) => e.row));
+    rows.push(draw.head('What it gives', valueShown, NUTRITION.value), ...value.entries.map((e) => e.row));
+    notes.push(...value.notes);
   } else {
     // No calories listed, so the value side cannot be worked out: the limit side stands for all of it.
     points = limitShare * max;
     estimated = true;
-    rows.push(...limitRows, draw.note('Calories are not listed, so what the food gives for them could not be scored'));
+    settle(limit, Math.round(points), max);
+    rows.push(draw.head('To limit', Math.round(points), max, basis.label), ...limit.map((e) => e.row));
+    notes.push('Calories are not listed, so what the food gives for them could not be scored.');
   }
-  const legend = `Nutrition is ${NUTRITION.limit} points for keeping sugar, sodium and saturated fat low, and ${NUTRITION.value} for what the food gives: fiber and protein for its calories, and not too many calories in each bite.`;
-  return { available: true, max, points, details, rows, legend, estimated };
+  rows.push(...notes.map(draw.note));
+  const entries = [...limit, ...(value ? value.entries : [])];
+  const share = points / max;
+  const verdict = share >= VERDICTS.nutrition.good ? { tone: 'excellent', word: 'Good' } : share >= VERDICTS.nutrition.mixed ? { tone: 'poor', word: 'Mixed' } : { tone: 'bad', word: 'Poor' };
+  return { available: true, max, points, details: [...entries.map((e) => rowText(e.row)), ...notes], rows, estimated, entries, verdict };
 }
 
 export function findAdditives(product, parsed) {
@@ -428,17 +456,20 @@ function scoreAdditives(product, parsed) {
   if (!parsed.hasText && !hasTags) return { available: false, max, points: 0, details: ['No ingredient list for this product'], found: [] };
   const found = findAdditives(product, parsed);
   const penalty = found.reduce((sum, a) => sum + ADDITIVE_PENALTY[a.tier], 0);
-  const details = found.length
-    ? found.map((a) => `${a.name} (${a.tier === 'A' ? 'documented risk' : 'moderate concern'})`)
-    : ['No additives of concern'];
+  const points = Math.max(0, max - penalty);
+  const kind = (a) => (a.tier === 'A' ? 'documented risk' : 'moderate concern');
+  const details = found.length ? found.map((a) => `${a.name} (${kind(a)})`) : ['No additives of concern'];
   const rows = found.length
-    ? found.map((a) => draw.item({
-      tone: a.tier === 'A' ? 'bad' : 'poor', text: a.name,
-      tag: a.tier === 'A' ? 'Documented risk' : 'Moderate concern', points: `−${ADDITIVE_PENALTY[a.tier]}`,
-    }))
+    ? [draw.ledger({
+      id: 'additives',
+      lines: [{ text: 'Starts with every point', sub: '', amount: String(max) }, ...found.map((a) => ({ text: a.name, sub: kind(a), amount: `−${ADDITIVE_PENALTY[a.tier]}` }))],
+      total: { text: 'Left', amount: `${points} of ${max}` },
+    })]
     : [draw.item({ tone: 'excellent', text: 'No additives of concern' })];
-  const legend = `Each additive with a documented risk takes off ${ADDITIVE_PENALTY.A} points, and each of moderate concern takes off ${ADDITIVE_PENALTY.B}.`;
-  return { available: true, max, points: Math.max(0, max - penalty), details, rows, legend, found };
+  const verdict = !found.length ? { tone: 'excellent', word: 'None of concern' }
+    : found.some((a) => a.tier === 'A') ? { tone: 'bad', word: found.length === 1 ? 'One with a documented risk' : 'Includes a documented risk' }
+      : { tone: 'poor', word: 'Moderate concern' };
+  return { available: true, max, points, details, rows, found, verdict };
 }
 
 export function optionalPenalties(parsed, penaltySettings = {}) {
@@ -447,6 +478,50 @@ export function optionalPenalties(parsed, penaltySettings = {}) {
     const hits = names(match(parsed, p.pattern));
     return hits.length ? [{ id: p.id, label: p.label, points: p.points, hits }] : [];
   });
+}
+
+/**
+ * The main reasons for a score, in plain words: the biggest losses, then the biggest gains.
+ * Each is a thing the reader could check on the package.
+ * @returns {{sign: '-'|'+', text: string, detail: string}[]}
+ */
+export function reasonsFor(parts, optional = [], cap = null) {
+  const minus = [];
+  const plus = [];
+  const P = parts.processing;
+  if (P.available) {
+    const n = (P.industrial || []).length;
+    if (n) minus.push({ weight: P.start - P.points, text: `${n} industrial ingredient${n === 1 ? '' : 's'}`, detail: `${P.industrial.slice(0, 4).join(', ')}${n > 4 ? ` and ${n - 4} more` : ''}` });
+    else if (P.whole) plus.push({ weight: 30, text: 'A whole food', detail: 'nothing added, nothing refined' });
+    else if (!P.estimated) plus.push({ weight: 12, text: 'No industrial ingredients', detail: '' });
+  }
+  for (const e of parts.nutrition.entries || []) {
+    const lost = e.exactWorth - e.exact;
+    const detail = e.row.kind === 'scale' ? `${e.row.amount}${e.row.basis ? ` ${e.row.basis}` : ''}` : '';
+    if (e.lose && lost >= REASONS.minLoss) {
+      // A drink sweetened without sugar loses on both sides for the same reason: say it once.
+      const sweet = /^Sweetened/.test(e.lose);
+      const said = sweet && minus.find((m) => /^Sweetened/.test(m.text));
+      if (said) said.weight += lost;
+      else minus.push({ weight: lost, text: sweet ? 'Sweetened without sugar' : e.lose, detail: sweet ? 'against water, it has nothing to offer' : detail });
+    }
+    if (e.gain && e.exactWorth >= REASONS.minWorth && e.exact / e.exactWorth >= VERDICTS.row.good) plus.push({ weight: e.exact, text: e.gain, detail: e.row.kind === 'scale' ? detail : '' });
+  }
+  const A = parts.additives;
+  if (A.available) {
+    for (const a of A.found || []) minus.push({ weight: ADDITIVE_PENALTY[a.tier], text: `Contains ${/^[A-Z][a-z]/.test(a.name) ? a.name[0].toLowerCase() + a.name.slice(1) : a.name}`, detail: a.tier === 'A' ? 'an additive with a documented risk' : 'an additive of moderate concern' });
+    if (!(A.found || []).length) plus.push({ weight: 4, text: 'No additives of concern', detail: '' });
+  }
+  for (const o of optional) minus.push({ weight: o.points, text: o.label, detail: 'a penalty you switched on' });
+  if (cap) minus.unshift({ weight: 100, text: cap.reason, detail: '' });
+
+  const byWeight = (a, b) => b.weight - a.weight;
+  const losses = minus.sort(byWeight).slice(0, REASONS.most);
+  // Four lines in all, and always room for one thing in the food's favor.
+  const gains = plus.sort(byWeight).slice(0, Math.max(1, Math.min(REASONS.most, REASONS.lines - losses.length)));
+  // A loss comes with its number; a gain reads cleaner without one.
+  const mark = (sign) => (r) => ({ sign, text: r.text, detail: sign === '-' ? r.detail : '' });
+  return [...losses.map(mark('-')), ...gains.map(mark('+'))];
 }
 
 /**
@@ -480,5 +555,5 @@ export function healthScore(product, parsed, settings = {}) {
   }
   score = Math.max(0, Math.min(100, Math.round(score)));
   const estimated = product.source === 'label' || available.length < 3 || available.some((p) => p.estimated);
-  return { score, band: bandFor(score), estimated, parts, optional, cap };
+  return { score, band: bandFor(score), estimated, parts, optional, cap, reasons: reasonsFor(parts, optional, cap) };
 }

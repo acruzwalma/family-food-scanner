@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { grade } from '../lib/rows.js';
 import { useStore, go, remember, recall } from '../store.jsx';
 import { lookup, sourceName } from '../lib/sources.js';
 import { analyze } from '../lib/analyze.js';
@@ -37,39 +38,68 @@ function highlight(text, analysis) {
   return out;
 }
 
-const LEVEL_WORD = { low: 'Low', medium: 'Medium', high: 'High' };
-const amount = (value, unit) => (unit === 'g' ? `${Math.round(value * 10) / 10} g` : unit === '%' ? `${Math.round(value)}%` : `${Math.round(value)} ${unit}`);
-const cutoff = (value, unit) => (unit === '%' ? `${Number(value.toFixed(2))}%` : `${Number(value.toFixed(2))} ${unit}`);
+const amount = (value, unit) => (unit === 'g' ? `${Math.round(value * 10) / 10} g` : unit === '%' ? `${Math.round(value)}%` : `${Math.round(value)}${unit ? ` ${unit}` : ''}`);
+
+/** A colored dot with the same thing in words beside it, so color is never the only cue. */
+function Verdict({ tone, children }) {
+  return <span class="verdict"><i class={`dot tone-${tone}`} aria-hidden="true" />{children}</span>;
+}
+
+/** The verdict for a scale: from its points when it has them, otherwise from where the value falls. */
+function gradeOf(row) {
+  if (row.points !== null && row.worth) return grade(row.points / row.worth);
+  const good = row.better === 'less' ? 'low' : 'high';
+  const bad = row.better === 'less' ? 'high' : 'low';
+  return row.level === good ? grade(1) : row.level === bad ? grade(0) : grade(0.5);
+}
 
 /**
- * Where one number falls between its "low" and "high" lines. The zone the food is in is drawn
- * solid and the other two faded; a marker shows the exact spot. The level is also written out,
- * so the colors are never the only cue.
+ * Where one number falls between its two lines: the three ranges are drawn faintly and a marker
+ * shows the spot. The amount, the points and the verdict are all written out beside it.
  */
-function Scale({ row, hideBasis }) {
+function Scale({ row }) {
   const [first, second] = row.marks;
   const zones = [first, second - first, row.max - second].map((w) => (w / row.max) * 100);
   const levels = ['low', 'medium', 'high'];
   const at = Math.max(0, Math.min(1, row.value / row.max)) * 100;
-  const explain = row.better === 'less'
-    ? `Low is up to ${cutoff(first, row.unit)}. High is ${cutoff(second, row.unit)} or more.`
-    : `High is ${cutoff(second, row.unit)} or more. More is better.`;
+  const g = gradeOf(row);
+  const shown = row.amount || `${amount(row.value, row.unit)}${row.basis ? ` ${row.basis}` : ''}`;
+  const points = row.points !== null && row.worth !== null ? `${row.points} / ${row.worth}` : '';
   return (
-    <div class="scale" role="img" aria-label={`${row.label}: ${amount(row.value, row.unit)} ${row.basis}, ${LEVEL_WORD[row.level].toLowerCase()}. ${explain}`}>
-      <div class="scale-head" aria-hidden="true">
-        <span class="scale-name">{row.label}</span>
-        <span class="scale-value">{amount(row.value, row.unit)}{!hideBasis && <span class="muted"> {row.basis}</span>}</span>
-        <span class={`scale-level tone-${row.better}-${row.level}`}><i />{LEVEL_WORD[row.level]}</span>
+    <div class="srow" role="group" aria-label={`${row.label}: ${shown}. ${g.word}: ${row.where}.${points ? ` ${row.points} of ${row.worth} points.` : ''}`}>
+      <div class="srow-head" aria-hidden="true">
+        <b>{row.label}</b>
+        <span class="amt">{shown}</span>
+        {points && <span class="rp">{points}</span>}
       </div>
       <div class="scale-track" aria-hidden="true">
-        {zones.map((w, i) => <span class={`zone tone-${row.better}-${levels[i]}${levels[i] === row.level ? ' on' : ''}`} style={{ width: `${w}%` }} />)}
+        {zones.map((w, i) => <span class={`zone tone-${row.better}-${levels[i]}`} style={{ width: `${w}%` }} />)}
         <b style={{ left: `clamp(7px, ${at}%, calc(100% - 7px))` }} />
       </div>
-      <div class="scale-ticks" aria-hidden="true">
-        <span style={{ left: `${zones[0]}%` }}>{cutoff(first, row.unit)}</span>
-        <span style={{ left: `${zones[0] + zones[1]}%` }}>{cutoff(second, row.unit)}</span>
-      </div>
+      <div aria-hidden="true"><Verdict tone={g.tone}>{g.word}: {row.where}</Verdict></div>
     </div>
+  );
+}
+
+/** A row that earns points without a scale: "None added", "Not counted", "As good as water". */
+function Line({ row }) {
+  return (
+    <div class="srow">
+      <div class="srow-head"><b>{row.label}</b><span class="rp">{row.points} / {row.worth}</span></div>
+      <Verdict tone={row.tone}>{row.text}</Verdict>
+    </div>
+  );
+}
+
+/** A sum: where the points start, what takes some off, and what is left. */
+function Ledger({ row }) {
+  return (
+    <table class="ledger">
+      <tbody>
+        {row.lines.map((l) => <tr><td>{l.text}{l.sub && <small>{l.sub}</small>}</td><td>{l.amount}</td></tr>)}
+        <tr class="total"><td>{row.total.text}</td><td>{row.total.amount}</td></tr>
+      </tbody>
+    </table>
   );
 }
 
@@ -78,19 +108,16 @@ function Steps({ row }) {
   const n = row.labels.length;
   const tone = row.tones[row.active];
   return (
-    <div class="scale" role="img" aria-label={`${row.label}: ${row.value}, ${row.word}. Level ${row.active + 1} of ${n}, where 1 is best.`}>
-      <div class="scale-head" aria-hidden="true">
-        <span class="scale-name">{row.label}</span>
-        <span class="scale-value">{row.value}</span>
-        <span class={`scale-level wide tone-${tone}`}><i />{row.word}</span>
-      </div>
-      <div class="scale-track" aria-hidden="true">
+    <div class="srow" role="img" aria-label={`${row.label}: ${row.value}, ${row.word}. Level ${row.active + 1} of ${n}, where 1 is best.`}>
+      <div class="srow-head" aria-hidden="true"><b>{row.label}</b><span class="amt">{row.value}</span></div>
+      <div class="scale-track steps-track" aria-hidden="true">
         {row.labels.map((_, i) => <span class={`zone tone-${row.tones[i]}${i === row.active ? ' on' : ''}`} style={{ flex: 1 }} />)}
         <b style={{ left: `${((row.active + 0.5) / n) * 100}%` }} />
       </div>
       <div class="step-labels" aria-hidden="true">
         {row.labels.map((l, i) => <span class={i === row.active ? 'on' : ''}>{l}</span>)}
       </div>
+      <div aria-hidden="true"><Verdict tone={tone}>{row.word}</Verdict></div>
     </div>
   );
 }
@@ -108,33 +135,51 @@ function Flag({ row }) {
 
 /** A heading for one side of a part, with the points that side earned. */
 function Head({ row }) {
-  return <p class="scale-headline"><b>{row.text}</b><span>{row.points} / {row.max}</span></p>;
+  return <p class="scale-headline"><b>{row.text}{row.basis && <span class="basis"> · {row.basis}</span>}</b><span>{row.points} / {row.max}</span></p>;
 }
 
-function PartRows({ rows, legend }) {
-  const draw = { scale: Scale, steps: Steps, item: Flag, head: Head };
-  // Several amounts on the same basis: say "per 100 g" once, below, instead of on every line.
-  // A ratio has no basis of its own and does not count.
-  const bases = [...new Set(rows.filter((r) => r.kind === 'scale' && r.basis).map((r) => r.basis))];
-  const shared = rows.filter((r) => r.kind === 'scale').length > 1 && bases.length === 1 ? bases[0] : '';
+/** The rows of one part. What the rules are is explained once, on the "How the scores work" page. */
+function PartRows({ rows }) {
+  const draw = { scale: Scale, line: Line, ledger: Ledger, steps: Steps, item: Flag, head: Head };
   return (
     <div class="scales">
-      {rows.map((r) => { const View = draw[r.kind]; return View ? <View row={r} hideBasis={Boolean(shared)} /> : <p class="scale-note">{r.text}</p>; })}
-      {(legend || shared) && <p class="scale-note legend">{shared ? `Amounts are ${shared}. ` : ''}{legend}</p>}
+      {rows.map((r) => { const View = draw[r.kind]; return View ? <View row={r} /> : <p class="scale-note">{r.text}</p>; })}
     </div>
   );
 }
 
+/** One part of a score: its name, points, a one-line verdict and a bar, with the detail behind a tap. */
 function Part({ title, part }) {
+  const scored = part.available !== false;
+  const verdict = !scored ? null : part.verdict || grade(part.max ? part.points / part.max : 0);
   return (
     <details class="part">
-      <summary>
-        {title}
-        <span class="pts">{part.available === false ? '—' : `${part.points} / ${part.max}`}</span>
+      <summary class="ps">
+        <span class="part-name">{title}</span>
+        <span class="pts">{scored ? `${part.points} / ${part.max}` : '—'}</span>
+        <span class="part-verdict">{scored ? <Verdict tone={verdict.tone}>{verdict.word}</Verdict> : <span class="muted small">Not scored</span>}</span>
+        {scored && <span class="part-meter" aria-hidden="true"><i class={`tone-${verdict.tone}`} style={{ width: `${(part.points / part.max) * 100}%` }} /></span>}
       </summary>
-      {part.available !== false && <div class="bar"><i style={{ width: `${(part.points / part.max) * 100}%` }} /></div>}
-      {part.rows ? <PartRows rows={part.rows} legend={part.legend} /> : <ul>{part.details.map((d) => <li>{d}</li>)}</ul>}
+      {part.rows ? <PartRows rows={part.rows} /> : <ul>{part.details.map((d) => <li>{d}</li>)}</ul>}
     </details>
+  );
+}
+
+/** The main reasons for the score, in plain words, before the numbers. */
+function Why({ score, reasons }) {
+  if (!reasons || !reasons.length) return null;
+  return (
+    <div class="card why">
+      <h2>Why it scores {score}</h2>
+      <ul>
+        {reasons.map((r) => (
+          <li>
+            <span class={`sign ${r.sign === '+' ? 'plus' : 'minus'}`} aria-hidden="true">{r.sign === '+' ? '+' : '−'}</span>
+            <span><span class="sr-only">{r.sign === '+' ? 'In its favor: ' : 'Against it: '}</span><b>{r.text}</b>{r.detail && <span class="muted"> {r.detail}</span>}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -395,6 +440,8 @@ export function Result({ code, lead = 'health' }) {
 
       {proteinFirst && health.score !== null && <h2 style={{ margin: '18px 0 8px' }}>Health score</h2>}
 
+      {health.score !== null && <Why score={health.score} reasons={health.reasons} />}
+
       {health.score !== null && (
         <div class="card flush">
           <Part title="Processing" part={health.parts.processing} />
@@ -403,14 +450,8 @@ export function Result({ code, lead = 'health' }) {
           {health.optional.map((o) => (
             <details class="part"><summary>{o.label} <span class="tag-precaution">precautionary</span><span class="pts">−{o.points}</span></summary><ul><li>{o.hits.join(', ')}</li></ul></details>
           ))}
+          <button class="how-scored" onClick={() => go('/about')}>How is this scored?</button>
         </div>
-      )}
-      {health.score !== null && (
-        <p class="muted small" style={{ margin: '0 2px 12px' }}>
-          {product.kind === 'food' || !product.kind
-            ? 'The score compares this with other foods. Drinks are scored against water, so the two are not on the same footing.'
-            : 'The score compares this with other drinks, measured against water. Foods are scored on a different footing.'}
-        </p>
       )}
 
       {isProtein && !proteinFirst && <ProteinCard protein={protein} />}

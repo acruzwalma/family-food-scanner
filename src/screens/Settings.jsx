@@ -3,7 +3,7 @@ import { useStore, go } from '../store.jsx';
 import { AllergyEditor, PenaltyEditor, GutEditor, ThemeEditor } from '../prefs.jsx';
 import { TopBar } from '../ui.jsx';
 import {
-  WEIGHTS, NUTRITION, NUTRIENT_LINES, PORTION, VALUE, PROCESSING, SWEETENED_DRINK_SUGAR_SHARE, CARB_QUALITY, PANEL_CHECKS, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
+  WEIGHTS, NUTRITION, NUTRIENT_LINES, PORTION, VALUE, PROCESSING, VERDICTS, REASONS, SWEETENED_DRINK_SUGAR_SHARE, CARB_QUALITY, PANEL_CHECKS, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
   PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS, SOURCE_COMPARE,
 } from '../lib/rules.js';
 import { CATEGORY_POOL } from '../lib/categories.js';
@@ -159,6 +159,19 @@ export function About() {
         </ul>
       </div>
 
+      <h2>Reading a product's score</h2>
+      <div class="card">
+        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+          <li><b>Why it scores:</b> up to {REASONS.lines} plain reasons, the biggest losses first, then what is in the food's favor.</li>
+          <li><b>Each part</b> shows its points, a one-line verdict and a bar. Tap it for the detail.</li>
+          <li><b>Processing</b> is a sum: where the food starts, what each industrial ingredient takes off, and what is left. Its verdict is Whole food with all {PROCESSING.whole} points, Lightly processed from {VERDICTS.processing.light}, Processed from {VERDICTS.processing.processed}, and Heavily processed below that.</li>
+          <li><b>Nutrition</b> is Good when it earns at least {Math.round(VERDICTS.nutrition.good * 100)}% of its points, Mixed from {Math.round(VERDICTS.nutrition.mixed * 100)}%, and Poor below that.</li>
+          <li><b>Each nutrition row</b> shows the amount, where it falls between its two lines, and the points it earned. A row is Good with at least {Math.round(VERDICTS.row.good * 100)}% of its points, Fair from {Math.round(VERDICTS.row.fair * 100)}%, and Poor below that.</li>
+          <li>Row points are rounded so that they add up to the heading above them, so a row can be half a point away from its exact value.</li>
+          <li>Amounts under "To limit" are per 100 g for a food, per 100 ml for a drink, and per 100 ml as mixed for a powder.</li>
+        </ul>
+      </div>
+
       <h2>Processing</h2>
       <div class="card">
         <table class="plain">
@@ -245,6 +258,7 @@ export function About() {
           <tr><td>Risky additives</td><td>{PROTEIN_WEIGHTS.additives}</td><td>None from the additive lists</td></tr>
         </table>
         <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+          <li>Density earns nothing at 30% of calories or less. Added sugar earns nothing at 10 g or more per serving. Each extra in the formula (sweetener, flavor, gum or emulsifier, filler, added oil, color) lowers the clean-formula points.</li>
           <li>Quality: soy or a blend of plant proteins earns {PROTEIN_TIER_POINTS[2]}; a single plant protein earns {PROTEIN_TIER_POINTS[3]}; collagen earns {PROTEIN_TIER_POINTS[4]} and limits the rating to {COLLAGEN_CAP}.</li>
           <li>Leucine is estimated from the protein source: {PROTEIN_SOURCES.filter((s) => s.leucine).map((s) => `${s.label.toLowerCase()} ${s.leucine}%`).join(', ')}.</li>
           <li>Sources: ISSN position stand on protein (2017); Gorissen 2018; Mathai 2017; Reid-McCann 2025; Oikawa 2020.</li>

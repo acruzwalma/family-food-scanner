@@ -214,6 +214,30 @@ export const ALLERGENS = {
     crossContact: null,
     freeLabel: /peanut[- ]free/,
   },
+  // The tree nuts that US labels must declare (FDA allergen guidance, 5th edition, 2025): almond,
+  // Brazil nut, cashew, hazelnut, macadamia, pecan, pine nut, pistachio and the walnuts. Coconut, shea
+  // nut, chestnut, kola nut and others were taken off that list in 2025 and are not counted here.
+  treeNut: {
+    label: 'Tree nuts',
+    single: 'Tree nut',
+    covers: 'Almond, Brazil nut, cashew, hazelnut, macadamia, pecan, pine nut, pistachio and walnut. Coconut is not counted.',
+    // The database files every tree nut under "nuts".
+    searchTags: ['en:nuts'],
+    tag: /^nuts$|tree[- ]?nuts?|almond|hazelnut|filbert|walnut|cashew|pecan|pistachio|macadamia|brazil[- ]?nut|pine[- ]?nut/,
+    contains: /\balmonds?\b(?![- ]free)|\bhazelnuts?\b|\bfilberts?\b|\bwalnuts?\b|\bheartnuts?\b|\bcashews?\b|\bpecans?\b|\bpistachios?\b|\bmacadamias?\b|\bbrazil nuts?\b|\bpine ?nuts?\b|\bpi[nñ]on nuts?\b|\bpignol(i|ias?)\b|\bmarzipan\b|\bgianduja\b|\btree ?nuts?\b(?![- ]free)|\bmixed nuts\b|\bnut (butter|paste|meal|flour|pieces|milk)s?\b/,
+    // An ingredient given simply as "nuts".
+    exact: /^((organic|mixed|assorted|roasted|dry roasted|raw|salted|chopped|whole) )*nuts$/,
+    // In an allergen statement, plain "nuts" means tree nuts: "may contain nuts".
+    statement: /\bnuts\b/,
+    // An older label that declares tree nuts and then names only coconut. Soy nuts, corn nuts and
+    // tiger nuts are a bean, a grain and a tuber.
+    except: /tree ?nuts? \(coconuts?\)|\b(soy|corn|tiger) ?nuts?\b/g,
+    // The database's "nuts" tag on a product whose ingredients name coconut and no tree nut.
+    notCounted: /\bcoconuts?\b/,
+    notCountedNote: 'Declared in the database entry. Its ingredient list names coconut, which is not counted here, and no tree nut',
+    crossContact: null,
+    freeLabel: /tree[- ]nut[- ]free|\bnut[- ]free/,
+  },
 };
 
 // ---------- Gut comfort ----------

@@ -4,7 +4,7 @@ const HISTORY_LIMIT = 100;
 
 export const DEFAULT_SETTINGS = {
   setupDone: false,
-  allergies: { gluten: 'off', peanut: 'off' }, // off | relaxed | strict
+  allergies: { gluten: 'off', peanut: 'off', treeNut: 'off' }, // off | relaxed | strict
   penalties: { seedOils: false, sweeteners: false, emulsifiers: false, naturalFlavors: false },
   gut: { enabled: false, triggers: [] },
   theme: { mode: 'auto', accent: 'blue' }, // auto | light | dark

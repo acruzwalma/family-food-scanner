@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as fx from './fixtures.js';
 import { analyze } from '../src/lib/analyze.js';
+import { DEFAULT_SETTINGS } from '../src/lib/storage.js';
 import { parseIngredients } from '../src/lib/ingredients.js';
 import { slide, countedIngredients } from '../src/lib/score.js';
 import { normalizeUsda } from '../src/lib/usda.js';
@@ -441,7 +442,7 @@ describe('second source (USDA)', () => {
     // The real case: a volunteer declared gluten on a peanut butter; the manufacturer's list has none.
     const p = combine({ ...offGarbled(), allergensTags: ['gluten', 'peanuts'] }, usda());
     const found = analyze(p, settings).allergens;
-    expect(found.find((a) => a.id === 'gluten')).toMatchObject({ status: 'contains', why: 'Declared on the label (from Open Food Facts only)' });
+    expect(found.find((a) => a.id === 'gluten')).toMatchObject({ status: 'contains', why: 'Declared in the database entry, but not named in its ingredient list (from Open Food Facts only)' });
     expect(found.find((a) => a.id === 'peanut').why).toBe('Listed: peanuts');
   });
   it('works with one source only', () => {
@@ -1514,5 +1515,95 @@ describe('"See healthier options": where to look for products like this one', ()
     expect(similarTo(p('Mystery', []))).toBeNull();
     expect(similarTo(p('Mystery', ['fr:céréales']))).toBeNull();
     expect(similarTo({ name: 'From a label photo' })).toBeNull();
+  });
+});
+
+describe('tree nut allergy', () => {
+  const strict = { ...none, allergies: { treeNut: 'strict' } };
+  const relaxed = { ...none, allergies: { treeNut: 'relaxed' } };
+  const both = { ...none, allergies: { peanut: 'strict', treeNut: 'strict' } };
+  const nut = (text, extra = {}, s = strict) => analyze({ ...fx.oats, name: 'Test food', labelsTags: [], ingredientsText: text, ...extra }, s).allergens.find((a) => a.id === 'treeNut');
+
+  it('is off until someone switches it on', () => {
+    expect(DEFAULT_SETTINGS.allergies.treeNut).toBe('off');
+    expect(analyze(fx.oats, { ...none, allergies: { ...DEFAULT_SETTINGS.allergies } }).allergens).toEqual([]);
+  });
+
+  it('flags each tree nut on the US list, whatever form it takes', () => {
+    for (const text of [
+      'Oats, honey, almonds.', 'Almond butter, sea salt.', 'Water, almondmilk (filtered water, almonds), cane sugar.', 'Dates, cashews.',
+      'Sugar, palm oil, hazelnuts, cocoa.', 'Flour, sugar, walnuts.', 'Pecans, corn syrup.', 'Milk, pistachios.', 'Macadamia nuts, salt.',
+      'Brazil nuts.', 'Basil, olive oil, pine nuts.', 'Basil, olive oil, pinenuts.', 'Sugar, marzipan (almond, sugar).', 'Cocoa, gianduja.',
+      'Mixed nuts (almonds, cashews), salt.', 'Chocolate, nut butter, salt.', 'Raisins, nuts.', 'Sugar, filberts.',
+    ]) expect(nut(text), text).toMatchObject({ status: 'contains', severity: 'danger' });
+    expect(nut('Oats, honey, almonds.').why).toBe('Listed: almonds');
+    expect(nut('Dates, cashews.', {}, relaxed).severity).toBe('danger');
+  });
+
+  it('does not count coconut, or foods that only sound like nuts', () => {
+    for (const text of [
+      'Coconut milk, water, guar gum.', 'Organic coconut, cane sugar.', 'Flour, butter, nutmeg.', 'Butternut squash, water, salt.',
+      'Water chestnuts, water.', 'Sugar, cocoa butter, shea butter.', 'Corn, sunflower oil, salt.', 'Chestnuts.', 'Carbonated water, kola nut extract.',
+      'Roasted peanuts, salt.', 'Peanut butter (peanuts, salt), sugar.', 'Roasted soy nut butter, salt.', 'Corn nuts, salt.', 'Tiger nuts.', 'Sunflower seeds, pumpkin seeds.', 'Doughnuts (wheat flour, sugar).',
+    ]) expect(nut(text), text).toMatchObject({ status: 'none', severity: 'quiet' });
+  });
+
+  it('reads the allergen statements at the end of a label', () => {
+    expect(nut('Oats, sugar. Contains: tree nuts.').status).toBe('contains');
+    expect(nut('Oats, sugar. Contains: milk, tree nuts (almonds).').status).toBe('contains');
+    expect(nut('Oats, sugar. May contain tree nuts.')).toMatchObject({ status: 'traces', severity: 'warn' });
+    expect(nut('Oats, sugar. May contain tree nuts.', {}, relaxed)).toMatchObject({ status: 'traces', severity: 'note' });
+    // On its own in a statement, "nuts" means tree nuts.
+    expect(nut('Oats, sugar. May contain nuts.').status).toBe('traces');
+    expect(nut('Oats, sugar. May contain peanuts and tree nuts.').status).toBe('traces');
+    expect(nut('Oats, sugar. Made in a facility that also processes tree nuts.').status).toBe('traces');
+    // Peanuts are not tree nuts.
+    expect(nut('Oats, sugar. May contain peanuts.').status).toBe('none');
+    expect(nut('Oats, sugar. Contains: peanuts, soy.').status).toBe('none');
+  });
+
+  it('keeps peanut and tree nut warnings apart', () => {
+    const found = (text) => Object.fromEntries(analyze({ ...fx.oats, labelsTags: [], ingredientsText: text }, both).allergens.map((a) => [a.id, a.status]));
+    expect(found('Roasted peanuts, salt.')).toEqual({ peanut: 'contains', treeNut: 'none' });
+    expect(found('Almonds, salt.')).toEqual({ peanut: 'none', treeNut: 'contains' });
+    expect(found('Peanuts, almonds, salt. May contain other tree nuts.')).toEqual({ peanut: 'contains', treeNut: 'contains' });
+    expect(found('Almonds, salt. May contain peanuts.')).toEqual({ peanut: 'traces', treeNut: 'contains' });
+  });
+
+  it('does not take an older "tree nuts (coconut)" declaration for a tree nut', () => {
+    expect(nut('Coconut milk, sugar. Contains: tree nuts (coconut).').status).toBe('none');
+    expect(nut('Coconut milk, sugar. Contains: milk, tree nuts (coconut), soy.').status).toBe('none');
+    expect(nut('Coconut, almonds. Contains: tree nuts (coconut, almonds).').status).toBe('contains');
+    expect(nut('Coconut, sugar. Contains: tree nuts (coconut). May contain tree nuts.').status).toBe('traces');
+  });
+
+  it('is not fooled by "nut-free" wording', () => {
+    expect(nut('Oats, sugar. Made in a tree nut-free facility.').status).toBe('none');
+    expect(nut('Oats, sugar. Made in a nut-free facility.').status).toBe('none');
+    expect(nut('Sunflower seed butter, sugar. Peanut-free and tree nut free.').status).toBe('none');
+  });
+
+  it('uses the database tags, which file every tree nut under "nuts"', () => {
+    expect(nut('', { ...fx.noData, allergensTags: ['nuts'] })).toMatchObject({ status: 'contains', why: 'Declared in the database entry' });
+    expect(nut('Peanuts, sugar, salt.', { allergensTags: ['nuts'] }).why).toBe('Declared in the database entry, but not named in its ingredient list');
+    expect(nut('Oats, sugar. Contains: tree nuts.').why).toBe('Declared on the label');
+    expect(nut('', { ...fx.noData, tracesTags: ['nuts'] }).status).toBe('traces');
+    expect(nut('', { ...fx.noData, allergensTags: ['Tree Nuts'] }).status).toBe('contains');
+    // The peanut tag is not a tree nut tag.
+    expect(nut('Oats, sugar.', { allergensTags: ['peanuts'] }).status).toBe('none');
+    expect(nut('Oats, sugar.', { allergensTags: ['coconut'] }).status).toBe('none');
+  });
+
+  it('still warns when the database says nuts and the ingredients name only coconut, and says why', () => {
+    const a = nut('Coconut milk, water.', { allergensTags: ['nuts'] });
+    expect(a).toMatchObject({ status: 'contains', severity: 'danger' });
+    expect(a.why).toMatch(/coconut, which is not counted here/);
+  });
+
+  it('says unknown, never safe, when there is no data', () => {
+    const a = nut('', fx.noData);
+    expect(a).toMatchObject({ status: 'unknown', severity: 'warn', message: 'Tree nut data missing, check the label' });
+    expect(nut('Oats, sugar.').message).toBe('No tree nuts listed');
+    expect(nut('Almonds.').message).toBe('Contains tree nuts');
   });
 });

@@ -1,7 +1,7 @@
 # Family Food Scanner
 
 A private web app for scanning packaged foods. It gives each product a 0-100 health score, warns about
-gluten and peanut, and ranks brands when you search for a food. It installs to a phone's home screen
+gluten, peanut and tree nuts, and ranks brands when you search for a food. It installs to a phone's home screen
 and costs nothing to run.
 
 ## What it does
@@ -11,7 +11,7 @@ and costs nothing to run.
 - **Health score** out of 100: nutrition (45), processing (40), additives (15). Nutrition counts what to limit (sugar,
   sodium, saturated fat) and what the food gives (fiber and protein for its calories). Processing starts from whether
   the food is whole and takes points off for each industrial ingredient. The number of ingredients is not scored.
-- **Allergy warnings** for gluten and peanut, each set to off, relaxed or strict per person.
+- **Allergy warnings** for gluten, peanut and tree nuts, each set to off, relaxed or strict per person.
 - **Optional penalties** each person can switch on: seed oils, artificial sweeteners, emulsifiers and gums, "natural flavors".
 - **Gut comfort add-on**: a Low / Moderate / High rating for common digestive triggers, with a person's known triggers highlighted.
 - **Protein rating** out of 100, shown automatically on protein drinks, powders, bars and snacks.
@@ -94,7 +94,7 @@ The camera only works over HTTPS, which these hosts provide.
 |---|---|
 | `src/lib/rules.js` | Score weights, thresholds, additive lists, allergen and trigger patterns |
 | `src/lib/score.js` | Health score |
-| `src/lib/allergens.js` | Gluten and peanut checks |
+| `src/lib/allergens.js` | Gluten, peanut and tree nut checks |
 | `src/lib/gut.js` | Gut comfort rating |
 | `src/lib/protein.js` | Protein rating |
 | `src/lib/quality.js` | Data checks |

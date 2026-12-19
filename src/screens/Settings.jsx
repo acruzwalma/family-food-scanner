@@ -320,6 +320,7 @@ export function About() {
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
           <li>Data comes from Open Food Facts, which volunteers fill in, and from USDA when set up. Either can be wrong, incomplete or out of date.</li>
           <li>The app never says a food is safe for an allergy. Always read the label.</li>
+          <li>Tree nuts are the ones US labels must declare: almond, Brazil nut, cashew, hazelnut, macadamia, pecan, pine nut, pistachio and walnut. Coconut, shea, chestnut and kola nut came off that list in 2025 and are not counted. A product the database files under "nuts" is still flagged, whatever the nut.</li>
           <li>Gut comfort is a guide to likely triggers, not a diagnosis.</li>
           <li>A score marked "Estimated" was worked out with some data missing.</li>
         </ul>

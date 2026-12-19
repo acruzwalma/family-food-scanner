@@ -14,7 +14,8 @@ export function AllergyEditor({ settings, setSettings }) {
     <div class="stack">
       {Object.entries(ALLERGENS).map(([id, a]) => (
         <div>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>{a.label}</div>
+          <div style={{ fontWeight: 600, marginBottom: a.covers ? 2 : 6 }}>{a.label}</div>
+          {a.covers && <div class="muted small" style={{ marginBottom: 6 }}>{a.covers}</div>}
           <Segmented label={a.label} value={settings.allergies[id]} options={MODES} onChange={(m) => set(id, m)} />
         </div>
       ))}

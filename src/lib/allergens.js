@@ -1,4 +1,4 @@
-// Gluten and peanut checks. This never reports "safe": the best result is "none listed".
+// Allergen checks: gluten, peanut and tree nuts. This never reports "safe": the best result is "none listed".
 import { ALLERGENS } from './rules.js';
 import { names } from './ingredients.js';
 
@@ -8,22 +8,30 @@ import { names } from './ingredients.js';
  */
 export function checkAllergen(id, product, parsed, mode) {
   const rule = ALLERGENS[id];
-  const tagHit = (tags) => (tags || []).some((t) => rule.tag.test(t));
+  const tagHit = (tags) => (tags || []).some((t) => rule.tag.test(String(t).toLowerCase()));
+  // Wording that looks like the allergen and is not, taken out before the text is checked.
+  const clean = (text) => (rule.except ? text.replace(rule.except, ' ') : text);
+  const inStatement = (text) => rule.contains.test(clean(text)) || Boolean(rule.statement && rule.statement.test(clean(text)));
   const labelText = `${(product.labelsTags || []).join(' ')} ${product.name || ''}`.toLowerCase();
   const labeledFree = rule.freeLabel.test(labelText);
 
-  const hits = parsed.leaves.filter((l) => rule.contains.test(l.text) || (rule.exact && rule.exact.test(l.text)));
-  const statementContains = rule.contains.test(parsed.containsStatement);
+  const hits = parsed.leaves.filter((l) => rule.contains.test(clean(l.text)) || (rule.exact && rule.exact.test(l.text)));
+  const statementContains = inStatement(parsed.containsStatement);
   const cross = rule.crossContact
     ? parsed.leaves.filter((l) => rule.crossContact.test(l.text) && !rule.freeLabel.test(l.text))
     : [];
-  const statementTraces = rule.contains.test(parsed.mayContainStatement);
+  const statementTraces = inStatement(parsed.mayContainStatement);
 
   let status = 'none';
   let why = '';
   if (hits.length || statementContains || tagHit(product.allergensTags)) {
     status = 'contains';
-    why = hits.length ? `Listed: ${names(hits).slice(0, 3).join(', ')}` : 'Declared on the label';
+    if (hits.length) why = `Listed: ${names(hits).slice(0, 3).join(', ')}`;
+    else if (statementContains) why = 'Declared on the label';
+    // Only the database's own allergen field says so. Volunteers fill that in, and not always correctly.
+    else why = parsed.hasText ? 'Declared in the database entry, but not named in its ingredient list' : 'Declared in the database entry';
+    // Still a warning: the database entry says it is there. But the reason is spelled out.
+    if (!hits.length && !statementContains && rule.notCounted && parsed.leaves.some((l) => rule.notCounted.test(l.text))) why = rule.notCountedNote;
   } else if (statementTraces || tagHit(product.tracesTags)) {
     status = 'traces';
     why = 'The label says it may contain traces';
@@ -46,7 +54,7 @@ export function checkAllergen(id, product, parsed, mode) {
   const message = {
     contains: `Contains ${label.toLowerCase()}`,
     traces: `May contain ${label.toLowerCase()}`,
-    unknown: `${label} data missing, check the label`,
+    unknown: `${rule.single || label} data missing, check the label`,
     none: `No ${label.toLowerCase()} listed`,
   }[status];
   return { id, label, status, severity, message, why, labeledFree };

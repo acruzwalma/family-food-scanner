@@ -3,7 +3,7 @@ import * as fx from './fixtures.js';
 import { analyze } from '../src/lib/analyze.js';
 import { DEFAULT_SETTINGS } from '../src/lib/storage.js';
 import { codeKey, sameCode, findByCode } from '../src/lib/barcode.js';
-import { mendWords, nearest, assessReading, withMarkers, listLines, UNREADABLE, isKnown } from '../src/lib/label-words.js';
+import { mendWords, nearest, assessReading, withMarkers, listLines, settleList, UNREADABLE, isKnown } from '../src/lib/label-words.js';
 import { flattenGrey } from '../src/lib/picture.js';
 import { keptSize } from '../src/lib/photos.js';
 import { parseIngredients } from '../src/lib/ingredients.js';
@@ -1963,5 +1963,42 @@ describe('one barcode written more than one way', () => {
     expect(findByCode(custom, '4006381333931').name).toBe('Other');
     expect(findByCode(custom, '034000999999')).toBeUndefined();
     expect(findByCode(custom, '')).toBeUndefined();
+  });
+});
+
+describe('a reading the app is fairly sure of', () => {
+  const w = (text, confidence) => ({ text, confidence });
+  const line = (words, confidence = 80) => ({ text: words.map((x) => x.text).join(' '), confidence, words });
+  const sureWords = 'ENRICHED FLOUR, WATER, SUGAR, SALT, YEAST, SOYBEAN OIL, WHEAT GLUTEN, VINEGAR, CORN STARCH, CITRIC ACID, NATURAL FLAVOR, MOLASSES, HONEY, OATS, BARLEY MALT, RICE FLOUR, CANE SYRUP, SEA SALT, SUNFLOWER OIL, PALM OIL, COCOA BUTTER, SKIM MILK, WHEY, SOY LECITHIN'.split(' ').map((t) => w(t, 92));
+
+  it('is left unmarked: a long list with one doubtful word keeps the word as read', () => {
+    const lines = [line([...sureWords.slice(0, 24), w('ENZYMESl],', 20), ...sureWords.slice(24)])];
+    const a = assessReading(lines);
+    expect(a.gaps).toBe(1);
+    const settled = settleList(withMarkers(a.text), withMarkers(a.plain));
+    expect(settled.sure).toBe(true);
+    expect(settled.text).not.toContain(UNREADABLE);
+    expect(settled.text).toContain('ENZYMESl],');
+  });
+
+  it('is not claimed for a short list, or one with several places in doubt', () => {
+    const short = assessReading([line([w('SUGAR,', 90), w('JIC', 20), w('SALT,', 90), w('WATER.', 90)])]);
+    expect(settleList(withMarkers(short.text), withMarkers(short.plain))).toMatchObject({ sure: false, text: 'SUGAR, [?] SALT, WATER.' });
+    const many = assessReading([line([w('aI', 20), ...sureWords.slice(0, 10), w('ADK', 0), ...sureWords.slice(10, 20), w('VAR', 3), ...sureWords.slice(20, 30), w('JIC', 30), ...sureWords.slice(30)])]);
+    const settled = settleList(withMarkers(many.text), withMarkers(many.plain));
+    expect(settled.sure).toBe(false);
+    expect(settled.text.split(UNREADABLE).length - 1).toBe(4);
+  });
+
+  it('never drops the mark for a whole line that could not be read', () => {
+    const lost = { text: 'oe Coats or JULUDLL LURN TIGER, PERNUT EE Pr ET TST ATE', confidence: 20, words: [] };
+    const a = assessReading([lost, line(sureWords)]);
+    const settled = settleList(withMarkers(a.text), withMarkers(a.plain));
+    expect(settled.text.startsWith(UNREADABLE)).toBe(true);
+  });
+
+  it('leaves out a lost line of the Nutrition Facts without marking it', () => {
+    const panel = { text: 'ahout 4 servings per contalner Calorles 35O', confidence: 30, words: [] };
+    expect(assessReading([line(sureWords.slice(0, 12)), panel, line(sureWords.slice(12))]).gaps).toBe(0);
   });
 });

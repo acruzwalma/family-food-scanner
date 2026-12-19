@@ -307,9 +307,9 @@ export function About() {
       <h2>Ingredients from a label photo</h2>
       <div class="card">
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
-          <li>On an iPhone, the phone's own camera reader (Scan Text, in the ingredients box) is the most accurate way in. The app's own reader works on a photo and is weaker on small, curved or shiny print.</li>
+          <li>A photo is read by the app as soon as it is taken. The phone's own reader is better still: "Copy the text from the photo" shows the photo large, so that the print can be pressed, selected, copied and pasted in.</li>
           <li>A photo is read up to three ways and the best reading is kept: with the print separated from the background area by area, then the ordinary way, then from a copy with the lighting evened out.</li>
-          <li>Whatever the reader could not make out, a whole line or the few words where a wrapper curves away, is marked <b>[?]</b> for you to fill in. It is never filled with a guess, and you cannot go on until each one is replaced or deleted.</li>
+          <li>When the app is unsure of part of a reading (a whole line, or the words where a wrapper curves away), that part is marked <b>[?]</b> for you to fill in, and you cannot go on until each one is replaced or deleted. A reading it is sure of throughout is left unmarked.</li>
           <li>Each word is compared with about 3,500 words that ingredient lists are made of. A misread word is changed to a real one only when one is close: one or two letters off, fewer for short words. Every change is listed and can be undone. Words it does not know are pointed out and left as read.</li>
           <li>The photos you read, and a photo of the front if you add one, are kept with the product on this phone. They are not uploaded and are not part of "Share my corrections".</li>
         </ul>

@@ -38,6 +38,11 @@ export const WORDS = {
   wordConfidence: 55,
   sureFloor: 5,
   sureLine: 90,
+  // A finished list of at least `sureWords` words with at most `sureMarks` places in doubt, and
+  // `wordsPerMark` words for each of them, is taken as read: its doubtful words are kept, unmarked.
+  sureWords: 20,
+  sureMarks: 3,
+  wordsPerMark: 30,
   sureLength: 6,
   // A line of an ingredient list has at least this many ingredient words and commas.
   listWords: 3,
@@ -257,9 +262,43 @@ export function listLines(lines) {
  *   and falls with unreal words and gaps; `good` means nothing more needs trying
  */
 export function assessReading(lines) {
+  const marked = gather(lines, true);
+  const share = marked.real + marked.unreal ? marked.real / (marked.real + marked.unreal) : 0;
+  return {
+    text: marked.text, gaps: marked.gaps,
+    // The same reading with its doubtful words kept as they were read. A line that was lost is still a gap.
+    plain: marked.gaps ? gather(lines, false).text : marked.text,
+    good: marked.gaps === 0 && share >= WORDS.goodShare && marked.real >= WORDS.goodWords,
+    score: marked.real - marked.unreal - marked.gaps * 2,
+  };
+}
+
+/**
+ * Decides between the two forms of a finished list: with every doubtful word marked, or with
+ * those words kept as read. When a long list has only a spot or two in doubt, the reader plainly
+ * got it, and those few words are nearly always right anyway (a bracket read with less than full
+ * confidence): they are kept and nothing is marked. A list with more in doubt keeps its marks.
+ * @returns {{text: string, sure: boolean}}
+ */
+export function settleList(marked, plain) {
+  const count = (t) => t.split(UNREADABLE).length - 1;
+  const words = (marked.match(/[A-Za-z\u00c0-\u024f]{3,}/g) || []).length;
+  const marks = count(marked);
+  const sure = words >= WORDS.sureWords && marks <= WORDS.sureMarks && words >= marks * WORDS.wordsPerMark;
+  return { text: sure ? plain : marked, sure };
+}
+
+// A line that belongs to the Nutrition Facts, which often sit beside the list in a photo.
+const PANEL_LINE = /servings?\b|calories|daily value|amount per|total (fat|carb|sugars)|\d\s*%.*\d\s*%/i;
+
+/** One pass over a reading. With `mark`, what was not read becomes a gap; without, doubtful words are kept as read. */
+function gather(lines, mark) {
   const out = [];
   let real = 0;
   let unreal = 0;
+  let lostLines = 0;
+  let unsure = 0;
+  let count = 0;
   const gap = () => { if (out[out.length - 1] !== GAP) out.push(GAP); };
   for (const line of lines || []) {
     const words = (line.text || '').match(/[A-Za-z\u00c0-\u024f]{3,}/g) || [];
@@ -269,7 +308,9 @@ export function assessReading(lines) {
     if (words.length < WORDS.lineWords && !known) continue;
     const lost = words.length >= WORDS.lineWords && (share < WORDS.lineShare || (line.confidence < WORDS.lineConfidence && share < 0.5));
     // Even a line the box was drawn through is marked: leaving out a real line would be the worse mistake.
-    if (lost) { gap(); continue; }
+    // (A lost line of the Nutrition Facts is no loss, and is left out.)
+    if (lost) { if (!PANEL_LINE.test(line.text || '')) { lostLines += 1; gap(); } continue; }
+    count += words.length;
     // A line the reader was sure of as a whole is taken as it stands: on clean print its few unsure
     // words are mostly brackets and the like, read right all the same.
     if (!line.words || !line.words.length || line.confidence >= WORDS.sureLine) { real += known; unreal += words.length - known; out.push(line.text, '\n'); continue; }
@@ -290,9 +331,16 @@ export function assessReading(lines) {
     const neighbour = (at, step) => { let k = at + step; while (k >= 0 && k < kinds.length && kinds[k] === 'drop') k += step; return k < 0 ? (lastOut() === GAP ? 'gap' : '') : kinds[k] || ''; };
     const besideGap = (at) => neighbour(at, -1) === 'gap' || neighbour(at, 1) === 'gap';
     line.words.forEach((word, at) => {
-      const kind = kinds[at] === 'weak' ? (besideGap(at) ? 'gap' : 'keep') : kinds[at];
-      if (kind === 'weak' || kind === 'drop') return;
-      if (kind === 'gap') { kinds[at] = 'gap'; gap(); return; }
+      let kind = kinds[at] === 'weak' ? (mark && besideGap(at) ? 'gap' : 'keep') : kinds[at];
+      if (kind === 'drop') return;
+      if (kind === 'gap') {
+        unsure += 1;
+        kinds[at] = 'gap';
+        if (mark) { gap(); return; }
+        // Kept as read; a speck of one or two characters is not worth keeping.
+        if (word.text.replace(/[^A-Za-z0-9\u00c0-\u024f]/g, '').length < 3) return;
+        kind = 'keep';
+      }
       if (/[A-Za-z\u00c0-\u024f]{3,}/.test(word.text)) { if (isKnown(word.text.replace(/[^A-Za-z\u00c0-\u024f]/g, ''))) real += 1; else unreal += 1; }
       out.push(word.text);
     });
@@ -302,7 +350,5 @@ export function assessReading(lines) {
   // A gap at the very end is the edge of the box cutting through whatever came after the list.
   if (out[out.length - 1] === GAP) out.pop();
   const text = out.join(' ').replace(/ ?\n ?/g, '\n').replace(new RegExp(`${GAP}(\\s*${GAP})+`, 'g'), GAP).trim();
-  const gaps = text.split(GAP).length - 1;
-  const share = real + unreal ? real / (real + unreal) : 0;
-  return { text, gaps, good: gaps === 0 && share >= WORDS.goodShare && real >= WORDS.goodWords, score: real - unreal - gaps * 2 };
+  return { text, gaps: text.split(GAP).length - 1, real, unreal, lostLines, unsure, words: count };
 }

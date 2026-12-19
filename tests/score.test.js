@@ -1346,7 +1346,8 @@ describe('the reasons shown above the score', () => {
     expect(r.map((x) => x.sign)).toEqual(['-', '-', '+', '+']);
     expect(r[0]).toEqual({ sign: '-', text: '4 industrial ingredients', detail: 'soy protein isolate, organic oat fiber, natural flavors, soy lecithin' });
     expect(r[1]).toEqual({ sign: '-', text: 'High in added sugar', detail: '58.9 g per 100 g' });
-    expect(r.filter((x) => x.sign === '+').map((x) => x.text)).toEqual(['Plenty of fiber for its carbohydrate', 'Low in sodium']);
+    // 191 mg of sodium sits in the middle band and costs too little to mention either way.
+    expect(r.filter((x) => x.sign === '+').map((x) => x.text)).toEqual(['Plenty of fiber for its carbohydrate', 'No additives of concern']);
     expect(r.filter((x) => x.sign === '+').every((x) => x.detail === '')).toBe(true);
   });
 
@@ -1359,6 +1360,19 @@ describe('the reasons shown above the score', () => {
     // With nothing in its favor, nothing is invented.
     const worse = reasons({ ...junk, per100: { ...junk.per100, sodiumMg: 700 } });
     expect(worse.every((x) => x.sign === '-')).toBe(true);
+  });
+
+  it('says "high" only at or past the high line, and leads with the good on a food that scores well', () => {
+    const pizza = food({ servingG: 123, ingredientsText: 'Wheat flour, tomatoes, mozzarella cheese, olive oil, sea salt, basil.', per100: { sugars: 3.3, sodiumMg: 439, satFat: 3.3, fiber: 1.6, protein: 8.1, kcal: 228, fat: 9.8, carbs: 25 } });
+    const r = reasons(pizza);
+    expect(health(pizza).score).toBeGreaterThanOrEqual(65);
+    expect(r[0].sign).toBe('+');
+    expect(r.filter((x) => x.sign === '-').length).toBeLessThanOrEqual(2);
+    expect(r.find((x) => /sodium/.test(x.text))).toEqual({ sign: '-', text: 'Fairly high in sodium', detail: '439 mg per 100 g' });
+    const salty = reasons({ ...pizza, servingG: 80, per100: { ...pizza.per100, sodiumMg: 650 } });
+    expect(salty.find((x) => /sodium/.test(x.text)).text).toBe('High in sodium');
+    // In a serving over 100 g that passes the per-serving line, it says so.
+    expect(reasons({ ...pizza, per100: { ...pizza.per100, sodiumMg: 650 } }).find((x) => /sodium/.test(x.text)).text).toBe('A serving is high in sodium');
   });
 
   it('says a whole food is one, and gives a plain good food only gains', () => {

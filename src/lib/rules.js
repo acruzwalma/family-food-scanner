@@ -51,7 +51,8 @@ export const VERDICTS = {
 
 // The short "why" list above the score's parts: at most this many losses and gains each, a loss
 // only when it cost at least `minLoss` points, a gain only from a row worth at least `minWorth`.
-export const REASONS = { most: 3, lines: 4, minLoss: 3, minWorth: 5 };
+// From `strong` up, the list leads with what is good and shows one fault fewer.
+export const REASONS = { most: 3, lines: 4, minLoss: 3, minWorth: 5, strong: 65 };
 
 // ---------- Processing ----------
 // A whole food starts with every point. Adding salt, sugar or oil, or starting from a refined

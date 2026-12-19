@@ -195,6 +195,16 @@ function phrase(share, { high, some, low }) {
 }
 
 /**
+ * The same for sugar, sodium and saturated fat, where the words must match where the amount
+ * falls: "high" only at or past the high line, never for an amount in the middle band.
+ */
+function limitPhrase(row, name, lowText = `Low in ${name}`) {
+  if (row.kind !== 'scale' || row.level === 'low') return { gain: lowText };
+  if (row.level === 'high') return { lose: `High in ${name}` };
+  return { lose: row.points / row.worth < 0.5 ? `Fairly high in ${name}` : `Some ${name}` };
+}
+
+/**
  * The "value" side of nutrition: what the food gives for its calories.
  * @returns {{share: number, entries: object[], notes: string[]}|null} null when it cannot be worked out
  */
@@ -352,7 +362,6 @@ function scoreNutrition(product, parsed) {
   }
   const sugarWorth = worth(sugarLine);
   const sugarCap = sugarWorth * SWEETENED_DRINK_SUGAR_SHARE;
-  const sugarWords = { high: `High in ${sugarLabel.toLowerCase()}`, some: `Some ${sugarLabel.toLowerCase()}`, low: countedSugar !== null && countedSugar <= ADDED_SUGAR_ZERO ? 'No added sugar' : `Low in ${sugarLabel.toLowerCase()}` };
   if (countedSugar !== null) {
     let points = slide(countedSugar, sugarLine.low / div, sugarLine.high / div, sugarWorth);
     // A drink that tastes sweet without sugar does not earn the points of an unsweetened one.
@@ -366,7 +375,7 @@ function scoreNutrition(product, parsed) {
       const why = contradicted ? 'listed as 0 g added, but a sweetener is a main ingredient, so all the sugar counts' : capped ? 'sweetened without sugar, so half the points at most' : '';
       row = draw.scale({ id: 'sugar', label: sugarLabel, value: countedSugar, unit: 'g', basis: basis.label, marks: marks(sugarLine), headroom: SCALE_HEADROOM, points, worth: sugarWorth, amount: grams(countedSugar), why });
     }
-    limit.push({ row, ...(capped ? { lose: 'Sweetened without sugar' } : phrase(points / sugarWorth, sugarWords)) });
+    limit.push({ row, ...(capped ? { lose: 'Sweetened without sugar' } : limitPhrase(row, sugarLabel.toLowerCase(), countedSugar <= ADDED_SUGAR_ZERO ? 'No added sugar' : `Low in ${sugarLabel.toLowerCase()}`)) });
   } else if (sweetenedWithoutSugar) {
     // No sugar number at all, but it is sweetened without sugar: half the sugar points is the most it could earn.
     limit.push({ row: draw.line({ id: 'sugar', label: 'Sugar', text: 'Not listed. Sweetened without sugar, so half the points', points: sugarCap, worth: sugarWorth }), lose: 'Sweetened without sugar' });
@@ -378,10 +387,8 @@ function scoreNutrition(product, parsed) {
     const meal = inServing('sodiumMg');
     const over = meal > PORTION.sodiumMg;
     const points = over ? 0 : slide(sodium, line.low / div, line.high / div, worth(line));
-    limit.push({
-      row: draw.scale({ id: 'sodium', label: 'Sodium', value: sodium, unit: 'mg', basis: basis.label, marks: marks(line), headroom: SCALE_HEADROOM, points, worth: worth(line), amount: `${Math.round(sodium)} mg`, why: over ? `${Math.round(meal)} mg in a serving, over the ${PORTION.sodiumMg} mg line: no points` : '' }),
-      ...(over ? { lose: 'A serving is high in sodium' } : phrase(points / worth(line), { high: 'High in sodium', some: 'Some sodium', low: 'Low in sodium' })),
-    });
+    const row = draw.scale({ id: 'sodium', label: 'Sodium', value: sodium, unit: 'mg', basis: basis.label, marks: marks(line), headroom: SCALE_HEADROOM, points, worth: worth(line), amount: `${Math.round(sodium)} mg`, why: over ? `${Math.round(meal)} mg in a serving, over the ${PORTION.sodiumMg} mg line: no points` : '' });
+    limit.push({ row, ...(over ? { lose: 'A serving is high in sodium' } : limitPhrase(row, 'sodium')) });
   }
 
   // Drink labels often leave out saturated fat. It cannot exceed total fat, so a near-zero total settles it.
@@ -402,10 +409,8 @@ function scoreNutrition(product, parsed) {
     } else {
       const over = meal > PORTION.satFat;
       const points = over ? 0 : slide(satFat, line.low / div, line.high / div, full);
-      limit.push({
-        row: draw.scale({ id: 'satFat', label: 'Saturated fat', value: satFat, unit: 'g', basis: basis.label, marks: marks(line), headroom: SCALE_HEADROOM, points, worth: full, amount: grams(satFat), why: over ? `${grams(meal)} in a serving, over the ${PORTION.satFat} g line: no points` : '' }),
-        ...(over ? { lose: 'A serving is high in saturated fat' } : phrase(points / full, { high: 'High in saturated fat', some: 'Some saturated fat', low: 'Low in saturated fat' })),
-      });
+      const row = draw.scale({ id: 'satFat', label: 'Saturated fat', value: satFat, unit: 'g', basis: basis.label, marks: marks(line), headroom: SCALE_HEADROOM, points, worth: full, amount: grams(satFat), why: over ? `${grams(meal)} in a serving, over the ${PORTION.satFat} g line: no points` : '' });
+      limit.push({ row, ...(over ? { lose: 'A serving is high in saturated fat' } : limitPhrase(row, 'saturated fat')) });
     }
   }
 
@@ -485,7 +490,7 @@ export function optionalPenalties(parsed, penaltySettings = {}) {
  * Each is a thing the reader could check on the package.
  * @returns {{sign: '-'|'+', text: string, detail: string}[]}
  */
-export function reasonsFor(parts, optional = [], cap = null) {
+export function reasonsFor(parts, optional = [], cap = null, score = 0) {
   const minus = [];
   const plus = [];
   const P = parts.processing;
@@ -497,7 +502,8 @@ export function reasonsFor(parts, optional = [], cap = null) {
   }
   for (const e of parts.nutrition.entries || []) {
     const lost = e.exactWorth - e.exact;
-    const detail = e.row.kind === 'scale' ? `${e.row.amount}${e.row.basis ? ` ${e.row.basis}` : ''}` : '';
+    // The amount behind a loss, where one number says it. A drink's protein per calorie does not.
+    const detail = e.row.kind === 'scale' && !(e.row.id === 'proteinKcal' && e.row.worth === NUTRITION.value) ? `${e.row.amount}${e.row.basis ? ` ${e.row.basis}` : ''}` : '';
     if (e.lose && lost >= REASONS.minLoss) {
       // A drink sweetened without sugar loses on both sides for the same reason: say it once.
       const sweet = /^Sweetened/.test(e.lose);
@@ -516,12 +522,13 @@ export function reasonsFor(parts, optional = [], cap = null) {
   if (cap) minus.unshift({ weight: 100, text: cap.reason, detail: '' });
 
   const byWeight = (a, b) => b.weight - a.weight;
-  const losses = minus.sort(byWeight).slice(0, REASONS.most);
-  // Four lines in all, and always room for one thing in the food's favor.
+  // A food that scores well leads with what is good about it and lists fewer faults; a poor one the reverse.
+  const strong = score >= REASONS.strong;
+  const losses = minus.sort(byWeight).slice(0, strong ? REASONS.most - 1 : REASONS.most);
   const gains = plus.sort(byWeight).slice(0, Math.max(1, Math.min(REASONS.most, REASONS.lines - losses.length)));
   // A loss comes with its number; a gain reads cleaner without one.
   const mark = (sign) => (r) => ({ sign, text: r.text, detail: sign === '-' ? r.detail : '' });
-  return [...losses.map(mark('-')), ...gains.map(mark('+'))];
+  return strong ? [...gains.map(mark('+')), ...losses.map(mark('-'))] : [...losses.map(mark('-')), ...gains.map(mark('+'))];
 }
 
 /**
@@ -555,5 +562,5 @@ export function healthScore(product, parsed, settings = {}) {
   }
   score = Math.max(0, Math.min(100, Math.round(score)));
   const estimated = product.source === 'label' || available.length < 3 || available.some((p) => p.estimated);
-  return { score, band: bandFor(score), estimated, parts, optional, cap, reasons: reasonsFor(parts, optional, cap) };
+  return { score, band: bandFor(score), estimated, parts, optional, cap, reasons: reasonsFor(parts, optional, cap, score) };
 }

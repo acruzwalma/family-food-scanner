@@ -8,6 +8,7 @@ import { ALLERGENS } from '../lib/rules.js';
 import { ScoreRing, TopBar, Spinner } from '../ui.jsx';
 import { ProductPhoto, OwnPhotos, useSavedPhotos } from '../photo.jsx';
 import { deletePhotos } from '../lib/photos.js';
+import { findByCode, sameCode } from '../lib/barcode.js';
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -346,11 +347,13 @@ export function Result({ code, lead = 'health' }) {
   const { settings, custom, history, proteinOverride } = store;
   const [state, setState] = useState({ status: 'loading', product: null, error: '' });
   // The person's own photos of this product, if they added it or corrected it from a label.
-  const ownPhotos = useSavedPhotos(code, custom[code]?.photos);
+  // The person's own version of this product, kept under whichever way its barcode was written then.
+  const mine = findByCode(custom, code);
+  const ownPhotos = useSavedPhotos(mine?.code || code, mine?.photos);
 
   useEffect(() => {
     // A label-photo product, or one already looked up in this visit, is used as it is.
-    const fresh = custom[code] || recall(code);
+    const fresh = mine || recall(code);
     if (fresh) {
       setState({ status: 'ready', product: fresh, error: '' });
       store.addHistory(fresh);
@@ -358,7 +361,7 @@ export function Result({ code, lead = 'health' }) {
     }
     // A saved copy from an earlier visit shows at once, then is checked against the database
     // so label changes are picked up. Offline, the saved copy stays.
-    const saved = history.find((h) => h.code === code)?.product;
+    const saved = history.find((h) => sameCode(h.code, code))?.product;
     const controller = new AbortController();
     setState(saved ? { status: 'ready', product: saved, error: '' } : { status: 'loading', product: null, error: '' });
     if (saved) store.addHistory(saved);
@@ -377,7 +380,7 @@ export function Result({ code, lead = 'health' }) {
         setState({ status: 'error', product: null, error: navigator.onLine ? e.message : 'You appear to be offline.' });
       });
     return () => controller.abort();
-  }, [code, custom[code]]);
+  }, [code, mine]);
 
   const analysis = useMemo(
     () => (state.product ? analyze(state.product, settings, proteinOverride[code]) : null),
@@ -502,7 +505,7 @@ export function Result({ code, lead = 'health' }) {
         )}
         {product.corrects && (
           <p class="center small muted">
-            <button class="linkish" onClick={() => { deletePhotos(code); store.removeCustom(code); }}>Remove my correction and use the database entry</button>
+            <button class="linkish" onClick={() => { deletePhotos(mine?.code || code); store.removeCustom(mine?.code || code); }}>Remove my correction and use the database entry</button>
           </p>
         )}
         <p class="center small muted">

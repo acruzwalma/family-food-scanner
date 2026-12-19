@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as fx from './fixtures.js';
 import { analyze } from '../src/lib/analyze.js';
 import { DEFAULT_SETTINGS } from '../src/lib/storage.js';
+import { codeKey, sameCode, findByCode } from '../src/lib/barcode.js';
 import { mendWords, nearest, assessReading, withMarkers, listLines, UNREADABLE, isKnown } from '../src/lib/label-words.js';
 import { flattenGrey } from '../src/lib/picture.js';
 import { keptSize } from '../src/lib/photos.js';
@@ -1944,5 +1945,23 @@ describe('a gap in the middle of a list', () => {
   it('is not its end unless the list has come to a full stop', () => {
     expect(extractIngredients('Ingredients: Oats, honey,\n\nsea salt, enriched flour (wheat flour,\n\nniacin), sugar.\n\nBest by the date on the lid')).toBe('Oats, honey, sea salt, enriched flour (wheat flour, niacin), sugar.');
     expect(extractIngredients('INGREDIENTS: WHEAT FLOUR, HYDROLYZED SOY AND CORN\n\n4% PROTEIN, PAPRIKA, DRIED ONION.\n\nKEEP FROZEN')).toBe('WHEAT FLOUR, HYDROLYZED SOY AND CORN 4% PROTEIN, PAPRIKA, DRIED ONION.');
+  });
+});
+
+describe('one barcode written more than one way', () => {
+  it('is the same product with or without the zeros in front', () => {
+    expect(sameCode('034000123456', '0034000123456')).toBe(true);
+    expect(sameCode('00034000123456', '034000123456')).toBe(true);
+    expect(sameCode('034000123456', '034000123457')).toBe(false);
+    expect(sameCode('', '')).toBe(false);
+    expect(codeKey(' 0 34000-123456 ')).toBe('34000123456');
+  });
+  it('finds a correction kept under the other way of writing it', () => {
+    const custom = { '0034000123456': { code: '0034000123456', name: 'My corrected bar' }, '4006381333931': { code: '4006381333931', name: 'Other' } };
+    expect(findByCode(custom, '034000123456').name).toBe('My corrected bar');
+    expect(findByCode(custom, '0034000123456').name).toBe('My corrected bar');
+    expect(findByCode(custom, '4006381333931').name).toBe('Other');
+    expect(findByCode(custom, '034000999999')).toBeUndefined();
+    expect(findByCode(custom, '')).toBeUndefined();
   });
 });

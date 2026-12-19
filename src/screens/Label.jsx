@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore, go, recall } from '../store.jsx';
 import { Segmented, TopBar } from '../ui.jsx';
 import { extractNutrition, hasPanel, isSettled } from '../lib/panel-text.js';
+import { findByCode, sameCode } from '../lib/barcode.js';
 
 const toNum = (v) => {
   const n = parseFloat(String(v).replace(',', '.'));
@@ -27,7 +28,7 @@ const LOUPE = { zoom: 2.6, size: 132 };
  * Nutrition Facts panel. Small print is hard to hit on a phone, so while the finger is down an
  * enlarged view of the spot under it is shown, out of the finger's way.
  */
-function MarkArea({ file, what, onRead, onCancel }) {
+function MarkArea({ file, what, onRead, onCancel, onCopy }) {
   const [url, setUrl] = useState('');
   const [box, setBox] = useState(null); // {x, y, w, h} as fractions of the picture
   const [loupe, setLoupe] = useState(null); // where the finger is, in pixels of the frame
@@ -91,16 +92,53 @@ function MarkArea({ file, what, onRead, onCancel }) {
         </div>
       </div>
       <button class="btn primary block" onClick={() => onRead(box)}>{box ? 'Read the marked part' : 'Read the whole photo'}</button>
+      {onCopy && <button class="btn block two-line" onClick={onCopy}>Copy the text from the photo<small>Uses the iPhone's own reader. More accurate.</small></button>}
       <button class="btn quiet block" onClick={onCancel}>Choose another photo</button>
+    </div>
+  );
+}
+
+const SIZES = [1, 2, 3];
+
+/**
+ * Shows the photo large, to be read by the phone itself: on an iPhone, pressing and holding on
+ * print in a picture selects it as text, which can then be copied. That reader is far better than
+ * the app's own, and the bigger the print on screen, the easier it is to select the right part.
+ * The picture scrolls in its frame, and nothing here gets in the way of the press.
+ */
+function CopyFromPhoto({ file, onPaste, onBack }) {
+  const [url, setUrl] = useState('');
+  const [size, setSize] = useState(2);
+  useEffect(() => {
+    const made = URL.createObjectURL(file);
+    setUrl(made);
+    return () => URL.revokeObjectURL(made);
+  }, [file]);
+  return (
+    <div class="stack">
+      <ol class="copy-steps">
+        <li><b>Press and hold</b> on the ingredients until some are selected.</li>
+        <li>Drag the two handles to cover the whole list, then tap <b>Copy</b>.</li>
+        {onPaste ? <li>Tap <b>Paste what I copied</b> below.</li> : <li>Go back and paste it where it belongs.</li>}
+      </ol>
+      <div class="toolbar" style={{ marginBottom: 0 }}>
+        {SIZES.map((z) => <button class="toggle-chip" aria-pressed={String(size === z)} onClick={() => setSize(z)}>{z === 1 ? 'Whole photo' : `${z}× bigger`}</button>)}
+      </div>
+      <div class="photo-text">{url && <img src={url} alt="Your photo of the label" style={{ width: `${size * 100}%` }} />}</div>
+      {onPaste && <button class="btn primary block" onClick={onPaste}>Paste what I copied</button>}
+      <button class="btn quiet block" onClick={onBack}>{onPaste ? 'Back' : 'Back to the text'}</button>
     </div>
   );
 }
 
 export function Label({ code }) {
   const { custom, saveCustom, history } = useStore();
-  const existing = custom[code];
+  // A version the person already made, kept under whichever way the barcode was written then.
+  const existing = findByCode(custom, code);
+  // It is saved under that same code again, so that it is replaced and not kept twice.
+  const saveAs = existing?.code || code;
   // Correcting a product the database already has: its name and numbers are the starting point.
-  const known = existing ? null : recall(code) || history.find((h) => h.code === code)?.product || null;
+  const known = existing ? null : recall(code) || history.find((h) => sameCode(h.code, code))?.product || null;
   const from = existing || known;
   const startValue = (key) => {
     const direct = from?.perServing?.[key];
@@ -138,6 +176,8 @@ export function Label({ code }) {
   // Came here to use the iPhone's own camera reader in the text box.
   const [scanHelp, setScanHelp] = useState(false);
   const [bigPreview, setBigPreview] = useState(false);
+  // The photo shown large, for the phone's own reader: 'first' before any text, 'again' to fetch a missing part.
+  const [copyView, setCopyView] = useState(null);
   // The text was just tidied on the way to the next step, and is waiting for a second look.
   const [tidied, setTidied] = useState(false);
   // Photos to keep with the product: the ones that were read, and one of the front if the person adds it.
@@ -288,7 +328,7 @@ export function Label({ code }) {
     if (Object.keys(kept).length) {
       try {
         const { savePhoto, shrink } = await import('../lib/photos.js');
-        for (const [kind, file] of Object.entries(kept)) photos[kind] = await savePhoto(code, kind, await shrink(file));
+        for (const [kind, file] of Object.entries(kept)) photos[kind] = await savePhoto(saveAs, kind, await shrink(file));
       } catch { /* the product is saved without its photos */ }
     }
     const serving = toNum(form.serving);
@@ -299,7 +339,7 @@ export function Label({ code }) {
     // The health score compares per 100 g, which needs the serving size.
     const per100 = Object.fromEntries(Object.entries(perServing).map(([k, v]) => [k, v === null || !serving ? null : (v / serving) * 100]));
     saveCustom({
-      code, name: form.name.trim() || 'Product from label photo',
+      code: saveAs, name: form.name.trim() || 'Product from label photo',
       // What the database knew that a label photo does not replace: brand, photo, categories.
       // Its allergen declarations are kept too, since they can only add a warning.
       // A photo of the front taken here stands in for the database's picture.
@@ -314,7 +354,7 @@ export function Label({ code }) {
       // When it was saved, so that a shared copy can tell which of two versions is newer.
       savedAt: Date.now(),
     });
-    go(`/product/${code}`);
+    go(`/product/${saveAs}`);
   };
 
   const gaps = text.split(UNREADABLE).length - 1;
@@ -337,7 +377,7 @@ export function Label({ code }) {
 
       {step === 1 && (
         <div class="stack">
-          <h2>{photo && !busy ? '1. Mark the ingredients' : '1. Get the ingredients'}</h2>
+          <h2>{photo && !busy ? (copyView ? '1. Copy the ingredients' : '1. Mark the ingredients') : '1. Get the ingredients'}</h2>
           {/* Once a photo is chosen, the picture needs the room. */}
           {!photo && known && <p class="card" style={{ margin: 0 }}>You are correcting <b>{known.name || 'this product'}</b> on this phone. Its name and nutrition numbers are copied in for you to check. The food database itself is not changed.</p>}
           {!photo && <p class="muted" style={{ margin: 0 }}>Lay the package flat in good light. Nothing is uploaded.</p>}
@@ -348,7 +388,11 @@ export function Label({ code }) {
               <p class="muted small" style={{ margin: '8px 0 0' }}>The first photo takes longer while the reader loads.</p>
             </div>
           ) : photo ? (
-            <MarkArea file={photo} what="the ingredients" onRead={read} onCancel={() => setPhoto(null)} />
+            copyView === 'first' ? (
+            <CopyFromPhoto file={photo} onBack={() => setCopyView(null)} onPaste={async () => { keep('ingredients', photo); setCopyView(null); setReadFrom(''); await paste(); setPhoto(null); }} />
+          ) : (
+            <MarkArea file={photo} what="the ingredients" onRead={read} onCancel={() => setPhoto(null)} onCopy={IPHONE ? () => setCopyView('first') : null} />
+          )
           ) : (
             <div class="stack">
               {IPHONE && (
@@ -371,7 +415,14 @@ export function Label({ code }) {
         </div>
       )}
 
-      {step === 2 && (
+      {step === 2 && copyView === 'again' && kept.ingredients && (
+        <div class="stack">
+          <h2>2. Copy from the photo</h2>
+          <CopyFromPhoto file={kept.ingredients} onBack={() => setCopyView(null)} />
+        </div>
+      )}
+
+      {step === 2 && !(copyView === 'again' && kept.ingredients) && (
         <div class="stack">
           <h2>2. Check the ingredients</h2>
           <p class="muted" style={{ margin: 0 }}>Compare with the package and fix anything wrong. Keep the "contains" and "may contain" lines.</p>
@@ -380,9 +431,10 @@ export function Label({ code }) {
             <div class="card scan-help">
               <ol>
                 <li>Tap in the <b>Ingredients</b> box, then tap it once more.</li>
-                <li>Choose <b>Scan Text</b> and aim at the ingredients.</li>
-                <li>Tap <b>Insert</b>. Extra text around the list is fine.</li>
+                <li>Tap <b>AutoFill</b>, then <b>Scan Text</b>.</li>
+                <li>Aim at the ingredients and tap <b>Insert</b>. Extra text around the list is fine.</li>
               </ol>
+              <p class="muted small" style={{ margin: '8px 0 0' }}>No Scan Text under AutoFill? Go back, take a photo, and choose "Copy the text from the photo".</p>
             </div>
           )}
           {readFrom && (
@@ -391,6 +443,7 @@ export function Label({ code }) {
               <figcaption class="muted small">What was read. Tap to {bigPreview ? 'shrink' : 'enlarge'}.</figcaption>
             </figure>
           )}
+          {IPHONE && kept.ingredients && <button class="btn block" onClick={() => setCopyView('again')}>See the photo large, to copy from it</button>}
           {gap && (
             <p class="card word-gap" role="alert" style={{ margin: 0 }}>
               <b>{gaps === 1 ? 'One place' : `${gaps} places`} could not be read</b>, marked <b>{UNREADABLE}</b> in the text. Replace {gaps === 1 ? 'it' : 'each'} with the words on the package, or delete it if nothing is missing there.
@@ -416,7 +469,7 @@ export function Label({ code }) {
               <b>Check these words:</b> {mended.doubts.filter((w) => text.includes(w)).slice(0, 15).join(', ')}{mended.doubts.filter((w) => text.includes(w)).length > 15 ? ' and more' : ''}
             </p>
           )}
-          {IPHONE && !scanHelp && gap && <p class="muted small" style={{ margin: 0 }}>Tip: tap in the box, tap once more, and choose Scan Text to read a missing part with the camera.</p>}
+          {IPHONE && !scanHelp && gap && <p class="muted small" style={{ margin: 0 }}>Tip: tap in the box, tap once more, then AutoFill and Scan Text, to read a missing part with the camera.</p>}
           <label class="field"><span>Product name <small>(optional)</small></span>
             <input type="text" value={form.name} onInput={set('name')} placeholder="Brand and product" />
           </label>

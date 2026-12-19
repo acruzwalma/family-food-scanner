@@ -5,6 +5,7 @@ import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL, CATEGORY_FETCH, ALLERGY_FIL
 import { analyze } from '../lib/analyze.js';
 import { rankRows, splitByAllergy } from '../lib/ranking.js';
 import { ALLERGENS } from '../lib/rules.js';
+import { findByCode } from '../lib/barcode.js';
 import { ScoreChip, Thumb, Spinner } from '../ui.jsx';
 
 // The last search stays on screen when you come back from a result.
@@ -126,7 +127,7 @@ export function Search({ query = '', cat = '', like = '' }) {
 
   const rows = useMemo(
     // A product the person has corrected from its label is shown as corrected.
-    () => state.products.map((p) => analyze(custom[p.code] || p, settings, proteinOverride[p.code])),
+    () => state.products.map((p) => analyze(findByCode(custom, p.code) || p, settings, proteinOverride[p.code])),
     [state.products, settings, proteinOverride, custom],
   );
   const proteinCount = rows.filter((r) => r.isProtein && r.protein.score !== null).length;
@@ -159,7 +160,7 @@ export function Search({ query = '', cat = '', like = '' }) {
         const fresh = found
           .filter((p) => !have.has(p.code) && (!category || belongsIn(category, p)))
           // Stricter than the list itself: an entry with no ingredient list cannot be checked, so it is not brought in.
-          .filter((p) => analyze(custom[p.code] || p, settings, proteinOverride[p.code]).allergens.every((a) => a.status === 'none'))
+          .filter((p) => analyze(findByCode(custom, p.code) || p, settings, proteinOverride[p.code]).allergens.every((a) => a.status === 'none'))
           .slice(0, ALLERGY_FILL.add);
         const done = { key: fillKey, status: 'done', added: fresh.length };
         const products = [...state.products, ...fresh];

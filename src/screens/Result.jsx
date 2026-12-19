@@ -342,10 +342,17 @@ function similarLink(product) {
   return byName && `/search?${byName}`;
 }
 
+// A lookup normally answers in about a second. After this long, the waiting screen offers a way on.
+const SLOW_AFTER_MS = 4000;
+
 export function Result({ code, lead = 'health' }) {
   const store = useStore();
   const { settings, custom, history, proteinOverride } = store;
   const [state, setState] = useState({ status: 'loading', product: null, error: '' });
+  // Counts the tries, so that "Try again" looks the product up afresh without reloading the app.
+  const [attempt, setAttempt] = useState(0);
+  // The lookup is taking longer than it should: the person is offered a way on.
+  const [slow, setSlow] = useState(false);
   // The person's own photos of this product, if they added it or corrected it from a label.
   // The person's own version of this product, kept under whichever way its barcode was written then.
   const mine = findByCode(custom, code);
@@ -364,6 +371,8 @@ export function Result({ code, lead = 'health' }) {
     const saved = history.find((h) => sameCode(h.code, code))?.product;
     const controller = new AbortController();
     setState(saved ? { status: 'ready', product: saved, error: '' } : { status: 'loading', product: null, error: '' });
+    setSlow(false);
+    const waiting = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     if (saved) store.addHistory(saved);
     lookup(code, controller.signal)
       .then((product) => {
@@ -378,21 +387,42 @@ export function Result({ code, lead = 'health' }) {
       .catch((e) => {
         if (e.name === 'AbortError' || saved) return;
         setState({ status: 'error', product: null, error: navigator.onLine ? e.message : 'You appear to be offline.' });
-      });
-    return () => controller.abort();
-  }, [code, mine]);
+      })
+      .finally(() => clearTimeout(waiting));
+    return () => { clearTimeout(waiting); controller.abort(); };
+  }, [code, mine, attempt]);
 
   const analysis = useMemo(
     () => (state.product ? analyze(state.product, settings, proteinOverride[code]) : null),
     [state.product, settings, proteinOverride[code]],
   );
 
-  if (state.status === 'loading') return <div class="screen"><TopBar title="Looking it up" /><Spinner label="Checking the food database…" /></div>;
+  // What can be done without the database: try again, read the label instead, or scan something else.
+  const waysOn = (
+    <div class="stack" style={{ marginTop: 12 }}>
+      <button class="btn primary block" onClick={() => setAttempt(attempt + 1)}>Try again</button>
+      <button class="btn block" onClick={() => go(`/label/${code}`)}>Photo the label instead</button>
+      <button class="btn quiet block" onClick={() => go('/scan')}>Scan something else</button>
+    </div>
+  );
+  if (state.status === 'loading') {
+    return (
+      <div class="screen"><TopBar title="Looking it up" />
+        <Spinner label="Checking the food database…" />
+        {slow && (
+          <div class="card" role="status" style={{ marginTop: 12 }}>
+            <p style={{ margin: 0 }}>This is taking longer than usual. The connection may be slow.</p>
+            {waysOn}
+          </div>
+        )}
+      </div>
+    );
+  }
   if (state.status === 'error') {
     return (
       <div class="screen"><TopBar title="Something went wrong" />
-        <div class="card"><p class="error">{state.error}</p><p class="muted">The food database could not be reached. Check your connection and try again.</p>
-          <button class="btn primary block" onClick={() => window.location.reload()}>Try again</button></div>
+        <div class="card"><p class="error">{String(state.error).replace(/\.$/, '')}.</p><p class="muted" style={{ marginBottom: 0 }}>The food database could not be reached. Check the connection and try again, or read the label yourself.</p>
+          {waysOn}</div>
       </div>
     );
   }

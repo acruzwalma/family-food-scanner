@@ -4,6 +4,7 @@ import { analyze } from '../src/lib/analyze.js';
 import { DEFAULT_SETTINGS } from '../src/lib/storage.js';
 import { codeKey, sameCode, findByCode } from '../src/lib/barcode.js';
 import { mergeReadings } from '../src/lib/label-merge.js';
+import { timedFetch } from '../src/lib/net.js';
 import { mendWords, nearest, assessReading, withMarkers, listLines, settleList, UNREADABLE, isKnown } from '../src/lib/label-words.js';
 import { flattenGrey } from '../src/lib/picture.js';
 import { keptSize } from '../src/lib/photos.js';
@@ -2069,5 +2070,43 @@ describe('combining the copied text with the app\'s own reading', () => {
     expect(mergeReadings('', 'PEANUTS, SALT.').text).toBe('PEANUTS, SALT.');
     expect(mergeReadings('PEANUTS, SALT.', '').text).toBe('PEANUTS, SALT.');
     expect(mergeReadings('PEANUTS, SALT.', 'WATER, BARLEY MALT, HOPS, YEAST.').text).toBe('PEANUTS, SALT.');
+  });
+});
+
+describe('a request to the food database that stalls', () => {
+  const realFetch = globalThis.fetch;
+  const stalled = (url, { signal }) => new Promise((resolve, reject) => { signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))); });
+
+  it('is given up after its time limit, with an error that says why', async () => {
+    globalThis.fetch = stalled;
+    try {
+      const began = Date.now();
+      await expect(timedFetch('https://example.org/x', {}, 60)).rejects.toThrow('took too long');
+      expect(Date.now() - began).toBeLessThan(1000);
+    } finally { globalThis.fetch = realFetch; }
+  });
+
+  it('can still be cancelled, which is not reported as a failure', async () => {
+    globalThis.fetch = stalled;
+    try {
+      const controller = new AbortController();
+      const pending = timedFetch('https://example.org/x', { signal: controller.signal }, 5000);
+      controller.abort();
+      await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    } finally { globalThis.fetch = realFetch; }
+  });
+
+  it('hands back an answer that arrives in time, body included', async () => {
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({ status: 1 }) });
+    try {
+      const res = await timedFetch('https://example.org/x', {}, 500);
+      expect(res.ok).toBe(true);
+      expect(res.json()).toEqual({ status: 1 });
+    } finally { globalThis.fetch = realFetch; }
+  });
+
+  it('counts a body that never finishes as a stall too', async () => {
+    globalThis.fetch = async (url, { signal }) => ({ ok: true, status: 200, json: () => new Promise((resolve, reject) => { signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))); }) });
+    try { await expect(timedFetch('https://example.org/x', {}, 60)).rejects.toThrow('took too long'); } finally { globalThis.fetch = realFetch; }
   });
 });

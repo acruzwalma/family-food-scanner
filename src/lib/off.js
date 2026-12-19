@@ -1,6 +1,8 @@
 // Open Food Facts: the free public food database. https://world.openfoodfacts.org
 // Barcode lookups use the product API. Text search uses the project's separate search service,
 // because the older search address on the main site now requires a signed-in account.
+import { timedFetch } from './net.js';
+
 const BASE = 'https://world.openfoodfacts.org';
 const SEARCH = 'https://search.openfoodfacts.org/search';
 
@@ -107,7 +109,7 @@ export function normalize(p) {
 }
 
 async function getJson(url, signal) {
-  const res = await fetch(url, { signal, headers: { Accept: 'application/json' } });
+  const res = await timedFetch(url, { signal, headers: { Accept: 'application/json' } });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`The food database answered with an error (${res.status})`);
   return res.json();

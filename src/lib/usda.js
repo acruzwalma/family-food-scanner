@@ -1,6 +1,7 @@
 // USDA FoodData Central, Branded Foods: label data that manufacturers supply. https://fdc.nal.usda.gov
 // A second source, used only for barcode lookups and only when a key is set (see README).
 import { detectKind } from './off.js';
+import { timedFetch } from './net.js';
 
 const API = 'https://api.nal.usda.gov/fdc/v1/foods/search';
 const ENV = import.meta.env || {};
@@ -70,7 +71,7 @@ export async function fetchUsda(barcode, signal) {
   // Newer records hold the barcode as 14 digits, older ones as 12.
   for (const form of [...new Set([core.padStart(14, '0'), core.padStart(12, '0')])]) {
     const params = new URLSearchParams({ api_key: USDA_KEY, query: `gtinUpc:${form}`, dataType: 'Branded', pageSize: '10' });
-    const res = await fetch(`${API}?${params}`, { signal, headers: { Accept: 'application/json' } });
+    const res = await timedFetch(`${API}?${params}`, { signal, headers: { Accept: 'application/json' } });
     if (!res.ok) throw new Error(`USDA answered with an error (${res.status})`);
     const data = await res.json();
     const matches = (data.foods || [])

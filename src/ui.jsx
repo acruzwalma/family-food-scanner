@@ -81,10 +81,19 @@ export function Nav({ path }) {
     ['history', 'History', '/history'],
     ['settings', 'Settings', '/settings'],
   ];
+  // Tapping the tab you are already on starts that screen afresh. For Search that means back to
+  // the list of categories, whatever was searched or opened before.
+  const again = (href) => (e) => {
+    if (!path.startsWith(href)) return;
+    e.preventDefault();
+    window.dispatchEvent(new Event(`tab-again:${href}`));
+    if (window.location.hash !== `#${href}`) window.location.hash = `#${href}`;
+    window.scrollTo(0, 0);
+  };
   return (
     <nav class="nav" aria-label="Main">
       {tabs.map(([icon, label, href]) => (
-        <a href={`#${href}`} aria-current={path.startsWith(href) ? 'page' : undefined}>
+        <a href={`#${href}`} aria-current={path.startsWith(href) ? 'page' : undefined} onClick={again(href)}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{ICONS[icon]}</svg>
           {label}
         </a>

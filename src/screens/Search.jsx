@@ -13,6 +13,10 @@ const NOTHING = { kind: 'none', value: '' };
 // `fill` remembers a top-up made for an allergy: which list and settings it was for, and how many it added.
 let last = { request: NOTHING, products: null, fill: null };
 const same = (a, b) => a.kind === b.kind && a.value === b.value;
+// The Search tab, tapped while already on Search, goes back to the categories. The remembered
+// search is dropped here as well, in case the screen is not on show at that moment.
+const HOME = 'tab-again:/search';
+if (typeof window !== 'undefined') window.addEventListener(HOME, () => { last = { request: NOTHING, products: null, fill: null }; });
 /** "gluten", "gluten or peanut", "gluten, peanut or milk". */
 const listOf = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`);
 
@@ -169,7 +173,12 @@ export function Search({ query: fromLink }) {
     last = { request: NOTHING, products: null, fill: null };
     setText('');
     begin(NOTHING);
+    window.scrollTo(0, 0);
   };
+  useEffect(() => {
+    window.addEventListener(HOME, clear);
+    return () => window.removeEventListener(HOME, clear);
+  }, []);
 
   return (
     <div class="screen">
@@ -182,9 +191,9 @@ export function Search({ query: fromLink }) {
       </form>
 
       {request.kind !== 'none' && (
-        <div class="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}>
-          <h2 style={{ margin: 0 }}>{category ? category.label : `"${request.value}"`}</h2>
-          <button class="linkish" onClick={clear}>‹ All categories</button>
+        <div style={{ margin: '16px 0 10px' }}>
+          <button class="btn back-home" onClick={clear}><span aria-hidden="true">‹</span> All categories</button>
+          <h2 style={{ margin: '12px 0 0' }}>{category ? category.label : `"${request.value}"`}</h2>
         </div>
       )}
 

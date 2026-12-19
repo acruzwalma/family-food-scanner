@@ -369,3 +369,7 @@ details.part summary.ps .part-meter { grid-area: 3 / 1 / 4 / -1; height: 6px; bo
 .see-why { margin-top: 3px; font-size: 0.82rem; font-weight: 600; color: var(--accent); }
 .card.why { scroll-margin-top: 12px; }
 .score-tile .tile-word { min-height: 1.5rem; display: flex; align-items: center; }
+
+/* The way back to the categories from a list: a full-size button, easy to hit with a thumb. */
+.btn.back-home { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px 0 14px; font-weight: 600; }
+.btn.back-home span { font-size: 1.4rem; line-height: 1; transform: translateY(-1px); }

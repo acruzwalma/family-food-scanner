@@ -165,11 +165,34 @@ function Part({ title, part }) {
   );
 }
 
+/** Scrolls to a section of the page, smoothly unless the phone is set to reduce motion. */
+function jumpTo(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' });
+}
+
+/** One rating as a circle with its name under it. Tapping it goes to the reasons for that rating. */
+function ScoreTile({ label, score, band, word, plain = false, estimated, target }) {
+  const scored = score !== null;
+  return (
+    <button class={`score-tile band-${band ? band.id : 'none'}`} onClick={() => jumpTo(target)} disabled={!scored}
+      aria-label={scored ? `${label}: ${score} out of 100${plain ? '' : `, ${word}`}. Show why.` : `${label}: no score`}>
+      <ScoreRing score={score} band={band} size={88} />
+      <span class="muted small">{label}</span>
+      <span class={`tile-word ${plain ? 'muted small' : 'band-word'}`}>{word}</span>
+      {estimated && <span class="chip">Estimated</span>}
+      {scored && <span class="see-why">See why ›</span>}
+    </button>
+  );
+}
+
 /** The main reasons for the score, in plain words, before the numbers. */
-function Why({ title, reasons }) {
+function Why({ id, title, reasons }) {
   if (!reasons || !reasons.length) return null;
   return (
-    <div class="card why">
+    <div class="card why" id={id}>
       <h2>{title}</h2>
       <ul>
         {reasons.map((r) => (
@@ -289,7 +312,7 @@ function ProteinCard({ protein }) {
           </div>
         </div>
       </div>
-      <Why title={`Why its protein rating is ${protein.score}`} reasons={protein.reasons} />
+      <Why id="why-protein" title={`Why its protein rating is ${protein.score}`} reasons={protein.reasons} />
       <div class="card flush">
         {Object.values(protein.parts).map((p) => <Part title={p.label} part={p} />)}
         {protein.optional.map((o) => (
@@ -390,40 +413,24 @@ export function Result({ code, lead = 'health' }) {
       </div>
 
       <div class="card">
-        {proteinFirst ? (
-          // Opened from a list ranked by protein rating: that rating leads, the health score follows.
-          <div class="row" style={{ justifyContent: 'space-around' }}>
-            <div class="row band-protein" style={{ gap: 10 }}>
-              <ScoreRing score={protein.score} band={{ id: 'protein' }} />
-              <div>
-                <div class="lead-label">Protein rating</div>
-                <div class="muted small">out of 100</div>
-                {protein.estimated && <span class="chip">Estimated</span>}
-              </div>
-            </div>
-            <div class={`center band-${health.band ? health.band.id : 'none'}`}>
-              <ScoreRing score={health.score} band={health.band} size={72} />
-              <div class="muted small" style={{ whiteSpace: 'nowrap' }}>Health score</div>
-              <div class="small" style={{ fontWeight: 700, color: 'var(--band)' }}>{health.band ? health.band.label : 'No score'}</div>
-            </div>
+        {isProtein && protein.score !== null ? (
+          // Two ratings, drawn the same size. Opened from a list ranked by protein rating, that one comes first.
+          <div class="score-pair">
+            {(proteinFirst ? ['protein', 'health'] : ['health', 'protein']).map((which) => (which === 'health'
+              ? <ScoreTile label="Health score" score={health.score} band={health.band} word={health.band ? health.band.label : 'No score'} estimated={health.estimated && health.score !== null} target="why-health" />
+              : <ScoreTile label="Protein rating" score={protein.score} band={{ id: 'protein' }} word="out of 100" plain estimated={protein.estimated} target="why-protein" />))}
           </div>
         ) : (
-          <div class="row" style={{ justifyContent: 'space-around' }}>
-            <div class={`row band-${health.band ? health.band.id : 'none'}`}>
-              <ScoreRing score={health.score} band={health.band} />
-              <div>
-                <div class="muted small">Health score</div>
-                <div class="band-label">{health.band ? health.band.label : 'No score'}</div>
-                {health.estimated && health.score !== null && <span class="chip">Estimated</span>}
-              </div>
-            </div>
-            {isProtein && protein.score !== null && (
-              <div class="center">
-                <ScoreRing score={protein.score} band={{ id: 'protein' }} size={72} />
-                <div class="muted small">Protein rating</div>
-              </div>
-            )}
-          </div>
+          <button class={`score-tile wide band-${health.band ? health.band.id : 'none'}`} onClick={() => jumpTo('why-health')} disabled={health.score === null}
+            aria-label={health.score === null ? 'No health score' : `Health score ${health.score} out of 100, ${health.band.label}. Show why.`}>
+            <ScoreRing score={health.score} band={health.band} />
+            <span class="score-side">
+              <span class="muted small">Health score</span>
+              <span class="band-label">{health.band ? health.band.label : 'No score'}</span>
+              {health.estimated && health.score !== null && <span class="chip">Estimated</span>}
+              {health.score !== null && <span class="see-why">See why ›</span>}
+            </span>
+          </button>
         )}
         {health.score === null && <p class="muted small" style={{ margin: '10px 0 0' }}>{health.reason}. A label photo adds what is missing.</p>}
         {health.score !== null && missingParts.length > 0 && (
@@ -441,7 +448,7 @@ export function Result({ code, lead = 'health' }) {
 
       {proteinFirst && health.score !== null && <h2 style={{ margin: '18px 0 8px' }}>Health score</h2>}
 
-      {health.score !== null && <Why title={`Why it scores ${health.score}`} reasons={health.reasons} />}
+      {health.score !== null && <Why id="why-health" title={`Why it scores ${health.score}`} reasons={health.reasons} />}
 
       {health.score !== null && (
         <div class="card flush">

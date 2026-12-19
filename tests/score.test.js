@@ -7,7 +7,7 @@ import { slide, countedIngredients } from '../src/lib/score.js';
 import { normalizeUsda } from '../src/lib/usda.js';
 import { detectKind, searchCategory, searchProducts } from '../src/lib/off.js';
 import { CATEGORIES, belongsIn, similarTo } from '../src/lib/categories.js';
-import { rankRows, productKey } from '../src/lib/ranking.js';
+import { rankRows, productKey, looseKey } from '../src/lib/ranking.js';
 import { photoSizes } from '../src/lib/images.js';
 import { extractIngredients } from '../src/lib/label-text.js';
 import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections, cleanCorrection } from '../src/lib/corrections.js';
@@ -1658,5 +1658,60 @@ describe('repeats of one product in a list', () => {
     const bar = (code, health, protein) => entry(code, 'Protein Bar', 'Acme', health, { isProtein: true, protein: { score: protein, estimated: false } });
     const g = rankRows([bar('a', 50, 70), bar('b', 51, 71), bar('c', 50, 40), bar('d', 20, 70)], 'protein');
     expect(names(g.ranked)).toEqual(['a+1', 'd', 'c']);
+  });
+});
+
+describe('near-matching names for one product', () => {
+  const entry = (code, name, brand, score, ingredientsText, extra = {}) => ({ product: { code, name, brand, ingredientsText }, health: { score, estimated: false }, isProtein: false, protein: null, allergenSeverity: null, ...extra });
+  const names = (list) => list.map((r) => `${r.product.code}${r.alike ? `+${r.alike}` : ''}`);
+  const wheat = 'Whole grain wheat flour, malted barley flour, salt, dried yeast.';
+
+  it('folds names that differ only in filler words, word order or plurals', () => {
+    const g = rankRows([
+      entry('g1', 'grape-nuts cereal', 'Post', 82, wheat), entry('g2', 'Grapenuts', 'Post', 82, wheat),
+      entry('s1', 'Soda Lemon-lime', 'Sprite', 34, 'Carbonated water, high fructose corn syrup, citric acid, natural flavors.'), entry('s2', 'Sprite Lemon-Lime', 'Sprite', 35, 'Carbonated water, high fructose corn syrup, citric acid, natural flavors, sodium citrate.'),
+      entry('y1', 'Greek Yogurt Plain Traditional', 'The Greek Gods', 75, 'Milk, cream, pectin, live cultures.'), entry('y2', 'Plain Traditional Greek Yogurt', 'The Greek Gods', 75, 'Pasteurized milk, cream, pectin, live cultures.'),
+      entry('a1', '100% Juice Apple', "Mott's", 65, 'Water, apple juice concentrate, ascorbic acid.'), entry('a2', 'Apple Juice', "Mott's", 65, 'Water, apple juice concentrate, ascorbic acid (vitamin C).'),
+    ], 'health');
+    expect(names(g.ranked)).toEqual(['g1+1', 'y1+1', 'a1+1', 's1+1']);
+    expect(g.folded).toBe(4);
+  });
+
+  it('keeps flavors, shapes and varieties apart, however alike their ingredients', () => {
+    const oats = 'Whole grain rolled oats.';
+    const g = rankRows([
+      entry('a', 'Old Fashioned Oats', 'Quaker', 99, oats), entry('b', 'Quick 1-Minute Oats', 'Quaker', 99, oats),
+      entry('c', 'Lime', 'LaCroix', 80, 'Carbonated water, natural flavor.'), entry('d', 'Key Lime', 'LaCroix', 80, 'Carbonated water, natural flavor.'),
+      entry('e', 'Medium Cheddar', 'Tillamook', 58, 'Milk, salt, enzymes.'), entry('f', 'Sharp Cheddar', 'Tillamook', 58, 'Milk, salt, enzymes.'),
+      entry('g', 'Almondmilk', 'Califia', 54, 'Almondmilk (water, almonds), calcium carbonate.'), entry('h', 'Unsweetened Vanilla Almondmilk', 'Califia', 53, 'Almondmilk (water, almonds), calcium carbonate.'),
+      entry('i', 'Marshmallows', 'Great Value', 33, 'Corn syrup, sugar.'), entry('j', 'Mini Marshmallows', 'Great Value', 33, 'Corn syrup, sugar.'),
+      entry('k', 'Pepsi', 'Pepsi', 25, 'Carbonated water, sugar.'), entry('l', 'Wild Cherry', 'Pepsi', 25, 'Carbonated water, sugar.'),
+    ], 'health');
+    expect(g.ranked).toHaveLength(12);
+    expect(g.folded).toBe(0);
+  });
+
+  it('needs the ingredient lists to bear a looser match out', () => {
+    // "Apple Juice" and "Apple Sauce"-like pairs: the same words once the filler is gone, different foods.
+    const g = rankRows([
+      entry('a', 'Tortilla Chips', 'Mission', 70, 'Corn, vegetable oil, salt.'), entry('b', 'Tortilla Bread', 'Mission', 70, 'Enriched wheat flour, water, shortening, sugar, baking powder.'),
+      // No ingredient list to compare: left alone.
+      entry('c', 'grape-nuts cereal', 'Post', 82, ''), entry('d', 'Grapenuts', 'Post', 82, wheat),
+    ], 'health');
+    expect(g.ranked).toHaveLength(4);
+    // The exact name still folds without one.
+    expect(rankRows([entry('c', 'Grapenuts', 'Post', 82, ''), entry('d', 'Grapenuts', 'Post', 82, wheat)], 'health').folded).toBe(1);
+  });
+
+  it('still needs the same brand and scores within two points', () => {
+    const g = rankRows([entry('a', 'grape-nuts cereal', 'Post', 82, wheat), entry('b', 'Grapenuts', 'Post', 70, wheat), entry('c', 'Grapenuts', 'Store Brand', 82, wheat)], 'health');
+    expect(g.ranked).toHaveLength(3);
+  });
+
+  it('has no loose name for a product whose name is all filler, or that has no brand', () => {
+    expect(looseKey({ name: 'Original', brand: 'Pringles' })).toBe('');
+    expect(looseKey({ name: 'Grapenuts', brand: '' })).toBe('');
+    expect(looseKey({ name: 'Grape-Nuts Cereal', brand: 'Post' })).toBe(looseKey({ name: 'Grapenuts', brand: 'post' }));
+    expect(looseKey({ name: '2% Cottage Cheese', brand: 'Daisy' })).not.toBe(looseKey({ name: '4% Cottage Cheese', brand: 'Daisy' }));
   });
 });

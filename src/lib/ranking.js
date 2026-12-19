@@ -5,7 +5,13 @@
 // The database holds the same product several times over: one entry per box size or pack. Entries
 // from one brand with the same name, whose scores are within `within` points of each other, are
 // shown as one line. A point or two of difference is how two volunteers typed the same label.
-export const SAME_PRODUCT = { within: 2 };
+// Two entries whose names differ only in word order or in filler words ("Grape-Nuts Cereal" and
+// "Grapenuts") are also one product, provided their ingredient lists share at least `alike` of
+// their words. The name is what tells flavors and shapes apart, so only these words are ignored.
+export const SAME_PRODUCT = { within: 2, alike: 0.6 };
+const FILLER = new Set(['and', 'with', 'the', 'of', 'in', 'made', 'brand', 'flavor', 'flavored', 'flavour', 'flavoured', 'original', 'classic', 'regular', 'taste',
+  'cereal', 'chip', 'crisp', 'cracker', 'cookie', 'soda', 'cola', 'drink', 'beverage', 'juice', 'bar', 'yogurt', 'yoghurt', 'cheese', 'tea', 'snack', 'candy', 'bread', '100']);
+const IDLE = new Set(['organic', 'contains', 'less', 'than', 'and', 'the', 'each', 'following', 'one', 'more', 'for', 'added', 'with', 'from']);
 
 const plain = (text) => String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
 // Words that say how much is in the box, not what is in it.
@@ -21,6 +27,27 @@ export function productKey(product) {
   return `${brand.replace(/ /g, '')}|${name.replace(/ /g, '') || whole.replace(/ /g, '')}`;
 }
 
+const single = (word) => (word.length > 3 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word);
+
+/** The same, looser: word order, plurals and filler words are ignored. "" when nothing but filler is left. */
+export function looseKey(product) {
+  const brand = plain(product && product.brand);
+  const whole = plain(product && product.name);
+  if (!brand || !whole) return '';
+  const own = new Set(brand.split(' ').filter((w) => w.length > 2));
+  const words = whole.replace(SIZE_WORDS, ' ').split(' ').filter((w) => w && !own.has(w)).map(single).filter((w) => !FILLER.has(w));
+  return words.length ? `${brand.replace(/ /g, '')}|${words.sort().join('')}` : '';
+}
+
+const ingredientWords = (product) => new Set(plain(product && product.ingredientsText).split(' ').filter((w) => w.length > 2 && !IDLE.has(w) && !/^\d/.test(w)));
+/** The share of their words two ingredient lists have in common; 0 when either has none. */
+function likeness(a, b) {
+  if (!a.size || !b.size) return 0;
+  let both = 0;
+  for (const w of a) if (b.has(w)) both += 1;
+  return both / (a.size + b.size - both);
+}
+
 /**
  * Folds repeats of one product into its first entry, which in a list from the database is the
  * most-scanned one. A folded row is a copy that carries `alike`, the number of entries folded into it.
@@ -29,14 +56,20 @@ function foldRepeats(scored) {
   const close = (a, b) => (a === null || b === null ? a === b : Math.abs(a - b) <= SAME_PRODUCT.within);
   const kept = [];
   const groups = new Map();
+  const add = (key, entry) => { if (key) groups.set(key, [...(groups.get(key) || []), entry]); };
   for (const x of scored) {
     const key = productKey(x.row.product);
-    const twin = key && (groups.get(key) || []).find((k) => close(k.score, x.score)
-      && close(k.row.health.score, x.row.health.score) && k.row.allergenSeverity === x.row.allergenSeverity);
+    const loose = looseKey(x.row.product);
+    const words = ingredientWords(x.row.product);
+    const near = (k) => close(k.score, x.score) && close(k.row.health.score, x.row.health.score) && k.row.allergenSeverity === x.row.allergenSeverity;
+    const twin = (key && (groups.get(key) || []).find(near))
+      // A looser match on the name has to be borne out by the ingredient lists.
+      || (loose && (groups.get(`~${loose}`) || []).find((k) => near(k) && likeness(k.words, words) >= SAME_PRODUCT.alike));
     if (twin) { twin.alike += 1; continue; }
-    const entry = { ...x, alike: 0 };
+    const entry = { ...x, alike: 0, words };
     kept.push(entry);
-    if (key) groups.set(key, [...(groups.get(key) || []), entry]);
+    add(key, entry);
+    add(loose && `~${loose}`, entry);
   }
   return kept.map((k) => (k.alike ? { ...k, row: { ...k.row, alike: k.alike } } : k));
 }

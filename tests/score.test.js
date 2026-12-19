@@ -15,7 +15,7 @@ import { detectKind, searchCategory, searchProducts } from '../src/lib/off.js';
 import { CATEGORIES, belongsIn, similarTo } from '../src/lib/categories.js';
 import { rankRows, productKey, looseKey } from '../src/lib/ranking.js';
 import { photoSizes } from '../src/lib/images.js';
-import { extractIngredients, findHeading } from '../src/lib/label-text.js';
+import { extractIngredients, findHeading, appendCopied } from '../src/lib/label-text.js';
 import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections, cleanCorrection } from '../src/lib/corrections.js';
 import { readFileSync } from 'node:fs';
 import { combine } from '../src/lib/sources.js';
@@ -2108,5 +2108,25 @@ describe('a request to the food database that stalls', () => {
   it('counts a body that never finishes as a stall too', async () => {
     globalThis.fetch = async (url, { signal }) => ({ ok: true, status: 200, json: () => new Promise((resolve, reject) => { signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))); }) });
     try { await expect(timedFetch('https://example.org/x', {}, 60)).rejects.toThrow('took too long'); } finally { globalThis.fetch = realFetch; }
+  });
+});
+
+describe('a list copied from the photo in several parts', () => {
+  it('adds each part after the last', () => {
+    const first = 'INGREDIENTS: PEANUTS, SOLUBLE CORN FIBER, PEANUT FLOUR,';
+    const both = appendCopied(first, 'MILK PROTEIN ISOLATE, GLYCERIN, SALT.');
+    expect(both).toBe('INGREDIENTS: PEANUTS, SOLUBLE CORN FIBER, PEANUT FLOUR,\nMILK PROTEIN ISOLATE, GLYCERIN, SALT.');
+    expect(extractIngredients(appendCopied(both, 'CONTAINS: PEANUTS, MILK.'))).toBe('PEANUTS, SOLUBLE CORN FIBER, PEANUT FLOUR, MILK PROTEIN ISOLATE, GLYCERIN, SALT. CONTAINS: PEANUTS, MILK.');
+  });
+  it('leaves out words the selections both took in', () => {
+    expect(appendCopied('PEANUTS, SOLUBLE CORN FIBER, PEANUT FLOUR,', 'Peanut flour, MILK PROTEIN ISOLATE, SALT.')).toBe('PEANUTS, SOLUBLE CORN FIBER, PEANUT FLOUR,\nMILK PROTEIN ISOLATE, SALT.');
+    // One word in common is not an overlap: "SALT, SUGAR" then "SUGAR, ..." could be two sugars.
+    expect(appendCopied('WATER, SUGAR,', 'SUGAR, SALT.')).toBe('WATER, SUGAR,\nSUGAR, SALT.');
+    // The same part pasted twice adds nothing.
+    expect(appendCopied('WATER, CANE SUGAR, SALT.', 'WATER, CANE SUGAR, SALT.')).toBe('WATER, CANE SUGAR, SALT.');
+  });
+  it('starts from nothing, and ignores an empty paste', () => {
+    expect(appendCopied('', ' OATS, HONEY. ')).toBe('OATS, HONEY.');
+    expect(appendCopied('OATS, HONEY.', '  ')).toBe('OATS, HONEY.');
   });
 });

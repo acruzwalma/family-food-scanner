@@ -271,7 +271,11 @@ export function Label({ code }) {
   const pasteIn = async () => {
     let got = '';
     try { got = await navigator.clipboard.readText(); } catch { /* the phone said no, or has no such feature */ }
-    if (got.trim()) { setError(''); onPasted(got); } else setError('Nothing could be pasted automatically. Press and hold in the box and choose Paste.');
+    if (!got.trim()) return setError('Nothing could be pasted automatically. Press and hold in the box and choose Paste.');
+    setError('');
+    // A list copied in several selections: each paste is added after the last, not put in its place.
+    const { appendCopied } = await import('../lib/label-text.js');
+    return onPasted(appendCopied(now.current.pasted, got));
   };
 
   /**
@@ -438,9 +442,9 @@ export function Label({ code }) {
           {(kept.ingredients || pasted) && (
             <section class="stack tight">
               <h3 class="part">Copied text <small>optional, and the most accurate</small></h3>
-              <textarea class="paste-box" aria-label="Copied text" value={pasted} onInput={(e) => onPasted(e.currentTarget.value)} placeholder="Paste what you copied from the photo here." />
+              <textarea class="paste-box" aria-label="Copied text" value={pasted} onInput={(e) => onPasted(e.currentTarget.value)} placeholder="Paste what you copied from the photo here. A long list can be copied and pasted in parts." />
               <div class="row" style={{ gap: 8 }}>
-                <button class="btn" onClick={pasteIn}>Paste</button>
+                <button class="btn" onClick={pasteIn}>{pasted.trim() ? 'Paste the next part' : 'Paste'}</button>
                 {pasted && <button class="btn quiet" onClick={() => onPasted('')}>Clear</button>}
               </div>
             </section>

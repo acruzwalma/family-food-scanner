@@ -32,6 +32,28 @@ const END = /\b(contains\s+(a\s+)?bioengineered|the\s+%\s*daily|percent\s+daily\
 
 const ALLERGEN_STATEMENT = /^\s*(contains\s*:|may\s+contain|(made|manufactured|produced|processed|packaged)\s+(in|on)\b|allergens?\s*:)|\b(contains\s*:|may\s+contain\b)/i;
 
+/**
+ * Adds a newly copied piece to what was copied before. A long list is often copied in two or three
+ * selections, one after the other. Where the new piece starts by repeating the last words of the
+ * old (the selections overlapped), the repeat is left out.
+ */
+export function appendCopied(existing, more) {
+  const before = String(existing || '').trimEnd();
+  const piece = String(more || '').trim();
+  if (!before) return piece;
+  if (!piece) return before;
+  const bare = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const old = before.split(/\s+/);
+  const fresh = piece.split(/\s+/);
+  // The longest run of words that both ends the old text and begins the new.
+  let overlap = 0;
+  for (let n = Math.min(old.length, fresh.length, 40); n >= 2; n--) {
+    if (old.slice(-n).every((w, i) => bare(w) && bare(w) === bare(fresh[i]))) { overlap = n; break; }
+  }
+  const rest = fresh.slice(overlap).join(' ');
+  return rest ? `${before}\n${rest}` : before;
+}
+
 // How a reader may spell the heading: a letter or two wrong, as in "INGREDIENIS:" or "NGREDIENTS:".
 const HEADING = { word: 'ingredients', off: 2, commasWithin: 220 };
 

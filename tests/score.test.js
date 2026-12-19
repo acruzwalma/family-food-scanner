@@ -889,3 +889,209 @@ describe('sharing corrections', () => {
     expect(mine[pizza.code].name).toBe('Stuffed Pepperoni Pizza');
   });
 });
+
+describe('carbohydrate quality for grain foods', () => {
+  const grain = (over) => ({ ...fx.granolaBar, name: 'Bread', brand: '', categoriesTags: ['breads'], kind: 'food', novaGroup: 3, additivesTags: [], ...over });
+  const white = grain({ ingredientsText: 'Enriched wheat flour, water, sugar, yeast, salt.', per100: { sugars: 5, sodiumMg: 490, satFat: 0.7, fiber: 2.7, protein: 9, kcal: 265, fat: 3.2, carbs: 49 } });
+  const whole = grain({ ingredientsText: 'Whole wheat flour, water, sugar, yeast, salt.', per100: { sugars: 5, sodiumMg: 490, satFat: 0.7, fiber: 6, protein: 12, kcal: 250, fat: 3.5, carbs: 43 } });
+  const row = (p, id) => (health(p).parts.nutrition.rows || []).find((r) => r.id === id);
+
+  it('judges the fiber of a grain food against its carbohydrate', () => {
+    expect(row(white, 'carbQuality').value).toBeCloseTo(0.55, 2);
+    expect(row(white, 'carbQuality').level).toBe('medium');
+    expect(row(white, 'fiber')).toBeUndefined();
+    expect(row(whole, 'carbQuality').level).toBe('high');
+    expect(health(whole).parts.nutrition.points).toBeGreaterThan(health(white).parts.nutrition.points);
+  });
+
+  it('gives a refined grain food no fiber points at half the whole-wheat ratio or less', () => {
+    const pretzels = (fiber) => grain({ name: 'Pretzels', ingredientsText: 'Enriched wheat flour, salt, malt, yeast.', per100: { sugars: 2, sodiumMg: 400, satFat: 0.5, fiber, protein: 10, kcal: 380, fat: 3, carbs: 80 } });
+    expect(health(pretzels(3)).parts.nutrition.points).toBe(health(pretzels(0)).parts.nutrition.points);
+    expect(row(pretzels(3), 'carbQuality').level).toBe('low');
+  });
+
+  it('never scores the amount of carbohydrate itself', () => {
+    const lentils = (carbs) => grain({ name: 'Lentils', categoriesTags: ['legumes'], novaGroup: 1, ingredientsText: 'Lentils.', per100: { sugars: 2, sodiumMg: 6, satFat: 0.2, fiber: 11, protein: 25, kcal: 350, fat: 1, carbs } });
+    expect(health(lentils(60)).score).toBe(health(lentils(20)).score);
+    expect(row(lentils(60), 'carbQuality')).toBeUndefined();
+    expect(row(lentils(60), 'fiber')).toBeDefined();
+    expect(health(lentils(60)).parts.nutrition.details.join(' ')).toMatch(/Total carbohydrate: 60 g per 100 g, shown for information and not scored/);
+  });
+
+  it('leaves fruit, sweets, drinks and mixed dishes on the plain fiber line', () => {
+    const raisins = grain({ name: 'Raisins', ingredientsText: 'Raisins.', per100: { sugars: 65, fiber: 3.7, protein: 3, kcal: 300, fat: 0.5, carbs: 79 } });
+    const gummies = grain({ name: 'Fruit snacks', ingredientsText: 'Corn syrup, sugar, modified corn starch, apple puree.', per100: { sugars: 50, fiber: 0, protein: 4, kcal: 350, fat: 0, carbs: 82 } });
+    const yogurt = grain({ name: 'Vanilla yogurt', ingredientsText: 'Cultured nonfat milk, cane sugar, corn starch.', per100: { sugars: 9, fiber: 0.5, protein: 8, kcal: 80, fat: 0, carbs: 11 } });
+    const pizza = grain({ name: 'Pizza', ingredientsText: 'Enriched wheat flour, water, mozzarella cheese, tomato paste.', per100: { sugars: 4, fiber: 1.5, protein: 11.5, kcal: 270, fat: 13, carbs: 27 } });
+    const oatDrink = grain({ name: 'Oat drink', kind: 'drink', ingredientsText: 'Water, oats, salt.', per100: { sugars: 3, fiber: 0.8, protein: 1, kcal: 45, fat: 1.5, carbs: 7 } });
+    for (const p of [raisins, gummies, yogurt, pizza, oatDrink]) expect(row(p, 'carbQuality'), p.name).toBeUndefined();
+  });
+
+  it('counts gluten-free oats as a grain, and falls back on the category without an ingredient list', () => {
+    const oats = grain({ name: 'Oats', ingredientsText: 'Sprouted organic gluten-free oats.', per100: { sugars: 1, fiber: 11.5, protein: 13, kcal: 380, fat: 7, carbs: 65 } });
+    expect(row(oats, 'carbQuality').level).toBe('high');
+    const noList = grain({ ingredientsText: '', categoriesTags: ['breakfast-cereals'], per100: white.per100 });
+    expect(row(noList, 'carbQuality')).toBeDefined();
+    expect(row(grain({ ingredientsText: '', categoriesTags: ['dried-fruits'], per100: white.per100 }), 'carbQuality')).toBeUndefined();
+  });
+
+  it('needs the calories, or the fat and protein to work them out', () => {
+    const { kcal, ...rest } = white.per100;
+    expect(row(grain({ ingredientsText: white.ingredientsText, per100: rest }), 'carbQuality')).toBeDefined();
+    const { fat, ...bare } = rest;
+    expect(row(grain({ ingredientsText: white.ingredientsText, per100: bare }), 'carbQuality')).toBeUndefined();
+  });
+});
+
+describe('reading a Nutrition Facts panel', () => {
+  const read = async (text) => (await import('../src/lib/panel-text.js')).extractNutrition(text);
+  const panel = `Nutrition Facts\n4 servings per container\nServing size 1/4 pizza (130g)\nAmount per serving\nCalories 350\n% Daily Value*\nTotal Fat 17g 22%\nSaturated Fat 9g 43%\nTrans Fat 0g\nCholesterol 40mg 13%\nSodium 760mg 33%\nTotal Carbohydrate 35g 13%\nDietary Fiber 2g 7%\nTotal Sugars 5g\nIncludes 1g Added Sugars 2%\nProtein 15g\nVitamin D 0mcg 0%\nCalcium 280mg 20%\n* The % Daily Value tells you how much a nutrient in a serving of food contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.`;
+
+  it('reads every number of a cleanly read panel, with nothing to doubt', async () => {
+    const r = await read(panel);
+    expect(r.values).toEqual({ servingG: 130, kcal: 350, fat: 17, satFat: 9, sodiumMg: 760, carbs: 35, fiber: 2, sugars: 5, addedSugars: 1, protein: 15 });
+    expect(r.servingUnit).toBe('g');
+    expect(r.count).toBe(9);
+    expect(r.doubts).toEqual({});
+  });
+
+  it('untangles a "g" read as 9, and letters read for digits, using the % Daily Value', async () => {
+    const r = await read('Serving size 2/3 cup (55g)\nCalories 230\nTotal Fat 89 10%\nSaturated Fat lg 5%\nTrans Fat Og\nSodium 160mg 7%\nTotal Carbohydrate 379 13%\nDietary Fiber 4g 14%\nTotal Sugars 12g\nIncludes 10g Added Sugars 20%\nProtein 39');
+    expect(r.values).toMatchObject({ fat: 8, satFat: 1, carbs: 37, protein: 3, sodiumMg: 160 });
+    // Protein has no % beside it, but the calories add up with 3 g and not with 39 g.
+    expect(r.doubts).toEqual({});
+  });
+
+  it('marks a number it could not confirm, and says why', async () => {
+    const r = await read('Serving size 1 bar (40g)\nCalories 190\nTotal Fat 7g 9%\nSodium 150mg 7%\nTotal Carbohydrate 23g 8%\nDietary Fiber 2g 1%\nTotal Sugars 59\nProtein 10g');
+    expect(r.values.fiber).toBe(2);
+    expect(r.doubts.fiber).toMatch(/1% Daily Value/);
+    // "59" can only be 5 g: 59 g of sugar would be more than the 23 g of carbohydrate.
+    expect(r.values.sugars).toBe(5);
+    expect(Object.keys(r.doubts)).toEqual(['fiber']);
+    // With nothing to settle it, the likelier reading is used and marked.
+    const alone = await read('Serving size 1 bar (60g)\nTotal Sugars 129');
+    expect(alone.values.sugars).toBe(12);
+    expect(alone.doubts.sugars).toMatch(/hard to read|unit/);
+  });
+
+  it('settles a "g" that was read twice, as in "169g", against the serving weight and the calories', async () => {
+    const peanut = await read('Serving size 2 Thsp (329)\nCalories 190\nTotal Fat 169g\nSaturated Fat 3g\nSodium 140mg\nTotal Carbohydrate 7g\nDietary Fiber 2g\nTotal Sugars 3g\nIncludes 2g Added Sugars\nProtein 7g');
+    expect(peanut.values).toEqual({ servingG: 32, kcal: 190, fat: 16, satFat: 3, sodiumMg: 140, carbs: 7, fiber: 2, sugars: 3, addedSugars: 2, protein: 7 });
+    expect(peanut.doubts).toEqual({});
+    const chili = await read('Serving size 1 cup (2459)\nCalories 290\nTotal Fat 9g 12%\nSaturated Fat 3.59 18%\nSodium 990mg 43%\nTotal Carbohydrate 31g 11%\nDietary Fiber 9g\nTotal Sugars 69g\nIncludes Og Added Sugars\nProtein 199g');
+    expect(chili.values).toEqual({ servingG: 245, kcal: 290, fat: 9, satFat: 3.5, sodiumMg: 990, carbs: 31, fiber: 9, sugars: 6, addedSugars: 0, protein: 19 });
+    expect(chili.doubts).toEqual({});
+  });
+
+  it('marks calories misread by one digit, and everything when only a few numbers were read', async () => {
+    const pizza = await read(panel.replace('Calories 350', 'Calories 390'));
+    expect(pizza.doubts.kcal).toMatch(/come to about 350/);
+    const blurry = await read('Nutrition\nFacts\nSatur ate § at 3 5g 18%\netary Fiber 9g Iw\nProtein 15g');
+    expect(blurry.hardToRead).toBe(true);
+    expect(Object.keys(blurry.doubts).sort()).toEqual(['fiber', 'protein']);
+    expect((await read(panel)).hardToRead).toBe(false);
+  });
+
+  it('reads a serving size whose words wrapped onto two lines', async () => {
+    expect((await read('Serving 2/3 cup\nsize (559)\nAmount per serving\ncalories230\nTotal Fat 8g 10%')).values).toMatchObject({ servingG: 55, kcal: 230, fat: 8 });
+    expect((await read('Amount per serving\nCalories 230\nTotal Fat 8g 10%')).values.servingG).toBe(null);
+    const wrapped = await read('Total Sugars 12g\nIncludes 10g 20%\nAdded Sugars\nProtein 3g');
+    expect(wrapped.values.addedSugars).toBe(10);
+    // As read from a blurry photo after sharpening: the point of "3.5g" lost, amounts wrapped, the g read as 9.
+    const blurry = await read('Serving 1cup\nsize (2459)\nCalories290\nSaturated Fat 359 18%\nSodium 990mg 43%\nTotal Carbohydrate 11%\n319\nDwetary Fiber 9g 32%\nTotal Sugars 69\nIncludes Og Added 0%\nSugars 00000\nProtein 199');
+    expect(blurry.values).toMatchObject({ servingG: 245, kcal: 290, satFat: 3.5, sodiumMg: 990, carbs: 31, fiber: 9, sugars: 6, addedSugars: 0 });
+    expect(blurry.doubts.satFat).toBeUndefined();
+    expect(blurry.doubts.sugars).toBeUndefined();
+  });
+
+  it('marks a part that is bigger than its whole, and calories that do not add up', async () => {
+    const r = await read('Serving size 30g\nCalories 400\nTotal Fat 2g\nSaturated Fat 8g\nTotal Carbohydrate 20g\nTotal Sugars 25g\nProtein 3g');
+    expect(r.doubts.satFat).toMatch(/higher than the total fat/);
+    expect(r.doubts.sugars).toMatch(/higher than the total carbohydrate/);
+    expect(r.doubts.kcal).toMatch(/come to about/);
+  });
+
+  it('reads a drink in millilitres, an older label, and "less than" amounts', async () => {
+    const soda = await read('Serving size 1 can (355 mL)\nCalories 140\nTotal Fat 0g 0%\nSodium 45mg 2%\nTotal Carbohydrate 39g 14%\nTotal Sugars 39g\nIncludes 39g Added Sugars 78%\nProtein 0g');
+    expect(soda.servingUnit).toBe('ml');
+    expect(soda.values).toMatchObject({ servingG: 355, sugars: 39, addedSugars: 39, satFat: null, fiber: null });
+    const old = await read('Serving Size 1 cup (228g)\nCalories 250 Calories from Fat 110\nTotal Fat 12g 18%\nSaturated Fat 3g 15%\nSodium 470mg 20%\nTotal Carbohydrate 31g 10%\nDietary Fiber 0g 0%\nSugars 5g\nProtein 5g\n* Percent Daily Values are based on a 2,000 calorie diet.');
+    expect(old.values).toMatchObject({ kcal: 250, fat: 12, carbs: 31, sugars: 5, addedSugars: null });
+    expect(old.doubts).toEqual({});
+    expect((await read('Calories 10\nTotal Fat 0g\nDietary Fiber <1g\nProtein less than 1g')).values).toMatchObject({ fiber: 0.5, protein: 0.5 });
+  });
+
+  it('finds no numbers in an ingredient list that happens to use the same words', async () => {
+    const { extractNutrition, hasPanel } = await import('../src/lib/panel-text.js');
+    const list = 'INGREDIENTS: WHEY PROTEIN ISOLATE, SODIUM NITRITE, DIETARY FIBER (OAT), TOTAL FAT FREE MILK, SUGARS.';
+    expect(extractNutrition(list).count).toBe(0);
+    expect(hasPanel(list)).toBe(false);
+    expect(hasPanel(panel)).toBe(true);
+  });
+
+  it('reads the numbers out of a real screenshot where the panel and the ingredients ran together', async () => {
+    const r = await read(readFileSync(new URL('./label-screenshot.txt', import.meta.url), 'utf8'));
+    expect(r.values).toMatchObject({ kcal: 350, fat: 17, satFat: 9, sodiumMg: 760, carbs: 35, fiber: 2, sugars: 5, addedSugars: 1, protein: 15 });
+  });
+});
+
+describe('reading a narrow Nutrition Facts panel', () => {
+  it('takes an amount that wrapped onto the next line, not the % left beside the label', async () => {
+    const { extractNutrition } = await import('../src/lib/panel-text.js');
+    const r = extractNutrition('Serving\nsize 1 cup\n(245g)\nCalories 290\nTotal Fat 9g 12%\nSaturated Fat 3.5g 18%\nSodium 990mg 43%\nTotal Carbohydrate 11%\n31g\nDietary Fiber 9g 32%\nTotal Sugars 6g\nIncludes 0g Added\nSugars 0%\nProtein 19g');
+    expect(r.values).toEqual({ servingG: 245, kcal: 290, fat: 9, satFat: 3.5, sodiumMg: 990, carbs: 31, fiber: 9, sugars: 6, addedSugars: 0, protein: 19 });
+    expect(r.doubts).toEqual({});
+  });
+});
+
+describe('two readings of one Nutrition Facts photo', () => {
+  const lines = (o) => `Serving size 1 cup (${o.serving ?? '245g'})\nCalories ${o.kcal ?? 290}\nTotal Fat ${o.fat ?? '9g 12%'}\nSaturated Fat 3.5g 18%\nSodium ${o.sodium ?? '990mg 43%'}\nTotal Carbohydrate 31g 11%\nDietary Fiber 9g 32%\nTotal Sugars 6g\nIncludes 0g Added Sugars 0%\nProtein ${o.protein ?? '19g'}`;
+  const both = async (a, b) => (await import('../src/lib/panel-text.js')).extractNutrition(a, b);
+
+  it('lets a confirmed number from one reading replace a doubted one from the other', async () => {
+    const r = await both(lines({ kcal: 390 }), lines({}));
+    expect(r.values.kcal).toBe(290);
+    expect(r.doubts).toEqual({});
+  });
+
+  it('fills a gap in one reading from the other', async () => {
+    const r = await both(lines({}).replace(/Sodium[^\n]*\n/, 'Sodvwum P90mg a%\n'), lines({}).replace(/Total Fat[^\n]*\n/, 'TowlFatdy 1am\n'));
+    expect(r.values).toMatchObject({ fat: 9, sodiumMg: 990 });
+    expect(r.count).toBe(9);
+  });
+
+  it('marks a number the two readings disagree on when nothing settles it', async () => {
+    const r = await both(lines({ sodium: '990mg' }), lines({ sodium: '390mg' }));
+    expect(r.doubts.sodiumMg).toMatch(/two readings of the photo gave 990 and 390|two readings of the photo gave 390 and 990/);
+  });
+
+  it('does not let a poor reading overrule a fuller one', async () => {
+    const r = await both('Nutrition\nFacts\netary Fiber 9g Iw\nProtein 15g', lines({ fat: 'x', protein: '199' }));
+    expect(r.values.protein).toBe(19);
+    expect(r.doubts.protein).toMatch(/two readings/);
+  });
+
+  it('asks for a second look only when the first reading left something open', async () => {
+    const { isSettled } = await import('../src/lib/panel-text.js');
+    expect(isSettled(lines({}))).toBe(true);
+    expect(isSettled(lines({ kcal: 390 }))).toBe(false);
+    expect(isSettled(lines({}).replace(/Protein[^\n]*/, ''))).toBe(false);
+    expect(isSettled(lines({}).replace(/Serving size[^\n]*\n/, ''))).toBe(false);
+  });
+});
+
+describe('sharpening a picture before a second reading', () => {
+  it('makes an edge steeper and leaves flat areas alone', async () => {
+    const { sharpenGrey } = await import('../src/lib/ocr.js');
+    const w = 20, h = 6;
+    const grey = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) grey[y * w + x] = x < 8 ? 60 : x < 12 ? 60 + (x - 7) * 30 : 180;
+    const before = Array.from(grey.slice(0, w));
+    sharpenGrey(grey, w, h, 2, 2);
+    expect(grey[0]).toBeCloseTo(60, 0);
+    expect(grey[19]).toBeCloseTo(180, 0);
+    expect(grey[7]).toBeLessThan(before[7]);
+    expect(grey[12]).toBeGreaterThan(before[12]);
+  });
+});

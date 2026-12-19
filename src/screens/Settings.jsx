@@ -3,7 +3,7 @@ import { useStore, go } from '../store.jsx';
 import { AllergyEditor, PenaltyEditor, GutEditor, ThemeEditor } from '../prefs.jsx';
 import { TopBar } from '../ui.jsx';
 import {
-  WEIGHTS, NUTRIENT_LINES, FIBER, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
+  WEIGHTS, NUTRIENT_LINES, FIBER, CARB_QUALITY, PANEL_CHECKS, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
   PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS, SOURCE_COMPARE,
 } from '../lib/rules.js';
 import { CATEGORY_POOL } from '../lib/categories.js';
@@ -169,6 +169,8 @@ export function About() {
           <li>Drinks use half of each sugar, sodium and saturated fat line. Milk counts as a drink; condensed, evaporated and powdered milk and infant formula do not.</li>
           <li>Drink labels often leave numbers out. A drink that lists no fiber is counted as having none. A drink that lists no saturated fat gets full points for it when its total fat is {NUTRIENT_LINES.satFat.low / 2} g per 100 ml or less, since saturated fat cannot exceed total fat.</li>
           <li>Sugar counts only when a sweetener or juice is in the ingredient list. When the label gives added sugar, that is the number used. If it says 0 while a sweetener is one of the first three ingredients and the food is sugary, all the sugar is counted and the entry is marked "Data in doubt".</li>
+          <li>The amount of carbohydrate is shown but never scored: oats, beans and fruit are high in it. What counts is its quality, which is added sugar and fiber.</li>
+          <li>For grain foods (bread, cereal, crackers, pasta) the fiber is judged against the carbohydrate instead of per 100 g. {CARB_QUALITY.full} g of fiber for every 10 g of carbohydrate, the ratio in whole wheat, earns the full {FIBER.points} points; {CARB_QUALITY.none} g or less earns none. A grain food here means one that gets at least half its calories from carbohydrate and has a grain among its first {CARB_QUALITY.mainIngredients} ingredients. The rule comes from studies that compared products, not from studies of health outcomes, and it moves a score by {FIBER.points} points at most.</li>
           <li>Nuts, seeds, their butters and olive oil are exempt from the saturated fat penalty.</li>
           <li>Powders are scored as mixed, not as dry powder.</li>
         </ul>
@@ -240,6 +242,19 @@ export function About() {
           <li>They count as disagreeing when a number differs by more than {Math.round(SOURCE_COMPARE.share * 100)}% (and more than rounding), when the ingredient lists share less than half their ingredients, or when the two would score {SOURCE_COMPARE.scoreGap} or more points apart.</li>
           <li>For allergies, an allergen is flagged when either source lists it.</li>
         </ul>
+      </div>
+
+      <h2>Numbers from a label photo</h2>
+      <div class="card">
+        <p class="small" style={{ margin: '0 0 8px' }}>A photo of the Nutrition Facts panel can fill in the numbers. Every number is shown for you to check, and one is marked when:</p>
+        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+          <li>it does not match the % Daily Value printed beside it;</li>
+          <li>a part is bigger than its whole, such as more sugar than carbohydrate;</li>
+          <li>the calories do not match the fat, carbohydrate and protein;</li>
+          <li>the photo was read twice, the second time sharpened, and the two readings differ;</li>
+          <li>fewer than {PANEL_CHECKS.fewNumbers} numbers could be read, which means the photo was hard to read.</li>
+        </ul>
+        <p class="small muted" style={{ margin: '8px 0 0' }}>A number that passes these checks can still be wrong. Panels with two columns of numbers are read by their first column only.</p>
       </div>
 
       <h2>Limits</h2>

@@ -15,7 +15,8 @@ and costs nothing to run.
 - **Protein rating** out of 100, shown automatically on protein drinks, powders, bars and snacks.
 - **Search** a food and see brands ranked best first, or pick one of about 30 food and drink categories to see its
   most-scanned products ranked.
-- **Label photo**: when a barcode is not in the database, photograph the ingredient list and the phone reads it.
+- **Label photo**: when a barcode is not in the database, or its entry is wrong, photograph the ingredient list and the
+  Nutrition Facts panel and the phone reads both. Numbers that fail a cross-check are marked for you to look at.
 - **History**, light and dark themes, and accent colors.
 
 The app never says a food is safe for an allergy. Always check the label.

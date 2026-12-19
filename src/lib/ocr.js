@@ -18,6 +18,11 @@ export function scaleFor(width, height) {
   return 1;
 }
 
+// A second look at a Nutrition Facts panel uses a sharpened copy of the picture. Sharpening rescues
+// an out-of-focus photo and can spoil a good one, so it is never used alone: the two readings are
+// compared number by number (see panel-text.js). The radius grows with the picture.
+const SHARPEN = { radiusPerPixel: 1 / 325, amount: 2 };
+
 /** @param crop {x, y, w, h} as fractions of the picture, or null for all of it */
 async function prepare(file, crop) {
   const bitmap = await createImageBitmap(file);
@@ -35,6 +40,81 @@ async function prepare(file, crop) {
   return canvas;
 }
 
+/** Sharpens grey values in place: each pixel is pushed away from the average of its surroundings. */
+export function sharpenGrey(grey, width, height, radius, amount) {
+  const n = radius * 2 + 1;
+  const at = (v, max) => Math.min(max - 1, Math.max(0, v));
+  // A box blur run twice, across and then down, is close to a soft blur and takes one pass per row.
+  const blur = (src) => {
+    const across = new Float32Array(width * height);
+    const out = new Float32Array(width * height);
+    for (let y = 0; y < height; y++) {
+      let sum = 0;
+      for (let x = -radius; x <= radius; x++) sum += src[y * width + at(x, width)];
+      for (let x = 0; x < width; x++) {
+        across[y * width + x] = sum / n;
+        sum += src[y * width + at(x + radius + 1, width)] - src[y * width + at(x - radius, width)];
+      }
+    }
+    for (let x = 0; x < width; x++) {
+      let sum = 0;
+      for (let y = -radius; y <= radius; y++) sum += across[at(y, height) * width + x];
+      for (let y = 0; y < height; y++) {
+        out[y * width + x] = sum / n;
+        sum += across[at(y + radius + 1, height) * width + x] - across[at(y - radius, height) * width + x];
+      }
+    }
+    return out;
+  };
+  const soft = blur(blur(grey));
+  for (let i = 0; i < grey.length; i++) grey[i] = Math.max(0, Math.min(255, grey[i] + amount * (grey[i] - soft[i])));
+  return grey;
+}
+
+/** A grey, sharpened copy of a prepared picture. */
+function sharpened(canvas) {
+  const copy = document.createElement('canvas');
+  copy.width = canvas.width;
+  copy.height = canvas.height;
+  const ctx = copy.getContext('2d');
+  ctx.drawImage(canvas, 0, 0);
+  const image = ctx.getImageData(0, 0, copy.width, copy.height);
+  const d = image.data;
+  const grey = new Float32Array(copy.width * copy.height);
+  for (let i = 0; i < grey.length; i++) grey[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+  const radius = Math.max(1, Math.round(Math.max(copy.width, copy.height) * SHARPEN.radiusPerPixel));
+  sharpenGrey(grey, copy.width, copy.height, radius, SHARPEN.amount);
+  for (let i = 0; i < grey.length; i++) { d[i * 4] = grey[i]; d[i * 4 + 1] = grey[i]; d[i * 4 + 2] = grey[i]; }
+  ctx.putImageData(image, 0, 0);
+  return copy;
+}
+
+/** Starts the reader, hands it to `job`, and always shuts it down again. `job` reports its own progress. */
+async function withReader(crop, onLoad, job) {
+  const base = new URL('ocr/', document.baseURI).href;
+  let recognizing = () => {};
+  const worker = await createWorker('eng', 1, {
+    workerPath: `${base}worker.min.js`,
+    corePath: `${base}core`,
+    langPath: `${base}lang`,
+    logger: (m) => {
+      if (m.status === 'recognizing text') recognizing(m.progress);
+      else if (typeof m.progress === 'number') onLoad(m.progress);
+    },
+  });
+  try {
+    await worker.setParameters({ tessedit_pageseg_mode: crop ? LAYOUT.markedPart : LAYOUT.wholePhoto });
+    const read = async (image, onProgress) => {
+      recognizing = onProgress;
+      const { data } = await worker.recognize(image, { rotateAuto: true });
+      return data.text || '';
+    };
+    return await job(read);
+  } finally {
+    await worker.terminate();
+  }
+}
+
 /**
  * @param {Blob} file the photo
  * @param {(fraction: number) => void} onProgress
@@ -42,24 +122,24 @@ async function prepare(file, crop) {
  * @returns {Promise<string>} the raw text found
  */
 export async function readText(file, onProgress = () => {}, crop = null) {
-  const base = new URL('ocr/', document.baseURI).href;
   const image = await prepare(file, crop);
-  const worker = await createWorker('eng', 1, {
-    workerPath: `${base}worker.min.js`,
-    corePath: `${base}core`,
-    langPath: `${base}lang`,
-    logger: (m) => {
-      if (m.status === 'recognizing text') onProgress(0.3 + m.progress * 0.7);
-      else if (typeof m.progress === 'number') onProgress(m.progress * 0.3);
-    },
+  return withReader(crop, (p) => onProgress(p * 0.3), (read) => read(image, (p) => onProgress(0.3 + p * 0.7)));
+}
+
+/**
+ * Reads a Nutrition Facts panel. When the first reading leaves anything open, the picture is
+ * read a second time, sharpened, so the two can be compared.
+ * @param {(text: string) => boolean} isSettled says whether a reading needs no second look
+ * @returns {Promise<{first: string, second: string}>} `second` is empty when one reading was enough
+ */
+export async function readPanel(file, onProgress = () => {}, crop = null, isSettled = () => false) {
+  const image = await prepare(file, crop);
+  return withReader(crop, (p) => onProgress(p * 0.2), async (read) => {
+    const first = await read(image, (p) => onProgress(0.2 + p * 0.4));
+    if (isSettled(first)) { onProgress(1); return { first, second: '' }; }
+    const second = await read(sharpened(image), (p) => onProgress(0.6 + p * 0.4));
+    return { first, second };
   });
-  try {
-    await worker.setParameters({ tessedit_pageseg_mode: crop ? LAYOUT.markedPart : LAYOUT.wholePhoto });
-    const { data } = await worker.recognize(image, { rotateAuto: true });
-    return data.text || '';
-  } finally {
-    await worker.terminate();
-  }
 }
 
 export { extractIngredients } from './label-text.js';

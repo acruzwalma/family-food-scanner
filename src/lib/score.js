@@ -2,7 +2,7 @@
 import { match, has, names } from './ingredients.js';
 import * as draw from './rows.js';
 import {
-  WEIGHTS, NOVA_POINTS, novaFourPoints, NUTRIENT_LINES, FIBER, SIMPLICITY_STEPS, BANDS,
+  WEIGHTS, NOVA_POINTS, novaFourPoints, NUTRIENT_LINES, FIBER, CARB_QUALITY, SIMPLICITY_STEPS, BANDS,
   POWDER_PREPARED_ML, POWDER_DEFAULT_SERVING_G, SCALE_HEADROOM, ADDED_SUGAR_ZERO, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES,
   UPF_MARKERS, CARBONATION, ADDED_SUGAR, JUICE, ADDED_SALT, ADDED_FAT, CULINARY, FORTIFICANT,
   HEALTHY_FAT_FIRST, UNHEALTHY_FAT, NUT_BUTTER_NAME,
@@ -164,6 +164,23 @@ export function addedSugarContradicted(added, sugars, parsed, lowLine) {
   return parsed.leaves.some((l) => l.top < 3 && !l.wrapper && ADDED_SUGAR.test(l.text));
 }
 
+/**
+ * A grain food that gets most of its calories from carbohydrate: bread, cereal, crackers, pasta.
+ * For these, fiber is judged against the carbohydrate. Drinks, fruit, beans and sweets are not included.
+ */
+export function carbRich(product, parsed, values) {
+  if (product.kind !== 'food') return false;
+  const carbs = num(values.carbs);
+  if (!carbs) return false;
+  let kcal = num(values.kcal);
+  if (!kcal && num(values.fat) !== null && num(values.protein) !== null) kcal = 4 * carbs + 4 * values.protein + 9 * values.fat;
+  if (!kcal || (4 * carbs) / kcal < CARB_QUALITY.energyShare) return false;
+  if (parsed.hasText) {
+    return parsed.leaves.some((l) => l.top < CARB_QUALITY.mainIngredients && CARB_QUALITY.grain.test(l.text) && !CARB_QUALITY.notGrain.test(l.text));
+  }
+  return (product.categoriesTags || []).some((t) => CARB_QUALITY.grainCategory.test(t.replace(/-/g, ' ')));
+}
+
 function scoreNutrition(product, parsed) {
   const max = WEIGHTS.nutrition;
   const basis = scoringBasis(product);
@@ -252,7 +269,18 @@ function scoreNutrition(product, parsed) {
   }
 
   const fiber = num(v.fiber);
-  if (fiber !== null) {
+  const carbs = num(v.carbs);
+  let judgedAgainstCarbs = false;
+  if (fiber !== null && carbRich(product, parsed, v)) {
+    judgedAgainstCarbs = true;
+    const per10 = (fiber / carbs) * 10;
+    const share = Math.max(0, Math.min(1, (per10 - CARB_QUALITY.none) / (CARB_QUALITY.full - CARB_QUALITY.none)));
+    earned += share * FIBER.points;
+    availableMax += FIBER.points;
+    details.push(`Fiber: ${round1(per10)} g per 10 g of carbohydrate (${round1(fiber)} g fiber, ${round1(carbs)} g carbohydrate ${basis.label})`);
+    rows.push(draw.scale({ id: 'carbQuality', label: 'Fiber per 10 g carbs', value: per10, unit: 'g', basis: '', marks: [CARB_QUALITY.none, CARB_QUALITY.full], better: 'more', headroom: SCALE_HEADROOM }));
+    rows.push(draw.note(`${round1(fiber)} g fiber for ${round1(carbs)} g carbohydrate ${basis.label}`));
+  } else if (fiber !== null) {
     earned += Math.min(1, fiber / FIBER.full) * FIBER.points;
     availableMax += FIBER.points;
     details.push(`Fiber: ${round1(fiber)} g ${basis.label}`);
@@ -261,13 +289,17 @@ function scoreNutrition(product, parsed) {
     availableMax += FIBER.points;
     note('Fiber: not listed, counted as none');
   }
+  // Shown so the number is not hidden, but never scored: it says nothing about quality by itself.
+  if (carbs !== null && !judgedAgainstCarbs) note(`Total carbohydrate: ${round1(carbs)} g ${basis.label}, shown for information and not scored`);
 
   if (availableMax === 0) return { available: false, max, points: 0, details: ['No nutrition numbers for this product'] };
   if (availableMax < max) {
     estimated = true;
     note('Some nutrition numbers are missing');
   }
-  const legend = 'Low earns full points and high earns none. For fiber it is the other way round: more is better.';
+  const legend = judgedAgainstCarbs
+    ? 'Low earns full points and high earns none. For fiber it is the other way round. This is a grain food, so its fiber is judged against its carbohydrate: 1 g of fiber for every 10 g of carbohydrate, as in whole wheat, earns full points. The amount of carbohydrate itself is not scored.'
+    : 'Low earns full points and high earns none. For fiber it is the other way round: more is better.';
   return { available: true, max, points: (earned / availableMax) * max, details, rows, legend, estimated };
 }
 

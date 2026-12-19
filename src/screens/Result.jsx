@@ -109,7 +109,8 @@ function Flag({ row }) {
 function PartRows({ rows, legend }) {
   const draw = { scale: Scale, steps: Steps, item: Flag };
   // Several amounts on the same basis: say "per 100 g" once, below, instead of on every line.
-  const bases = [...new Set(rows.filter((r) => r.kind === 'scale').map((r) => r.basis))];
+  // A ratio has no basis of its own and does not count.
+  const bases = [...new Set(rows.filter((r) => r.kind === 'scale' && r.basis).map((r) => r.basis))];
   const shared = rows.filter((r) => r.kind === 'scale').length > 1 && bases.length === 1 ? bases[0] : '';
   return (
     <div class="scales">

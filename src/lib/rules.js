@@ -19,6 +19,22 @@ export const NUTRIENT_LINES = {
   satFat: { points: 5, low: 1.5, high: 5 },
 };
 export const FIBER = { points: 5, full: 6, some: 3 }; // g per 100 g, more is better. `some` only labels the scale: points rise evenly from 0 to `full`.
+// Breads, cereals, crackers and other grain foods: fiber is judged against the carbohydrate, which
+// tells a whole-grain food from a refined one better than fiber alone. 1 g of fiber per 10 g of
+// carbohydrate is the ratio in whole wheat and earns full points; half that or less earns none.
+// It takes the place of the plain fiber line, so it is worth the same points.
+// Total carbohydrate itself is never scored: oats, beans and fruit are high in it.
+export const CARB_QUALITY = {
+  full: 1, none: 0.5, // g of fiber per 10 g of carbohydrate
+  // A food counts as "carb-rich" when at least half its calories come from carbohydrate...
+  energyShare: 0.5,
+  // ...and a grain is one of its first two ingredients. Starch used as a thickener does not count.
+  mainIngredients: 2,
+  grain: /\b(wheat|flour|semolina|durum|farina|rice|corn|popcorn|maize|masa|cornmeal|grits|oats?|oatmeal|barley|rye|millet|sorghum|spelt|kamut|farro|bulgur|couscous|quinoa|buckwheat|amaranth|teff|pasta|noodles?|breadcrumbs?|potato flakes|dehydrated potato(es)?)\b/,
+  notGrain: /syrup|\boil\b|sugar|sweetener|starch|\bfiber\b|gluten(?![- ]free)|protein|\bgerm\b|vinegar|extract|\bmilk\b/,
+  // Used only when a product has no ingredient list.
+  grainCategory: /bread|cereal|pasta|noodle|cracker|biscuit|cookie|cake|pastr|tortilla|pretzel|\brice\b|grain|granola|flour|bakery|waffle|pancake|bagel|muffin|popcorn/,
+};
 // Added sugar at or below this (g) counts as "listed as none" when checking it against the ingredients.
 export const ADDED_SUGAR_ZERO = 0.5;
 // How far each nutrient's scale is drawn past its last line, so the top zone has room.
@@ -215,6 +231,23 @@ export const PROTEIN_SNACK_NAME = /\b(bars?|bites?|balls?|cookies?|brownies?|waf
 export const PROTEIN_FIRST_INGREDIENT = /protein (isolate|concentrate|blend)|\bwhey\b|casein|collagen|\b(pea|soy|rice|hemp|milk|egg) protein/;
 
 // ---------------------------------------------------------------------------------------------
+// Reading a Nutrition Facts panel from a photo. The Daily Values are the ones US labels use to
+// print "% Daily Value"; they are used only to check a number against the percentage beside it.
+export const DAILY_VALUES = { fat: 78, satFat: 20, sodiumMg: 2300, carbs: 275, fiber: 28, addedSugars: 50 };
+// Packages printed before the 2020 label change used these instead; either set may match.
+export const OLD_DAILY_VALUES = { fat: 65, satFat: 20, sodiumMg: 2400, carbs: 300, fiber: 25 };
+export const PANEL_CHECKS = {
+  minNumbers: 3, // fewer numbers than this and the text is not treated as a panel
+  fullPanel: 9, // calories and the eight amounts: with all of them read and confirmed, one reading is enough
+  fewNumbers: 5, // fewer than this read from a photo and every one of them is marked for checking
+  partSlack: 0.5, // g a part may exceed its whole by, from rounding
+  // Calories may differ from 9/4/4 per gram by this much, or by this share, whichever is larger.
+  // Labels round every number, so a small gap is normal.
+  kcalSlack: 15,
+  kcalShare: 0.08,
+  kcalMaxPerServing: 1500,
+};
+
 // Data checks: when to tell the person to trust the package over the database entry.
 // These never change a score.
 export const DATA_CHECKS = {

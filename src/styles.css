@@ -290,3 +290,8 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 
 /* Lists of the person's own items in Settings */
 .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow: auto; }
+
+/* A number read from a photo that failed a cross-check: marked with a border, an icon-free note and text. */
+.field.doubt input { border-color: var(--poor); border-width: 2px; }
+.field-doubt { display: block; margin-top: 4px; color: var(--text); font-size: 0.8rem; line-height: 1.3; border-left: 3px solid var(--poor); padding-left: 6px; }
+.card.panel-read { background: var(--note-bg); }

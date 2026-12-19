@@ -6,7 +6,7 @@ import {
   WEIGHTS, NUTRITION, NUTRIENT_LINES, PORTION, VALUE, PROCESSING, VERDICTS, REASONS, SWEETENED_DRINK_SUGAR_SHARE, CARB_QUALITY, PANEL_CHECKS, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
   PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS, SOURCE_COMPARE,
 } from '../lib/rules.js';
-import { CATEGORY_POOL } from '../lib/categories.js';
+import { CATEGORY_POOL, ALLERGY_FILL } from '../lib/categories.js';
 import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections } from '../lib/corrections.js';
 
 /** Products entered or fixed from a label on this phone: see them, send them to someone, or bring some in. */
@@ -286,6 +286,7 @@ export function About() {
           <li>A typed search ranks the 50 most-scanned US products that match. A category ranks its {CATEGORY_POOL} most-scanned US products.</li>
           <li>Only products with complete data that passes the data checks are ranked against each other. A score marked "Estimated" or "Data in doubt" rests on partial or doubtful data and often reads too high, so those products are listed separately, below the ranked list.</li>
           <li>With an allergy switched on, products that contain it are left out of the ranking and listed separately underneath. In strict mode, so are products that may contain it or have no ingredient data. What stays carries no warning in the data, which is not a promise that it is free of the allergen. The "Leave out my allergens" button puts them back.</li>
+          <li>Where that would rank fewer than {ALLERGY_FILL.below} products, as with bread and gluten, the list is topped up with up to {ALLERGY_FILL.add} more from further down the category. The database is asked for products that do not declare the allergen, and each one is checked again here against its ingredient list.</li>
           <li>If an entry is wrong, open the product and choose "Correct it from the label". Your correction is kept on your phone and used in lists from then on.</li>
           <li>Categories come from the database, which files some products under the wrong one. The app leaves out those that are clearly something else, such as a pizza sauce under pizza or a protein powder under protein bars. A few still slip through.</li>
         </ul>

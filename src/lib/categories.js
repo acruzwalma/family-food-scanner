@@ -103,3 +103,7 @@ export const CATEGORY_GROUPS = [{ id: 'food', label: 'Foods' }, { id: 'drink', l
 // that many left once the misfiled ones are taken out.
 export const CATEGORY_POOL = 100;
 export const CATEGORY_FETCH = 150;
+// With an allergy switched on, a list that would rank fewer than `below` products is topped up:
+// the database is asked for this many more that do not declare the allergen, each is checked
+// here as well, and up to `add` of them join the list.
+export const ALLERGY_FILL = { below: 25, fetch: 150, add: 60 };

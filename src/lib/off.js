@@ -152,8 +152,25 @@ export function searchProducts(query, signal) {
  * The plain "sold in the US" tag is not enough here: many entries from other countries carry it too.
  * The database marks its US-scanned products per year, so the last three years are accepted.
  */
-export function searchCategory(tag, size, signal, year = new Date().getFullYear()) {
+function categoryQuery(tag, year) {
   const safe = String(tag).replace(/[^a-z0-9-]/g, '');
   const years = [year, year - 1, year - 2].map((y) => `"top-country-us-scans-${y}"`).join(' OR ');
-  return runSearch(`categories:"en:${safe}" popularity_tags:(${years})`, size, signal);
+  return `categories:"en:${safe}" popularity_tags:(${years})`;
+}
+
+export function searchCategory(tag, size, signal, year = new Date().getFullYear()) {
+  return runSearch(categoryQuery(tag, year), size, signal);
+}
+
+/**
+ * The same list with the products that declare an allergen left out, so that a category where
+ * nearly everything contains it (bread and gluten) still has something to rank. Many entries declare
+ * nothing at all, so what comes back is only a starting point: each product is still checked here.
+ * @param {string[]} allergenTags the database's tags, such as "en:gluten"
+ * @param {boolean} alsoTraces leave out products that say they may contain it too
+ */
+export function searchCategoryWithout(tag, allergenTags, alsoTraces, size, signal, year = new Date().getFullYear()) {
+  const tags = allergenTags.filter((t) => /^en:[a-z-]+$/.test(t)).map((t) => `"${t}"`).join(' OR ');
+  if (!tags) return Promise.resolve([]);
+  return runSearch(`${categoryQuery(tag, year)} -allergens:(${tags})${alsoTraces ? ` -traces:(${tags})` : ''}`, size, signal);
 }

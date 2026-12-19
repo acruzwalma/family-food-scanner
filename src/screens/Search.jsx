@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, go } from '../store.jsx';
-import { searchProducts, searchCategory } from '../lib/off.js';
-import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL, CATEGORY_FETCH, belongsIn } from '../lib/categories.js';
+import { searchProducts, searchCategory, searchCategoryWithout } from '../lib/off.js';
+import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL, CATEGORY_FETCH, ALLERGY_FILL, belongsIn } from '../lib/categories.js';
 import { analyze } from '../lib/analyze.js';
 import { rankRows, splitByAllergy } from '../lib/ranking.js';
 import { ALLERGENS } from '../lib/rules.js';
@@ -10,7 +10,8 @@ import { ScoreChip, Thumb, Spinner } from '../ui.jsx';
 // The last search stays on screen when you come back from a result.
 // A request is either words that were typed or a category that was picked.
 const NOTHING = { kind: 'none', value: '' };
-let last = { request: NOTHING, products: null };
+// `fill` remembers a top-up made for an allergy: which list and settings it was for, and how many it added.
+let last = { request: NOTHING, products: null, fill: null };
 const same = (a, b) => a.kind === b.kind && a.value === b.value;
 /** "gluten", "gluten or peanut", "gluten, peanut or milk". */
 const listOf = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`);
@@ -88,7 +89,7 @@ export function Search({ query: fromLink }) {
       : searchProducts(request.value, controller.signal);
     run
       .then((products) => {
-        last = { request, products };
+        last = { request, products, fill: null };
         setState({ status: 'ready', products, error: '' });
       })
       .catch((e) => {
@@ -109,6 +110,39 @@ export function Search({ query: fromLink }) {
   const sort = sortBy || autoSort;
 
   const split = useMemo(() => (hasAllergies && hideAllergens ? splitByAllergy(rows) : { kept: rows, leftOut: [] }), [rows, hasAllergies, hideAllergens]);
+
+  // A category where nearly everything carries the allergen (bread and gluten) would rank almost
+  // nothing. So the database is asked once for more of the category without it.
+  const allergyKey = Object.keys(ALLERGENS).filter((id) => settings.allergies[id] && settings.allergies[id] !== 'off').map((id) => `${id}:${settings.allergies[id]}`).join(',');
+  const fillKey = category && allergyKey ? `${category.id}|${allergyKey}` : '';
+  const [fill, setFill] = useState(last.fill);
+  useEffect(() => {
+    if (state.status !== 'ready' || !fillKey || !hideAllergens) return undefined;
+    if (fill && fill.key === fillKey) return undefined;
+    if (split.kept.length >= ALLERGY_FILL.below) { setFill({ key: fillKey, status: 'done', added: 0 }); return undefined; }
+    const controller = new AbortController();
+    const ids = Object.keys(ALLERGENS).filter((id) => settings.allergies[id] && settings.allergies[id] !== 'off');
+    const strict = ids.some((id) => settings.allergies[id] === 'strict');
+    setFill({ key: fillKey, status: 'loading', added: 0 });
+    searchCategoryWithout(category.tag, ids.flatMap((id) => ALLERGENS[id].searchTags || []), strict, ALLERGY_FILL.fetch, controller.signal)
+      .then((found) => {
+        const have = new Set(state.products.map((p) => p.code));
+        // The database only knows what was declared, so each one is checked here too before it joins the list.
+        const fresh = found
+          .filter((p) => !have.has(p.code) && belongsIn(category, p))
+          .filter((p) => splitByAllergy([analyze(custom[p.code] || p, settings, proteinOverride[p.code])]).kept.length === 1)
+          .slice(0, ALLERGY_FILL.add);
+        const done = { key: fillKey, status: 'done', added: fresh.length };
+        const products = [...state.products, ...fresh];
+        last = { request, products, fill: done };
+        setFill(done);
+        if (fresh.length) setState({ status: 'ready', products, error: '' });
+      })
+      .catch((e) => { if (e.name !== 'AbortError') setFill({ key: fillKey, status: 'failed', added: 0 }); });
+    return () => controller.abort();
+  }, [state.status, fillKey, hideAllergens, split.kept.length]);
+  const filled = fill && fill.key === fillKey ? fill : null;
+  const added = filled ? filled.added : 0;
   const groups = useMemo(() => rankRows(split.kept, sort), [split, sort]);
   // Those left out, best first, so they can still be looked through.
   const leftOut = useMemo(() => { const g = rankRows(split.leftOut, sort); return [...g.ranked, ...g.estimated, ...g.unscored]; }, [split, sort]);
@@ -131,7 +165,7 @@ export function Search({ query: fromLink }) {
     window.scrollTo(0, 0);
   };
   const clear = () => {
-    last = { request: NOTHING, products: null };
+    last = { request: NOTHING, products: null, fill: null };
     setText('');
     begin(NOTHING);
   };
@@ -188,6 +222,7 @@ export function Search({ query: fromLink }) {
       {state.status === 'ready' && rows.length === 0 && (
         <div class="card"><p>No products found for {category ? category.label.toLowerCase() : `"${request.value}"`}.</p><p class="muted small">Try a simpler word, or scan the barcode instead.</p></div>
       )}
+      {state.status === 'ready' && filled && filled.status === 'loading' && <p class="muted small" role="status">Looking further down the list for products without {listOf(myAllergens)}…</p>}
       {state.status === 'ready' && rows.length > 0 && shownCount === 0 && (
         <div class="card"><p class="muted" style={{ margin: 0 }}>{leftOut.length === rows.length ? `Every product here carries a warning for ${listOf(myAllergens)}. They are listed below.` : 'Every result is hidden by your filters.'}</p></div>
       )}
@@ -200,7 +235,9 @@ export function Search({ query: fromLink }) {
             </p>
           )}
           <p class="muted small">
-            {category ? `The ${rows.length} most-scanned US products in this category.` : `${rows.length} product${rows.length === 1 ? '' : 's'}.`}
+            {category
+              ? `The ${rows.length - added} most-scanned US products in this category${added ? `, and ${added} more from further down the list that carry no warning for ${listOf(myAllergens)}` : ''}.`
+              : `${rows.length} product${rows.length === 1 ? '' : 's'}.`}
             {' '}{groups.ranked.length > 0
               ? `${groups.ranked.length} with complete data, ranked best first${sort === 'protein' ? ' by protein rating' : ''}.`
               : 'None has complete data, so none is ranked.'}

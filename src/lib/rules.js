@@ -193,6 +193,8 @@ export const NUT_BUTTER_NAME = /(peanut|almond|cashew|sunflower|hazelnut|walnut|
 export const ALLERGENS = {
   gluten: {
     label: 'Gluten',
+    // How the food database tags it, for asking it to leave such products out of a list.
+    searchTags: ['en:gluten'],
     tag: /gluten|wheat|barley|rye|spelt|kamut|oats/,
     contains: /\bwheat\b(?![- ]free)|\bbarley\b|\brye\b|\bmalt(ed)?\b|\bspelt\b|semolina|\bdurum\b|\bfarro\b|kamut|khorasan|triticale|einkorn|\bemmer\b|bulgur|couscous|seitan|\bgraham\b|\bfarina\b|brewer'?s yeast|\bgluten\b(?![- ]free)/,
     // In US labeling, plain "flour" means wheat flour.
@@ -203,6 +205,7 @@ export const ALLERGENS = {
   },
   peanut: {
     label: 'Peanut',
+    searchTags: ['en:peanuts'],
     tag: /peanut/,
     contains: /\bpeanuts?\b(?![- ]free)|groundnut|arachis|monkey nuts?/,
     exact: null,

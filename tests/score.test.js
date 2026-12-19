@@ -1402,3 +1402,30 @@ describe('whole numbers that add up', () => {
     expect(wholeNumbers([14, 10, 6])).toEqual([14, 10, 6]);
   });
 });
+
+describe('topping up a category for an allergy', () => {
+  it('asks the database for the same category without products that declare the allergen', async () => {
+    const { searchCategoryWithout } = await import('../src/lib/off.js');
+    const asked = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = async (url) => { asked.push(new URL(url)); return { ok: true, status: 200, json: async () => ({ hits: [{ code: '9', product_name: 'Rice Bread', categories: ['en:breads'] }] }) }; };
+    try {
+      const found = await searchCategoryWithout('breads', ['en:gluten'], false, 150, undefined, 2026);
+      expect(asked[0].searchParams.get('q')).toBe('categories:"en:breads" popularity_tags:("top-country-us-scans-2026" OR "top-country-us-scans-2025" OR "top-country-us-scans-2024") -allergens:("en:gluten")');
+      expect(asked[0].searchParams.get('page_size')).toBe('150');
+      expect(found.map((p) => p.name)).toEqual(['Rice Bread']);
+      // Strict mode also leaves out products that say they may contain it.
+      await searchCategoryWithout('cereal-bars', ['en:gluten', 'en:peanuts'], true, 150, undefined, 2026);
+      expect(asked[1].searchParams.get('q')).toMatch(/ -allergens:\("en:gluten" OR "en:peanuts"\) -traces:\("en:gluten" OR "en:peanuts"\)$/);
+      // Nothing is asked when there is no tag to leave out, and odd input cannot reach the query.
+      expect(await searchCategoryWithout('breads', [], false, 150)).toEqual([]);
+      expect(await searchCategoryWithout('breads', ['en:gluten") OR x:("'], false, 150)).toEqual([]);
+      expect(asked.length).toBe(2);
+    } finally { globalThis.fetch = original; }
+  });
+
+  it('knows how the database tags each allergen the app can watch for', async () => {
+    const { ALLERGENS } = await import('../src/lib/rules.js');
+    for (const rule of Object.values(ALLERGENS)) expect(rule.searchTags.every((t) => /^en:[a-z-]+$/.test(t)) && rule.searchTags.length > 0).toBe(true);
+  });
+});

@@ -70,6 +70,7 @@ function Row({ r, rank, lead }) {
           {r.allergenSeverity === 'warn' && <span class="chip warn">⚠ Check label</span>}
           {r.quality.level === 'check' && <span class="chip">Data in doubt</span>}
           {p.corrects && <span class="chip">Your correction</span>}
+          {r.alike > 0 && <span class="chip">+{r.alike} more of the same</span>}
         </span>
       </span>
     </button>
@@ -86,7 +87,6 @@ export function Search({ query = '', cat = '', like = '' }) {
   const [state, setState] = useState({ status: start.kind === 'none' ? 'idle' : cached ? 'ready' : 'loading', products: cached || [], error: '', tag: cached ? last.tag : '' });
   // With an allergy switched on, products that carry a warning for it are left out of the ranking unless asked for.
   const [hideAllergens, setHideAllergens] = useState(true);
-  const [completeOnly, setCompleteOnly] = useState(false);
   const [sortBy, setSortBy] = useState(null); // null = automatic
   const [attempt, setAttempt] = useState(0);
   const category = request.kind === 'category' ? CATEGORIES.find((c) => c.id === request.value) : null;
@@ -175,13 +175,12 @@ export function Search({ query = '', cat = '', like = '' }) {
   const groups = useMemo(() => rankRows(split.kept, sort), [split, sort]);
   // Those left out, best first, so they can still be looked through.
   const leftOut = useMemo(() => { const g = rankRows(split.leftOut, sort); return [...g.ranked, ...g.estimated, ...g.unscored]; }, [split, sort]);
-  const shownCount = groups.ranked.length + (completeOnly ? 0 : groups.estimated.length + groups.unscored.length);
+  const shownCount = groups.ranked.length + groups.estimated.length + groups.unscored.length;
 
   const begin = (next) => {
     plainAddress();
     setSortBy(null);
     setHideAllergens(true);
-    setCompleteOnly(false);
     setRequest(next);
   };
   const submit = (e) => {
@@ -226,12 +225,11 @@ export function Search({ query = '', cat = '', like = '' }) {
         </div>
       )}
 
-      {state.status === 'ready' && rows.length > 0 && (
+      {state.status === 'ready' && rows.length > 0 && (hasAllergies || proteinCount > 0) && (
         <div class="toolbar">
           {hasAllergies && (
             <button class="toggle-chip" aria-pressed={String(hideAllergens)} onClick={() => setHideAllergens(!hideAllergens)}>Leave out my allergens</button>
           )}
-          <button class="toggle-chip" aria-pressed={String(completeOnly)} onClick={() => setCompleteOnly(!completeOnly)}>Complete data only</button>
           {proteinCount > 0 && (
             <button class="toggle-chip" aria-pressed={String(sort === 'protein')} onClick={() => setSortBy(sort === 'protein' ? 'health' : 'protein')}>Rank by protein rating</button>
           )}
@@ -266,7 +264,7 @@ export function Search({ query = '', cat = '', like = '' }) {
       )}
       {state.status === 'ready' && filled && filled.status === 'loading' && <p class="muted small" role="status">Looking further down the list for products without {listOf(myAllergens)}…</p>}
       {state.status === 'ready' && rows.length > 0 && shownCount === 0 && (
-        <div class="card"><p class="muted" style={{ margin: 0 }}>{leftOut.length === rows.length ? `Every product here carries a warning for ${listOf(myAllergens)}. They are listed below.` : 'Every result is hidden by your filters.'}</p></div>
+        <div class="card"><p class="muted" style={{ margin: 0 }}>Every product here carries a warning for {listOf(myAllergens)}. They are listed below.</p></div>
       )}
 
       {state.status === 'ready' && shownCount > 0 && (
@@ -283,25 +281,27 @@ export function Search({ query = '', cat = '', like = '' }) {
             {' '}{groups.ranked.length > 0
               ? `${groups.ranked.length} with complete data, ranked best first${sort === 'protein' ? ' by protein rating' : ''}.`
               : 'None has complete data, so none is ranked.'}
+            {groups.folded > 0 && ` ${groups.folded === 1 ? 'One repeat of the same product is' : `${groups.folded} repeats of the same product are`} folded into ${groups.folded === 1 ? 'its' : 'their'} first entry.`}
           </p>
           {groups.ranked.length > 0 && <div class="card flush">{groups.ranked.map((r, i) => <Row r={r} rank={i + 1} lead={sort} />)}</div>}
-          {!completeOnly && groups.estimated.length > 0 && (
-            <section>
-              <h2 style={{ margin: '16px 0 4px' }}>Incomplete or doubtful data ({groups.estimated.length})</h2>
+          {/* Kept folded away under the ranking, and opened when there is no ranking to show. */}
+          {groups.estimated.length > 0 && (
+            <details class="left-out tucked" open={groups.ranked.length === 0}>
+              <summary>Incomplete or doubtful data ({groups.estimated.length})</summary>
               <p class="muted small">These scores rest on partial data or on an entry that looks wrong, so they are not ranked against the list above. Highest first.</p>
               <div class="card flush">{groups.estimated.map((r) => <Row r={r} lead={sort} />)}</div>
-            </section>
+            </details>
           )}
-          {!completeOnly && groups.unscored.length > 0 && (
-            <section>
-              <h2 style={{ margin: '16px 0 4px' }}>{sort === 'protein' ? 'No protein rating' : 'No score'} ({groups.unscored.length})</h2>
+          {groups.unscored.length > 0 && (
+            <details class="left-out tucked" open={groups.ranked.length === 0 && groups.estimated.length === 0}>
+              <summary>{sort === 'protein' ? 'No protein rating' : 'No score'} ({groups.unscored.length})</summary>
               <div class="card flush">{groups.unscored.map((r) => <Row r={r} lead={sort} />)}</div>
-            </section>
+            </details>
           )}
         </div>
       )}
       {state.status === 'ready' && leftOut.length > 0 && (
-        <details class="left-out">
+        <details class="left-out allergy">
           <summary>Left out for your allergies ({leftOut.length})</summary>
           <p class="muted small">These contain {listOf(myAllergens)}, or your settings treat them as a warning. Highest score first.</p>
           <div class="card flush">{leftOut.map((r) => <Row r={r} lead={sort} />)}</div>

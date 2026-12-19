@@ -7,7 +7,7 @@ import { slide, countedIngredients } from '../src/lib/score.js';
 import { normalizeUsda } from '../src/lib/usda.js';
 import { detectKind, searchCategory, searchProducts } from '../src/lib/off.js';
 import { CATEGORIES, belongsIn, similarTo } from '../src/lib/categories.js';
-import { rankRows } from '../src/lib/ranking.js';
+import { rankRows, productKey } from '../src/lib/ranking.js';
 import { photoSizes } from '../src/lib/images.js';
 import { extractIngredients } from '../src/lib/label-text.js';
 import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections, cleanCorrection } from '../src/lib/corrections.js';
@@ -1605,5 +1605,58 @@ describe('tree nut allergy', () => {
     expect(a).toMatchObject({ status: 'unknown', severity: 'warn', message: 'Tree nut data missing, check the label' });
     expect(nut('Oats, sugar.').message).toBe('No tree nuts listed');
     expect(nut('Almonds.').message).toBe('Contains tree nuts');
+  });
+});
+
+describe('repeats of one product in a list', () => {
+  const entry = (code, name, brand, score, extra = {}) => ({ product: { code, name, brand }, health: { score, estimated: false }, isProtein: false, protein: null, allergenSeverity: null, ...extra });
+  const names = (list) => list.map((r) => `${r.product.code}${r.alike ? `+${r.alike}` : ''}`);
+
+  it('shows three box sizes of one cereal as one line, the most-scanned entry', () => {
+    const rows = [entry('oats', 'Quick Oats', 'Quaker', 91), entry('c1', 'Cheerios', 'General Mills', 82), entry('c2', 'Cheerios', 'General Mills', 82), entry('k', 'Berry Fruitful', 'Kashi', 82), entry('c3', 'Cheerios', 'General Mills', 82)];
+    const g = rankRows(rows, 'health');
+    expect(names(g.ranked)).toEqual(['oats', 'c1+2', 'k']);
+    expect(g.folded).toBe(2);
+    // The rows handed in are left as they were.
+    expect(rows[1].alike).toBeUndefined();
+  });
+
+  it('sees through capitals, pack sizes and the brand repeated in the name', () => {
+    const key = (name, brand) => productKey({ name, brand });
+    expect(key('CHEERIOS', 'general mills')).toBe(key('Cheerios', 'General Mills'));
+    expect(key('Cheerios Family Size', 'General Mills')).toBe(key('Cheerios', 'General Mills'));
+    expect(key('Kashi Whole Wheat Biscuits, Autumn Wheat', 'Kashi')).toBe(key('Whole Wheat Biscuits Autumn Wheat', 'kashi'));
+    expect(key('Kettle Cooked Potato Chips 14 oz', 'Cape Cod')).toBe(key('Kettle Cooked Potato Chips', 'Cape Cod'));
+    expect(key('Cheerios', 'General Mills')).not.toBe(key('Honey Nut Cheerios', 'General Mills'));
+    expect(key('Lime', 'LaCroix')).not.toBe(key('Key Lime', 'LaCroix'));
+    expect(key('Cheerios', '')).toBe('');
+  });
+
+  it('folds entries a point or two apart, and keeps apart those that differ by more', () => {
+    const g = rankRows([entry('a', 'Cinnamon Toast Crunch', 'General Mills', 28), entry('b', 'Cinnamon Toast Crunch', 'General Mills', 29), entry('c', 'Simply Granola', 'Quaker', 98), entry('d', 'Simply Granola', 'Quaker', 51)], 'health');
+    expect(names(g.ranked)).toEqual(['c', 'd', 'a+1']);
+  });
+
+  it('never folds different brands, different names, or products with no brand', () => {
+    const g = rankRows([entry('a', 'Cottage Cheese', 'Daisy', 80), entry('b', 'Cottage Cheese', "Breakstone's", 80), entry('c', 'Cottage Cheese', '', 80), entry('d', 'Cottage Cheese', '', 80), entry('e', 'Lime', 'LaCroix', 80), entry('f', 'Lemon', 'LaCroix', 80)], 'health');
+    expect(g.ranked).toHaveLength(6);
+    expect(g.folded).toBe(0);
+  });
+
+  it('does not fold a sound entry with a doubtful one, or across an allergy warning', () => {
+    const g = rankRows([entry('a', 'Cheerios', 'General Mills', 82), entry('b', 'Cheerios', 'General Mills', 82, { health: { score: 82, estimated: true } }), entry('c', 'Cheerios', 'General Mills', 82, { allergenSeverity: 'note' })], 'health');
+    expect(names(g.ranked)).toEqual(['a', 'c']);
+    expect(names(g.estimated)).toEqual(['b']);
+  });
+
+  it('folds repeats among products with no score as well', () => {
+    const g = rankRows([entry('a', 'Mystery Bar', 'Acme', null), entry('b', 'Mystery Bar', 'Acme', null)], 'health');
+    expect(names(g.unscored)).toEqual(['a+1']);
+  });
+
+  it('in a list ranked by protein rating, needs both numbers to agree', () => {
+    const bar = (code, health, protein) => entry(code, 'Protein Bar', 'Acme', health, { isProtein: true, protein: { score: protein, estimated: false } });
+    const g = rankRows([bar('a', 50, 70), bar('b', 51, 71), bar('c', 50, 40), bar('d', 20, 70)], 'protein');
+    expect(names(g.ranked)).toEqual(['a+1', 'd', 'c']);
   });
 });

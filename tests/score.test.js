@@ -12,7 +12,7 @@ import { detectKind, searchCategory, searchProducts } from '../src/lib/off.js';
 import { CATEGORIES, belongsIn, similarTo } from '../src/lib/categories.js';
 import { rankRows, productKey, looseKey } from '../src/lib/ranking.js';
 import { photoSizes } from '../src/lib/images.js';
-import { extractIngredients } from '../src/lib/label-text.js';
+import { extractIngredients, findHeading } from '../src/lib/label-text.js';
 import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections, cleanCorrection } from '../src/lib/corrections.js';
 import { readFileSync } from 'node:fs';
 import { combine } from '../src/lib/sources.js';
@@ -1909,5 +1909,40 @@ describe('an allergen line the reader broke up with a full stop', () => {
   it('still stops at what is plainly not part of it', () => {
     expect(extractIngredients('Ingredients: Oats, honey. May contain peanuts and wheat. Best by date on lid. Net Wt 12 oz')).toBe('Oats, honey. May contain peanuts and wheat.');
     expect(extractIngredients('Ingredients: Oats. May contain milk. Keep in a cool, dry place for 30 days.')).toBe('Oats. May contain milk.');
+  });
+});
+
+describe('finding the word "Ingredients" and taking the paragraph after it', () => {
+  const scanned = 'Nutrition Facts\nServing size 1 bar\nCalories 260\n\nINGREDIENTS: ORGANIC ROLLED OATS, ORGANIC BROWN RICE SYRUP,\nMACADAMIA NUTS, SALT.\n\nCONTAINS: SOY, MACADAMIA NUT. MAY CONTAIN: MILK.\n\nDISTRIBUTED BY EXAMPLE FOODS, EAST HANOVER, NJ\nCERTIFIED ORGANIC, NON-GMO';
+
+  it('keeps the list and the allergen lines after it, and nothing else', () => {
+    expect(extractIngredients(scanned)).toBe('ORGANIC ROLLED OATS, ORGANIC BROWN RICE SYRUP, MACADAMIA NUTS, SALT. CONTAINS: SOY, MACADAMIA NUT. MAY CONTAIN: MILK.');
+  });
+
+  it('stops at the end of the paragraph when what follows is something else', () => {
+    expect(extractIngredients('Ingredients: Oats, honey, sea salt.\n\nStore in a cool, dry place\n\nMay contain peanuts')).toBe('Oats, honey, sea salt.');
+    expect(extractIngredients('INGREDIENTS:\n\nOats, honey, sea salt.\n\nQuestions? Call us')).toBe('Oats, honey, sea salt.');
+  });
+
+  it('knows the heading without its colon, in the singular, and a letter or two out', () => {
+    for (const head of ['INGREDIENTS:', 'Ingredients', 'INGREDIENT:', 'Other ingredients:', 'INGREDIENIS:', 'NGREDIENTS:', 'lNGREDlENTS:']) {
+      expect(extractIngredients(`Net wt 12 oz ${head} Oats, honey, sea salt. Contains: milk.`), head).toBe('Oats, honey, sea salt. Contains: milk.');
+    }
+  });
+
+  it('is not taken in by the word used in passing', () => {
+    expect(findHeading('Oats, honey, salt. Contains a bioengineered food ingredient.')).toBeNull();
+    expect(findHeading('Made with simple ingredients you can trust')).toBeNull();
+    // The real heading wins over an earlier passing mention.
+    expect(extractIngredients('Made with real ingredients. INGREDIENTS: Oats, honey, sea salt.')).toBe('Oats, honey, sea salt.');
+    // A word that merely resembles it needs the colon.
+    expect(findHeading('Ingenuities Oats, honey, salt')).toBeNull();
+  });
+});
+
+describe('a gap in the middle of a list', () => {
+  it('is not its end unless the list has come to a full stop', () => {
+    expect(extractIngredients('Ingredients: Oats, honey,\n\nsea salt, enriched flour (wheat flour,\n\nniacin), sugar.\n\nBest by the date on the lid')).toBe('Oats, honey, sea salt, enriched flour (wheat flour, niacin), sugar.');
+    expect(extractIngredients('INGREDIENTS: WHEAT FLOUR, HYDROLYZED SOY AND CORN\n\n4% PROTEIN, PAPRIKA, DRIED ONION.\n\nKEEP FROZEN')).toBe('WHEAT FLOUR, HYDROLYZED SOY AND CORN 4% PROTEIN, PAPRIKA, DRIED ONION.');
   });
 });

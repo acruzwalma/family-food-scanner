@@ -138,6 +138,8 @@ export function Label({ code }) {
   // Came here to use the iPhone's own camera reader in the text box.
   const [scanHelp, setScanHelp] = useState(false);
   const [bigPreview, setBigPreview] = useState(false);
+  // The text was just tidied on the way to the next step, and is waiting for a second look.
+  const [tidied, setTidied] = useState(false);
   // Photos to keep with the product: the ones that were read, and one of the front if the person adds it.
   const [kept, setKept] = useState({});
   const [frontThumb, setFrontThumb] = useState('');
@@ -167,7 +169,7 @@ export function Label({ code }) {
     setError('');
     setProgress(0);
     try {
-      const [{ readList, extractIngredients }, { mendWords, assessReading, withMarkers, listLines }] = await Promise.all([import('../lib/ocr.js'), import('../lib/label-words.js')]);
+      const [{ readList, extractIngredients, findHeading }, { mendWords, assessReading, withMarkers, listLines }] = await Promise.all([import('../lib/ocr.js'), import('../lib/label-words.js')]);
       // A whole photo holds more than the list: the list's own lines are picked out before a reading is judged.
       const judge = (all) => assessReading(crop ? all : listLines(all));
       const { lines, picture } = await readList(photo, setProgress, crop, judge);
@@ -178,7 +180,7 @@ export function Label({ code }) {
       // A marked part is the list itself, so there may be no "Ingredients:" heading to look for.
       // With the word "Ingredients" not read, nothing shows that the list was read from its start: the
       // first line is often the hardest, and the reader can pass over it without a trace. So the start is marked.
-      const headed = /ingredients?\s*[:;.]/i.test(raw);
+      const headed = Boolean(findHeading(raw));
       const read = withMarkers(extractIngredients(judge(lines).text));
       const found = headed || !read || read.startsWith(UNREADABLE) ? read : `${UNREADABLE} ${read}`;
       const checked = mendWords(found);
@@ -199,13 +201,27 @@ export function Label({ code }) {
     }
   };
 
-  /** Looks the typed, scanned or pasted text over for misread words. */
+  /**
+   * Tidies typed, scanned or pasted text: keeps what follows the word "Ingredients", to the end of
+   * that paragraph, and mends misread words. Scanned text often brings the Nutrition Facts or the
+   * maker's address along. @returns {Promise<boolean>} whether anything changed
+   */
   const checkWords = async () => {
     const [{ extractIngredients }, { mendWords }] = await Promise.all([import('../lib/label-text.js'), import('../lib/label-words.js')]);
-    // Scanned text often brings the Nutrition Facts or the maker's address along: the list is picked out first.
     const checked = mendWords(extractIngredients(text) || text);
+    // Spacing does not count as a change worth a second look.
+    const bare = (t) => t.replace(/\s+/g, '');
+    const changed = bare(checked.text) !== bare(text);
     setText(checked.text);
-    setMended({ ...checked, original: text });
+    setMended({ ...checked, original: text, trimmed: checked.text.length < text.trim().length - 20 });
+    return changed;
+  };
+  /** Going on from the text: it is tidied first, every time, and if that changed it the person looks again. */
+  const onward = async () => {
+    setError('');
+    if (mended && mended.text === text) return setStep(3);
+    if (await checkWords()) return setTidied(true);
+    return setStep(3);
   };
 
   /** Text copied from elsewhere, such as from a photo in the phone's own photo app. */
@@ -385,6 +401,7 @@ export function Label({ code }) {
           </label>
           {noHeading && gap && readFrom && text.trimStart().startsWith(UNREADABLE) && <p class="muted small" style={{ margin: 0 }}>The first {UNREADABLE} is there because the word "Ingredients" was not read. Check the start of the list, then delete it.</p>}
           {text.trim() && !gap && (!mended || text !== mended.text) && <button class="btn block" onClick={checkWords}>Tidy up the text</button>}
+          {scanHelp && text.trim() && (!mended || text !== mended.text) && <p class="muted small" style={{ margin: 0 }}>Extra text is fine: only what follows the word "Ingredients" is kept.</p>}
           {mended && mended.changes.length > 0 && text === mended.text && (
             <div class="card word-check" role="status">
               <p style={{ margin: 0 }}><b>{mended.changes.length} word{mended.changes.length === 1 ? '' : 's'} corrected.</b> <button class="linkish" onClick={() => { setText(mended.original); setMended({ ...mended, changes: [], removed: [], text: mended.original }); }}>Undo</button></p>
@@ -423,7 +440,12 @@ export function Label({ code }) {
             <Segmented label="Kind of product" value={form.kind} onChange={(kind) => setForm((f) => ({ ...f, kind }))}
               options={[{ value: 'food', label: 'Food' }, { value: 'drink', label: 'Drink' }, { value: 'powder', label: 'Powder to mix' }]} />
           </div>
-          <button class="btn primary block" disabled={!text.trim() || gap} onClick={() => { setError(''); setStep(3); }}>Next</button>
+          {tidied && mended && text === mended.text && (
+            <p class="card word-check" role="status" style={{ margin: 0 }}>
+              <b>{mended.trimmed ? 'Kept only the ingredient list' : 'Tidied the text'}.</b> Check it once more, then tap Next. <button class="linkish" onClick={() => { setText(mended.original); setMended(null); setTidied(false); }}>Undo</button>
+            </p>
+          )}
+          <button class="btn primary block" disabled={!text.trim() || gap} onClick={onward}>Next</button>
           {!existing && <button class="btn quiet block" onClick={() => { setScanHelp(false); setStep(1); }}>{scanHelp ? 'Take a photo instead' : 'Retake the photo'}</button>}
         </div>
       )}

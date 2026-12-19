@@ -28,15 +28,67 @@ const PANEL = [
   new RegExp(String.raw`vit(?:amin)?\.?\s+[a-e]${WITH_UNIT}`, 'gi'),
 ];
 // Where a list ends when nothing else marks it.
-const END = /\b(contains\s+(a\s+)?bioengineered|the\s+%\s*daily|percent\s+daily\s+values|distributed\s+by|manufactured\s+(by|for)|dist\.\s+by|best\s+(by|before)|keep\s+(refrigerated|frozen)|net\s+wt|see\s+product\s+pack|\$\s*\d)/i;
+const END = /\b(contains\s+(a\s+)?bioengineered|the\s+%\s*daily|percent\s+daily\s+values|distributed\s+by|manufactured\s+(by|for)|dist\.\s+by|best\s+(by|before)|keep\s+(refrigerated|frozen|in\s+a)|store\s+in|refrigerate\s+after|questions\s*\?|net\s+wt|see\s+product\s+pack|\$\s*\d)/i;
 
 const ALLERGEN_STATEMENT = /^\s*(contains\s*:|may\s+contain|(made|manufactured|produced|processed|packaged)\s+(in|on)\b|allergens?\s*:)|\b(contains\s*:|may\s+contain\b)/i;
 
+// How a reader may spell the heading: a letter or two wrong, as in "INGREDIENIS:" or "NGREDIENTS:".
+const HEADING = { word: 'ingredients', off: 2, commasWithin: 220 };
+
+/** Letters added, dropped or changed between two short words. */
+function lettersOff(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = row;
+  }
+  return prev[b.length];
+}
+
+/**
+ * Finds the heading that opens the ingredient list: the word "Ingredients" or "Ingredient", with
+ * or without a colon, or a near miss of it before a colon. A label says "ingredient" elsewhere too
+ * ("contains a bioengineered food ingredient"), so the one chosen is the one a list follows:
+ * words with commas between them.
+ * @returns {{start: number, end: number} | null} where the heading is; the list begins at `end`
+ */
+export function findHeading(text) {
+  const t = String(text || '');
+  let best = null;
+  for (const m of t.matchAll(/([A-Za-z]{8,13})(\s*[:;.])?/g)) {
+    const word = m[1].toLowerCase();
+    const exact = /^ingredients?$/.test(word);
+    // A misspelt heading only counts with its colon.
+    if (!exact && !(m[2] && /[:;]/.test(m[2]) && lettersOff(word, HEADING.word) <= HEADING.off)) continue;
+    const after = t.slice(m.index + m[0].length);
+    const before = t.slice(Math.max(0, m.index - 30), m.index).toLowerCase();
+    if (/(bioengineered|food|following|these|of the)\s*$/.test(before) || after.trim().length < 6) continue;
+    const commas = (after.slice(0, HEADING.commasWithin).match(/,/g) || []).length;
+    const score = (m[2] && /[:;]/.test(m[2]) ? 2 : 0) + (commas >= 2 ? 2 : 0) + (exact ? 1 : 0);
+    if (score >= 2 && (!best || score > best.score)) best = { start: m.index, end: m.index + m[0].length, score };
+  }
+  return best && { start: best.start, end: best.end };
+}
+
 /** @param {string} text everything the photo contained @returns {string} the ingredient list, ready for the person to check */
 export function extractIngredients(text) {
-  let t = String(text || '').replace(/-\n(?=[a-z])/g, '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
-  const start = t.search(/ingredients?\s*[:;.]/i);
-  if (start >= 0) t = t.slice(start).replace(/^ingredients?\s*[:;.]\s*/i, '');
+  let whole = String(text || '');
+  // The list starts after its heading and runs to the end of that paragraph. Allergen statements
+  // set off in paragraphs of their own, straight after it, still belong to it.
+  const heading = findHeading(whole);
+  const start = heading ? 0 : -1;
+  if (heading) {
+    const paragraphs = whole.slice(heading.end).split(/\n[ \t]*\n/).filter((p) => p.trim());
+    // A gap in the text is the end of the list only where the list has plainly come to a stop: at a
+    // full stop. A text reader puts gaps in the middle of a list too, and cutting real ingredients
+    // off would be worse than letting a stray line through for the person to delete.
+    const finished = (soFar) => /[.!?]["')\]]?$/.test(soFar.trim());
+    let kept = 1;
+    while (kept < paragraphs.length && (!finished(paragraphs.slice(0, kept).join(' ')) || ALLERGEN_STATEMENT.test(paragraphs[kept].trimStart().slice(0, 60)))) kept += 1;
+    whole = paragraphs.slice(0, kept).join('\n');
+  }
+  let t = whole.replace(/-\n(?=[a-z])/g, '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
   for (const phrase of PANEL) t = t.replace(phrase, ' ');
   // Allergen statements close a list. Keep every one of them ("Contains: wheat." "May contain
   // peanuts." "Made in a facility that also processes tree nuts."), and stop after the last.

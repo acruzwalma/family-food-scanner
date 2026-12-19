@@ -233,4 +233,4 @@ export async function readList(file, onProgress = () => {}, crop = null, judge =
   return { lines, picture: image };
 }
 
-export { extractIngredients } from './label-text.js';
+export { extractIngredients, findHeading } from './label-text.js';

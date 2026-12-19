@@ -61,6 +61,8 @@ export function extractIngredients(text) {
     .replace(/[|\\]/g, 'l')
     // Leftovers from the panel's rules and columns: runs of dashes, and digits standing alone.
     .replace(/(^|\s)[—_=~-]{2,}(?=\s|$)/g, ' ')
+    // Marks read out of the package's edges and artwork, standing by themselves.
+    .replace(/(^|\s)[=<>~^*_©®§¥@#«»¢£°]+(?=\s|$)/g, ' ')
     .replace(/(^|\s)\d(?=\s+[A-Za-z(])(?!\s*%)/g, ' ');
   // A list printed in capitals has no lower-case words of its own: any that turn up are misread
   // bits of the panel.

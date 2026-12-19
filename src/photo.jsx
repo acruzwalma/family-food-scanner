@@ -2,6 +2,7 @@
 // first, and tapping it there zooms to full size, with dragging to move around.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { photoSizes, loadPhoto, bestReady, markPhotoReady } from './lib/images.js';
+import { KINDS, loadSavedPhoto } from './lib/photos.js';
 
 export function ProductPhoto({ src, name }) {
   const [open, setOpen] = useState(false);
@@ -21,7 +22,7 @@ export function ProductPhoto({ src, name }) {
   );
 }
 
-function PhotoViewer({ src, name, onClose }) {
+export function PhotoViewer({ src, name, onClose }) {
   const sizes = photoSizes(src);
   // Open at once with the sharpest photo already on the phone (at worst the small one, enlarged),
   // then swap in sharper ones as they arrive. Nothing waits on the slow photo server.
@@ -100,6 +101,54 @@ function PhotoViewer({ src, name, onClose }) {
         {zoomed ? 'Drag to move. Tap the photo to fit it to the screen.' : 'Tap the photo to zoom in.'}
         {sharpening && <span class="photo-status"> Loading a sharper photo…</span>}
       </p>
+    </div>
+  );
+}
+
+/**
+ * The photos the person took of a product, fetched from the phone's picture store.
+ * @param {{front?: boolean, ingredients?: boolean, panel?: boolean}} photos which ones the product has
+ * @returns {{front?: string, ingredients?: string, panel?: string}} an address for each one found
+ */
+export function useSavedPhotos(code, photos) {
+  const [urls, setUrls] = useState({});
+  const wanted = KINDS.filter((kind) => photos && photos[kind]).join(',');
+  useEffect(() => {
+    let live = true;
+    const made = [];
+    setUrls({});
+    if (!wanted) return undefined;
+    Promise.all(wanted.split(',').map(async (kind) => [kind, await loadSavedPhoto(code, kind)])).then((found) => {
+      if (!live) return;
+      const next = {};
+      for (const [kind, blob] of found) if (blob) { next[kind] = URL.createObjectURL(blob); made.push(next[kind]); }
+      setUrls(next);
+    });
+    return () => { live = false; for (const url of made) URL.revokeObjectURL(url); };
+  }, [code, wanted]);
+  return urls;
+}
+
+const CAPTION = { front: 'Front', ingredients: 'Ingredients', panel: 'Nutrition Facts' };
+
+/** The person's own photos of the label, small, each opening in the viewer. */
+export function OwnPhotos({ urls, name }) {
+  const [open, setOpen] = useState('');
+  const kinds = KINDS.filter((kind) => urls[kind]);
+  if (!kinds.length) return null;
+  return (
+    <div class="card">
+      <div style={{ fontWeight: 700, marginBottom: 8 }}>Your photos</div>
+      <div class="own-photos">
+        {kinds.map((kind) => (
+          <button onClick={() => setOpen(kind)} aria-label={`Enlarge your photo: ${CAPTION[kind]}`}>
+            <img src={urls[kind]} alt="" />
+            <span>{CAPTION[kind]}</span>
+          </button>
+        ))}
+      </div>
+      <p class="muted small" style={{ margin: '8px 0 0' }}>Kept on this phone only. Tap one to compare it with the details above.</p>
+      {open && urls[open] && <PhotoViewer src={urls[open]} name={`${name || 'the product'}: ${CAPTION[open].toLowerCase()}`} onClose={() => setOpen('')} />}
     </div>
   );
 }

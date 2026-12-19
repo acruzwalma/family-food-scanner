@@ -6,7 +6,8 @@ import { analyze } from '../lib/analyze.js';
 import { similarTo } from '../lib/categories.js';
 import { ALLERGENS } from '../lib/rules.js';
 import { ScoreRing, TopBar, Spinner } from '../ui.jsx';
-import { ProductPhoto } from '../photo.jsx';
+import { ProductPhoto, OwnPhotos, useSavedPhotos } from '../photo.jsx';
+import { deletePhotos } from '../lib/photos.js';
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -344,6 +345,8 @@ export function Result({ code, lead = 'health' }) {
   const store = useStore();
   const { settings, custom, history, proteinOverride } = store;
   const [state, setState] = useState({ status: 'loading', product: null, error: '' });
+  // The person's own photos of this product, if they added it or corrected it from a label.
+  const ownPhotos = useSavedPhotos(code, custom[code]?.photos);
 
   useEffect(() => {
     // A label-photo product, or one already looked up in this visit, is used as it is.
@@ -414,7 +417,7 @@ export function Result({ code, lead = 'health' }) {
       <AllergyBanners allergens={allergens} />
 
       <div class="product-head">
-        <ProductPhoto src={product.image} name={product.name} />
+        <ProductPhoto src={ownPhotos.front || product.image} name={product.name} />
         <div class="grow">
           <div class="product-name">{product.name || 'Unnamed product'}</div>
           <div class="muted small">{[product.brand, product.quantity].filter(Boolean).join(' · ')}</div>
@@ -473,6 +476,8 @@ export function Result({ code, lead = 'health' }) {
 
       {isProtein && !proteinFirst && <ProteinCard protein={protein} />}
 
+      <OwnPhotos urls={ownPhotos} name={product.name} />
+
       <h2 style={{ margin: '18px 0 8px' }}>Ingredients</h2>
       <div class="card ingredients">
         {product.ingredientsText ? highlight(product.ingredientsText, analysis) : <span class="muted">No ingredient list in the database for this product.</span>}
@@ -497,7 +502,7 @@ export function Result({ code, lead = 'health' }) {
         )}
         {product.corrects && (
           <p class="center small muted">
-            <button class="linkish" onClick={() => store.removeCustom(code)}>Remove my correction and use the database entry</button>
+            <button class="linkish" onClick={() => { deletePhotos(code); store.removeCustom(code); }}>Remove my correction and use the database entry</button>
           </p>
         )}
         <p class="center small muted">

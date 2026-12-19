@@ -33,7 +33,9 @@ The app never says a food is safe for an allergy. Always check the label.
   sources have a product the app cross-checks them and says where they disagree.
 - Every product is run through data checks that flag entries that look wrong. See "How the scores work" in the app.
 - Settings, history and label-photo products are stored on each phone. There is no server and no account.
-- Label photos are read on the phone and are not uploaded.
+- Label photos are read on the phone and are not uploaded. Misread words are mended against a list of ingredient words
+  (built by `scripts/build-ingredient-words.mjs`), a line that could not be read is marked for the person to fill in, and
+  the photos are kept with the product on the phone.
 - Every scoring rule and ingredient list is in `src/lib/rules.js`. The app's "How the scores work" page
   (Settings) shows the same rules in plain words.
 

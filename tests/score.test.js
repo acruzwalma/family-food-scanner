@@ -2,6 +2,9 @@ import { describe, it, expect } from 'vitest';
 import * as fx from './fixtures.js';
 import { analyze } from '../src/lib/analyze.js';
 import { DEFAULT_SETTINGS } from '../src/lib/storage.js';
+import { mendWords, nearest, assessReading, withMarkers, UNREADABLE, isKnown } from '../src/lib/label-words.js';
+import { flattenGrey } from '../src/lib/picture.js';
+import { keptSize } from '../src/lib/photos.js';
 import { parseIngredients } from '../src/lib/ingredients.js';
 import { slide, countedIngredients } from '../src/lib/score.js';
 import { normalizeUsda } from '../src/lib/usda.js';
@@ -1713,5 +1716,124 @@ describe('near-matching names for one product', () => {
     expect(looseKey({ name: 'Grapenuts', brand: '' })).toBe('');
     expect(looseKey({ name: 'Grape-Nuts Cereal', brand: 'Post' })).toBe(looseKey({ name: 'Grapenuts', brand: 'post' }));
     expect(looseKey({ name: '2% Cottage Cheese', brand: 'Daisy' })).not.toBe(looseKey({ name: '4% Cottage Cheese', brand: 'Daisy' }));
+  });
+});
+
+describe('mending misread words in a label photo', () => {
+  it('puts a misread word right when a real ingredient word is close', () => {
+    expect(nearest('MALTODEXTRlN')).toBe('maltodextrin');
+    expect(nearest('rnaltodextrin')).toBe('maltodextrin');
+    expect(nearest('R1BOFLAVIN')).toBe('riboflavin');
+    expect(nearest('HYDROWYZED')).toBe('hydrolyzed');
+    expect(nearest('FPROTEIN')).toBe('protein');
+    expect(nearest('UIL')).toBe('oil');
+    const r = mendWords('SUGAR, MALTODEXTRlN, SOYBEANOIL, MALTO DEXTRIN, Riboflavln.');
+    expect(r.text).toBe('SUGAR, MALTODEXTRIN, SOYBEAN OIL, MALTODEXTRIN, Riboflavin.');
+    expect(r.changes.map((c) => `${c.from}>${c.to}`)).toEqual(['MALTO DEXTRIN>MALTODEXTRIN', 'MALTODEXTRlN>MALTODEXTRIN', 'SOYBEANOIL>SOYBEAN OIL', 'Riboflavln>Riboflavin']);
+  });
+
+  it('leaves real words alone, including ones that are no ingredient', () => {
+    const text = "Cow's milk, browned butter, unpeeled tomatoes, patties, signature breakfast blend, vitamin B12, FD&C Red 40, 2% or less of: salt.";
+    const r = mendWords(text);
+    expect(r.text).toBe(text);
+    expect(r.changes).toEqual([]);
+    expect(isKnown('maltodextrin') && isKnown('breakfast') && !isKnown('xqzwv')).toBe(true);
+  });
+
+  it('does not guess: a word with nothing close is left and pointed out', () => {
+    const r = mendWords('PEANUTS, UoaaTen, XQZWV, SALT.');
+    expect(r.text).toBe('PEANUTS, UoaaTen, XQZWV, SALT.');
+    expect(r.doubts).toEqual(['UoaaTen', 'XQZWV']);
+    // A short word is only changed by one look-alike letter into a very common word.
+    expect(nearest('tir')).toBe('');
+    expect(nearest('BER')).toBe('');
+  });
+
+  it('takes out stray letters and keeps the punctuation', () => {
+    const r = mendWords('SALT, qz SUGAR (CANE), x WATER.');
+    expect(r.text).toBe('SALT, SUGAR (CANE), x WATER.'.replace(' x', ''));
+    expect(r.removed).toEqual(['qz', 'x']);
+  });
+});
+
+describe('a line of a label photo that could not be read', () => {
+  const line = (text, confidence) => ({ text, confidence });
+  const good = [line('PROTEIN ISOLATE (MILK), PALM KERNEL OIL, WATER, WHEY PROTEIN CONCENTRATE', 88), line('VEGETABLE OIL (PALM KERNEL OIL, SOYBEAN OIL), SKIM MILK, SALT, LECITHIN', 90)];
+
+  it('is marked for the person to fill in, not passed on as nonsense and not dropped', () => {
+    const a = assessReading([line('oe Coats or JULUDLL LURN TIGER, PERNUT EE Pr ET TST ATE', 31), ...good]);
+    expect(a.gaps).toBe(1);
+    expect(a.good).toBe(false);
+    expect(withMarkers(a.text)).toMatch(/^\[could not read this line\] PROTEIN ISOLATE/);
+    expect(withMarkers(a.text)).not.toMatch(/JULUDLL/);
+  });
+
+  it('counts a clean reading as good and leaves it whole', () => {
+    const a = assessReading(good);
+    expect(a).toMatchObject({ gaps: 0, good: true });
+    expect(a.text).toBe(good.map((l) => l.text).join('\n'));
+  });
+
+  it('prefers the reading with more real words and fewer gaps', () => {
+    const nonsense = assessReading([line('PRU Yr SUL AIA', 11), line('POATE i IN iN', 35), line('JURA LUN TAIND', 20)]);
+    const partly = assessReading([line('oe Coats or JULUDLL LURN TIGER PERNUT', 30), ...good]);
+    expect(assessReading(good).score).toBeGreaterThan(partly.score);
+    expect(partly.score).toBeGreaterThan(nonsense.score);
+  });
+
+  it('ignores specks, and a ragged line cut off by the bottom of the box', () => {
+    const a = assessReading([line('; |', 20), ...good, line('Niinntinne ar ecnmmants', 26)]);
+    expect(a.gaps).toBe(0);
+    expect(a.text).toBe(good.map((l) => l.text).join('\n'));
+  });
+
+  it('survives the word check with its marker intact', () => {
+    const r = mendWords(`${UNREADABLE} PROTEIN ISOLATE, HYDROWYZED WHEY`);
+    expect(r.text).toBe(`${UNREADABLE} PROTEIN ISOLATE, HYDROLYZED WHEY`);
+  });
+
+  it('keeps the marker through the step that picks the list out of the text', () => {
+    const a = assessReading([line('oe Coats or JULUDLL LURN TIGER, PERNUT EE Pr ET TST ATE', 31), ...good, line('CONTAINS: PEANUTS, MILK, SOY.', 92)]);
+    expect(withMarkers(extractIngredients(a.text))).toBe(`${UNREADABLE} PROTEIN ISOLATE (MILK), PALM KERNEL OIL, WATER, WHEY PROTEIN CONCENTRATE VEGETABLE OIL (PALM KERNEL OIL, SOYBEAN OIL), SKIM MILK, SALT, LECITHIN CONTAINS: PEANUTS, MILK, SOY.`);
+  });
+
+  it('drops marks read out of the edges of a wrapper', () => {
+    expect(extractIngredients('= SUGAR, SALT, > WATER. = CONTAINS: MILK.')).toBe('SUGAR, SALT, WATER. CONTAINS: MILK.');
+  });
+});
+
+describe('cleaning a label photo up for the reader', () => {
+  // A strip of "print" on a background lit unevenly from left to right.
+  const picture = (paper, ink) => {
+    const w = 120, h = 60; const g = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const light = 0.5 + 0.5 * (x / w);
+      const isInk = y % 12 >= 3 && y % 12 <= 7 && x % 10 < 5;
+      g[y * w + x] = (isInk ? ink : paper) * light;
+    }
+    return { g, w, h, at: (x, y) => g[y * w + x] };
+  };
+
+  it('evens out the light: paper comes out white and print black, in shade and in the light', () => {
+    const p = picture(220, 60);
+    const r = flattenGrey(p.g, p.w, p.h);
+    expect(r.pale).toBe(false);
+    for (const x of [12, 62, 112]) { expect(p.at(x, 17)).toBeLessThan(90); expect(p.at(x + 5, 22)).toBeGreaterThan(200); }
+  });
+
+  it('turns pale print on a dark wrapper into dark print on white', () => {
+    const p = picture(50, 230);
+    const r = flattenGrey(p.g, p.w, p.h);
+    expect(r.pale).toBe(true);
+    expect(p.at(62, 17)).toBeLessThan(90);
+    expect(p.at(67, 22)).toBeGreaterThan(200);
+  });
+});
+
+describe('photos kept with a product', () => {
+  it('are brought down to a size that still shows the small print, and never enlarged', () => {
+    expect(keptSize(4032, 3024, 1600)).toEqual({ width: 1600, height: 1200 });
+    expect(keptSize(3024, 4032, 1600)).toEqual({ width: 1200, height: 1600 });
+    expect(keptSize(800, 600, 1600)).toEqual({ width: 800, height: 600 });
   });
 });

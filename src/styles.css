@@ -373,3 +373,25 @@ details.part summary.ps .part-meter { grid-area: 3 / 1 / 4 / -1; height: 6px; bo
 /* The way back to the categories from a list: a full-size button, easy to hit with a thumb. */
 .btn.back-home { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px 0 14px; font-weight: 600; }
 .btn.back-home span { font-size: 1.4rem; line-height: 1; transform: translateY(-1px); }
+
+/* What the word check changed in a label photo's text. */
+.word-check, .word-doubts { margin: 0; font-size: 0.92rem; }
+.word-changes { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.word-changes s { color: var(--muted); }
+.word-doubts { border-left: 4px solid var(--warn, #d9a400); }
+.word-gap { border-left: 4px solid var(--danger, #d64545); font-size: 0.92rem; }
+.scan-help ol { margin: 8px 0; padding-left: 20px; display: grid; gap: 4px; }
+.btn.two-line { flex-direction: column; gap: 2px; padding-top: 10px; padding-bottom: 10px; height: auto; }
+.btn.two-line small { font-weight: 500; font-size: 0.8rem; opacity: 0.85; }
+.read-from { margin: 0; }
+.read-from button { display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.read-from img { display: block; width: 100%; max-height: 150px; object-fit: contain; }
+.read-from.big img { max-height: none; }
+.front-photo { display: flex; gap: 8px; align-items: center; }
+.front-photo img { width: 52px; height: 52px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+.front-photo .btn { flex: 1; }
+/* The person's own photos of a product, on its result screen. */
+.own-photos { display: flex; gap: 10px; flex-wrap: wrap; }
+.own-photos button { padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); width: 96px; }
+.own-photos img { display: block; width: 96px; height: 96px; object-fit: cover; }
+.own-photos span { display: block; font-size: 0.75rem; padding: 3px 4px; color: var(--muted); }

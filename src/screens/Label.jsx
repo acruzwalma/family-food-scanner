@@ -10,6 +10,11 @@ const toNum = (v) => {
 const show = (v) => (v === null || v === undefined ? '' : String(Math.round(v * 10) / 10));
 
 const clamp = (v) => Math.max(0, Math.min(1, v));
+// The marker the word check leaves where a line of a photo could not be read (see label-words.js).
+// Kept here as well so that the big word list is only loaded when a photo is read.
+const UNREADABLE = '[could not read this line]';
+// The iPhone and iPad have a camera reader built into every text box.
+const IPHONE = typeof navigator !== 'undefined' && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 
 // The numbers a Nutrition Facts panel gives, and the form field each one fills.
 const PANEL_FIELDS = { servingG: 'serving', kcal: 'kcal', fat: 'fat', satFat: 'satFat', sodiumMg: 'sodium', carbs: 'carbs', fiber: 'fiber', sugars: 'sugars', addedSugars: 'addedSugars', protein: 'protein' };
@@ -102,7 +107,24 @@ export function Label({ code }) {
   }));
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.currentTarget.type === 'checkbox' ? e.currentTarget.checked : e.currentTarget.value }));
 
+  // What the word check did to the text that was read: words mended, stray letters dropped, words to check.
+  const [mended, setMended] = useState(null);
   const [photo, setPhoto] = useState(null);
+  const [readFrom, setReadFrom] = useState('');
+  const [noHeading, setNoHeading] = useState(false);
+  // Came here to use the iPhone's own camera reader in the text box.
+  const [scanHelp, setScanHelp] = useState(false);
+  const [bigPreview, setBigPreview] = useState(false);
+  // Photos to keep with the product: the ones that were read, and one of the front if the person adds it.
+  const [kept, setKept] = useState({});
+  const [frontThumb, setFrontThumb] = useState('');
+  const keep = (kind, file) => setKept((k) => ({ ...k, [kind]: file }));
+  const onFront = async (e) => {
+    const file = e.currentTarget.files && e.currentTarget.files[0];
+    if (!file) return;
+    keep('front', file);
+    try { const { thumbnail } = await import('../lib/photos.js'); setFrontThumb(await thumbnail(file)); } catch { setFrontThumb(''); }
+  };
   // The Nutrition Facts panel: a photo of it waiting to be marked, the text of an ingredient photo
   // that showed the panel too, and what the last reading filled in.
   const [panelPhoto, setPanelPhoto] = useState(null);
@@ -122,11 +144,19 @@ export function Label({ code }) {
     setError('');
     setProgress(0);
     try {
-      const { readText, extractIngredients } = await import('../lib/ocr.js');
-      const raw = await readText(photo, setProgress, crop);
+      const [{ readList, extractIngredients }, { mendWords, assessReading, withMarkers }] = await Promise.all([import('../lib/ocr.js'), import('../lib/label-words.js')]);
+      const { lines, picture } = await readList(photo, setProgress, crop, assessReading);
+      keep('ingredients', photo);
+      // The part of the photo that was read, shown beside the text so the two can be compared.
+      setReadFrom(picture.toDataURL('image/jpeg', 0.8));
+      const raw = lines.map((l) => l.text).join('\n');
       // A marked part is the list itself, so there may be no "Ingredients:" heading to look for.
-      const found = extractIngredients(raw);
-      setText(found);
+      const found = withMarkers(extractIngredients(assessReading(lines).text));
+      const checked = mendWords(found);
+      setText(checked.text);
+      setMended({ ...checked, original: found });
+      // With no heading in what was read, the top line of the box may have been missed.
+      setNoHeading(!/ingredients?\s*[:;.]/i.test(raw));
       // A whole photo, such as a screenshot of a shop page, often shows the Nutrition Facts as well.
       setPanelText(!crop && hasPanel(raw) ? raw : '');
       if (!found) setError('No text could be read from that photo. Try again in better light, or type the ingredients.');
@@ -140,13 +170,24 @@ export function Label({ code }) {
     }
   };
 
+  /** Looks the typed, scanned or pasted text over for misread words. */
+  const checkWords = async () => {
+    const { mendWords } = await import('../lib/label-words.js');
+    const checked = mendWords(text);
+    setText(checked.text);
+    setMended({ ...checked, original: text });
+  };
+
   /** Text copied from elsewhere, such as from a photo in the phone's own photo app. */
   const paste = async () => {
     let pasted = '';
     try { pasted = await navigator.clipboard.readText(); } catch { /* the phone said no, or has no such feature */ }
     if (pasted.trim()) {
-      const { extractIngredients } = await import('../lib/label-text.js');
-      setText(extractIngredients(pasted));
+      const [{ extractIngredients }, { mendWords }] = await Promise.all([import('../lib/label-text.js'), import('../lib/label-words.js')]);
+      const found = extractIngredients(pasted);
+      const checked = mendWords(found);
+      setText(checked.text);
+      setMended({ ...checked, original: found });
       setError('');
     } else {
       setError('Nothing could be pasted automatically. Press and hold in the box below and choose Paste.');
@@ -179,6 +220,7 @@ export function Label({ code }) {
     try {
       const { readPanel } = await import('../lib/ocr.js');
       const { first, second } = await readPanel(panelPhoto, setProgress, crop, isSettled);
+      keep('panel', panelPhoto);
       fill(first, second);
     } catch {
       setError('The photo could not be read. You can type the numbers instead.');
@@ -194,7 +236,15 @@ export function Label({ code }) {
     if (pasted.trim()) { setError(''); fill(pasted); } else setError('Nothing could be pasted. Copy the text of the Nutrition Facts panel first, for example from a photo in the Photos app.');
   };
 
-  const finish = () => {
+  const finish = async () => {
+    // The photos go into the phone's picture store first, so the product can say which it has.
+    const photos = { ...(existing?.photos || {}) };
+    if (Object.keys(kept).length) {
+      try {
+        const { savePhoto, shrink } = await import('../lib/photos.js');
+        for (const [kind, file] of Object.entries(kept)) photos[kind] = await savePhoto(code, kind, await shrink(file));
+      } catch { /* the product is saved without its photos */ }
+    }
     const serving = toNum(form.serving);
     const perServing = {
       kcal: toNum(form.kcal), fat: toNum(form.fat), satFat: toNum(form.satFat), sodiumMg: toNum(form.sodium), carbs: toNum(form.carbs),
@@ -206,7 +256,8 @@ export function Label({ code }) {
       code, name: form.name.trim() || 'Product from label photo',
       // What the database knew that a label photo does not replace: brand, photo, categories.
       // Its allergen declarations are kept too, since they can only add a warning.
-      brand: from?.brand || '', image: from?.image || '', quantity: from?.quantity || '',
+      // A photo of the front taken here stands in for the database's picture.
+      brand: from?.brand || '', image: (photos.front && frontThumb) || from?.image || '', quantity: from?.quantity || '', photos,
       ingredientsText: text.trim(), ingredientsCount: null, novaGroup: null, additivesTags: [],
       allergensTags: from?.allergensTags || [], tracesTags: from?.tracesTags || [],
       labelsTags: from?.labelsTags || [], categoriesTags: from?.categoriesTags || [],
@@ -220,6 +271,8 @@ export function Label({ code }) {
     go(`/product/${code}`);
   };
 
+  const gaps = text.split(UNREADABLE).length - 1;
+  const gap = gaps > 0;
   const unit = form.kind === 'drink' ? 'ml' : 'g';
   const numbersNeedServing = !toNum(form.serving) && Object.values(PANEL_FIELDS).some((k) => k !== 'serving' && toNum(form[k]) !== null) && form.kind !== 'powder';
   const doubtAbout = (k) => (filled?.doubts?.[k] && filled.doubts[k].value === form[k] ? filled.doubts[k].why : '');
@@ -241,7 +294,7 @@ export function Label({ code }) {
           <h2>{photo && !busy ? '1. Mark the ingredient list' : '1. Photo the ingredient list'}</h2>
           {/* Once a photo is chosen, the picture needs the room. */}
           {!photo && known && <p class="card" style={{ margin: 0 }}>You are correcting <b>{known.name || 'this product'}</b> on this phone. Its name and nutrition numbers are copied in for you to check. The food database itself is not changed.</p>}
-          {!photo && <p class="muted">Fill the frame with the ingredients, keep the package flat, and avoid glare. A screenshot of the label works too. The photo is read on your phone and is not uploaded anywhere.</p>}
+          {!photo && <p class="muted">Fill the frame with the ingredients, flatten the wrapper so no line bends away, and avoid glare. A screenshot of the label works too. The photo is read on your phone and is not uploaded anywhere.</p>}
           {busy ? (
             <div class="card">
               <p>Reading the label… {Math.round(progress * 100)}%</p>
@@ -252,7 +305,13 @@ export function Label({ code }) {
             <MarkArea file={photo} lead="Drag a box around the ingredient list." hint="Leave out the nutrition panel. Reading only the list gives the best result." onRead={read} onCancel={() => setPhoto(null)} />
           ) : (
             <div class="stack">
-              <label class="btn primary block">
+              {IPHONE && (
+                <button class="btn primary block two-line" onClick={() => { setScanHelp(true); setReadFrom(''); setStep(2); }}>
+                  Scan with the iPhone camera
+                  <small>The most accurate way. Reads the label straight into the text box.</small>
+                </button>
+              )}
+              <label class={`btn block${IPHONE ? '' : ' primary'}`}>
                 Take a photo
                 <input type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} />
               </label>
@@ -272,20 +331,81 @@ export function Label({ code }) {
           <h2>2. Check the text</h2>
           <p class="muted">Fix any misread words. Keep "contains" and "may contain" statements: the allergy check uses them.</p>
           {error && <p class="error">{error}</p>}
+          {scanHelp && !text.trim() && (
+            <div class="card scan-help">
+              <b>Scan the label with the iPhone camera</b>
+              <ol>
+                <li>Tap inside the <b>Ingredients</b> box below.</li>
+                <li>Tap in the box once more and choose <b>Scan Text</b>. It can also show as a small icon of lines inside a frame.</li>
+                <li>Point the camera at the ingredients. The text appears in the box as you aim.</li>
+                <li>Tap <b>Insert</b>.</li>
+              </ol>
+              <p class="muted small" style={{ margin: 0 }}>This is the iPhone's own reader, so the app cannot open it for you. If Scan Text is not offered, go back and take a photo instead.</p>
+            </div>
+          )}
+          {readFrom && (
+            <figure class={`read-from${bigPreview ? ' big' : ''}`}>
+              <button onClick={() => setBigPreview(!bigPreview)} aria-label={bigPreview ? 'Make the picture smaller' : 'Make the picture bigger'}><img src={readFrom} alt="The part of the photo that was read" /></button>
+              <figcaption class="muted small">The part of the photo that was read. Tap it to {bigPreview ? 'shrink' : 'enlarge'}.</figcaption>
+            </figure>
+          )}
+          {gap && (
+            <p class="card word-gap" role="alert" style={{ margin: 0 }}>
+              <b>{gaps === 1 ? 'One line' : `${gaps} lines`} could not be read.</b> {gaps === 1 ? 'It is' : 'Each is'} marked <i>{UNREADABLE}</i> in the text. Replace {gaps === 1 ? 'it' : 'each one'} with what the package says before you go on{IPHONE ? ': delete the marker, then tap there and choose Scan Text to read just that line with the camera' : ''}.
+            </p>
+          )}
           <label class="field"><span>Ingredients</span>
             <textarea value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder="Peanuts, salt." />
           </label>
-          <p class="muted small" style={{ margin: 0 }}>On an iPhone you can also press and hold in the box and choose Scan Text to read the label with the camera, or copy the text from a photo in the Photos app and paste it here.</p>
+          {noHeading && !gap && readFrom && <p class="muted small" style={{ margin: 0 }}>The word "Ingredients" was not in what was read, so the start of the list may be missing. Compare the first line with the package.</p>}
+          {text.trim() && !gap && (!mended || text !== mended.text) && <button class="btn block" onClick={checkWords}>Check for misread words</button>}
+          {mended && (mended.changes.length > 0 || mended.removed.length > 0) && text === mended.text && (
+            <div class="card word-check" role="status">
+              <p style={{ margin: 0 }}>
+                <b>{mended.changes.length > 0 ? `${mended.changes.length} misread word${mended.changes.length === 1 ? ' was' : 's were'} put right` : 'Stray letters were taken out'}.</b>{' '}
+                {mended.changes.length > 0 && mended.removed.length > 0 && `${mended.removed.length} stray letter${mended.removed.length === 1 ? ' was' : 's were'} taken out. `}
+                Check {mended.changes.length === 1 ? 'it' : 'them'} against the package.
+              </p>
+              {mended.changes.length > 0 && (
+                <ul class="word-changes">
+                  {mended.changes.slice(0, 12).map((c) => <li><s>{c.from}</s> <span aria-hidden="true">→</span> <b>{c.to}</b></li>)}
+                  {mended.changes.length > 12 && <li class="muted">and {mended.changes.length - 12} more</li>}
+                </ul>
+              )}
+              <button class="linkish" onClick={() => { setText(mended.original); setMended({ ...mended, changes: [], removed: [], text: mended.original }); }}>Undo, and show the text exactly as it was read</button>
+            </div>
+          )}
+          {mended && mended.doubts.filter((w) => text.includes(w)).length > 0 && (
+            <p class="card word-doubts" role="status" style={{ margin: 0 }}>
+              <b>Not recognized as ingredient words:</b> {mended.doubts.filter((w) => text.includes(w)).slice(0, 15).join(', ')}{mended.doubts.filter((w) => text.includes(w)).length > 15 ? ' and more' : ''}. They may be right, or misread: compare them with the package.
+            </p>
+          )}
+          {IPHONE && !scanHelp && <p class="muted small" style={{ margin: 0 }}>To read a line with the iPhone's own camera reader, tap in the box, tap once more, and choose Scan Text.</p>}
           <label class="field"><span>Product name <small>(optional)</small></span>
             <input type="text" value={form.name} onInput={set('name')} placeholder="Brand and product" />
           </label>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: 4 }}>Photo of the front <small class="muted" style={{ fontWeight: 400 }}>(optional)</small></div>
+            <div class="front-photo">
+              {frontThumb && <img src={frontThumb} alt="The front of the package" />}
+              <label class="btn">
+                {kept.front ? 'Retake' : 'Take a photo'}
+                <input type="file" accept="image/*" capture="environment" onChange={onFront} style={{ display: 'none' }} />
+              </label>
+              <label class="btn">
+                Choose
+                <input type="file" accept="image/*" onChange={onFront} style={{ display: 'none' }} />
+              </label>
+            </div>
+            <p class="muted small" style={{ margin: '6px 0 0' }}>Shown as the product's picture. The label photos you read are kept with the product too. All of them stay on this phone.</p>
+          </div>
           <div>
             <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: 4 }}>What is it?</div>
             <Segmented label="Kind of product" value={form.kind} onChange={(kind) => setForm((f) => ({ ...f, kind }))}
               options={[{ value: 'food', label: 'Food' }, { value: 'drink', label: 'Drink' }, { value: 'powder', label: 'Powder to mix' }]} />
           </div>
-          <button class="btn primary block" disabled={!text.trim()} onClick={() => { setError(''); setStep(3); }}>Next</button>
-          {!existing && <button class="btn quiet block" onClick={() => setStep(1)}>Retake the photo</button>}
+          <button class="btn primary block" disabled={!text.trim() || gap} onClick={() => { setError(''); setStep(3); }}>Next</button>
+          {!existing && <button class="btn quiet block" onClick={() => { setScanHelp(false); setStep(1); }}>{scanHelp ? 'Take a photo instead' : 'Retake the photo'}</button>}
         </div>
       )}
 

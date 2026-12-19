@@ -1278,3 +1278,28 @@ describe('the three parts of the health score', () => {
     });
   });
 });
+
+describe('search lists with an allergy switched on', () => {
+  const settingsFor = (allergies) => ({ allergies, penalties: {}, gut: { enabled: false, triggers: [] } });
+  const peanutButter = { ...fx.naturalPB };
+  const oats = { ...fx.oats };
+  const mayContain = { ...fx.oats, code: 'x1', name: 'Granola', ingredientsText: 'Oats, honey. May contain peanuts.' };
+  const noData = { ...fx.noData };
+
+  it('leaves out what contains the allergen, and in strict mode what may contain it or has no data', async () => {
+    const { splitByAllergy } = await import('../src/lib/ranking.js');
+    const names = (rows) => rows.map((r) => r.product.name);
+    const relaxed = splitByAllergy([peanutButter, oats, mayContain, noData].map((p) => analyze(p, settingsFor({ peanut: 'relaxed' }))));
+    expect(names(relaxed.leftOut)).toEqual([peanutButter.name]);
+    expect(names(relaxed.kept)).toEqual([oats.name, mayContain.name, noData.name]);
+    const strict = splitByAllergy([peanutButter, oats, mayContain, noData].map((p) => analyze(p, settingsFor({ peanut: 'strict' }))));
+    expect(names(strict.leftOut)).toEqual([peanutButter.name, mayContain.name, noData.name]);
+    expect(names(strict.kept)).toEqual([oats.name]);
+  });
+
+  it('leaves nothing out when no allergy is switched on', async () => {
+    const { splitByAllergy } = await import('../src/lib/ranking.js');
+    const rows = [peanutButter, oats].map((p) => analyze(p, settingsFor({ peanut: 'off', gluten: 'off' })));
+    expect(splitByAllergy(rows).leftOut).toEqual([]);
+  });
+});

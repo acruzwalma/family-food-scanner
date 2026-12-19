@@ -3,7 +3,8 @@ import { useStore, go } from '../store.jsx';
 import { searchProducts, searchCategory } from '../lib/off.js';
 import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL, CATEGORY_FETCH, belongsIn } from '../lib/categories.js';
 import { analyze } from '../lib/analyze.js';
-import { rankRows } from '../lib/ranking.js';
+import { rankRows, splitByAllergy } from '../lib/ranking.js';
+import { ALLERGENS } from '../lib/rules.js';
 import { ScoreChip, Thumb, Spinner } from '../ui.jsx';
 
 // The last search stays on screen when you come back from a result.
@@ -11,6 +12,8 @@ import { ScoreChip, Thumb, Spinner } from '../ui.jsx';
 const NOTHING = { kind: 'none', value: '' };
 let last = { request: NOTHING, products: null };
 const same = (a, b) => a.kind === b.kind && a.value === b.value;
+/** "gluten", "gluten or peanut", "gluten, peanut or milk". */
+const listOf = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`);
 
 /**
  * One product in a list. In a list ranked by protein rating, the protein rating is the main
@@ -61,7 +64,8 @@ export function Search({ query: fromLink }) {
   // Start on the right screen straight away, so the category tiles never flash before a search loads.
   const cached = start.kind !== 'none' && same(start, last.request) && last.products;
   const [state, setState] = useState({ status: start.kind === 'none' ? 'idle' : cached ? 'ready' : 'loading', products: cached || [], error: '' });
-  const [hideAllergens, setHideAllergens] = useState(false);
+  // With an allergy switched on, products that carry a warning for it are left out of the ranking unless asked for.
+  const [hideAllergens, setHideAllergens] = useState(true);
   const [completeOnly, setCompleteOnly] = useState(false);
   const [sortBy, setSortBy] = useState(null); // null = automatic
   const [attempt, setAttempt] = useState(0);
@@ -99,19 +103,20 @@ export function Search({ query: fromLink }) {
     [state.products, settings, proteinOverride, custom],
   );
   const proteinCount = rows.filter((r) => r.isProtein && r.protein.score !== null).length;
-  const hasAllergies = Object.values(settings.allergies).some((m) => m !== 'off');
+  const myAllergens = Object.keys(ALLERGENS).filter((id) => settings.allergies[id] && settings.allergies[id] !== 'off').map((id) => ALLERGENS[id].label.toLowerCase());
+  const hasAllergies = myAllergens.length > 0;
   const autoSort = proteinCount > 0 && proteinCount >= rows.length / 2 ? 'protein' : 'health';
   const sort = sortBy || autoSort;
 
-  const groups = useMemo(
-    () => rankRows(rows.filter((r) => !hideAllergens || !['danger', 'warn'].includes(r.allergenSeverity)), sort),
-    [rows, hideAllergens, sort],
-  );
+  const split = useMemo(() => (hasAllergies && hideAllergens ? splitByAllergy(rows) : { kept: rows, leftOut: [] }), [rows, hasAllergies, hideAllergens]);
+  const groups = useMemo(() => rankRows(split.kept, sort), [split, sort]);
+  // Those left out, best first, so they can still be looked through.
+  const leftOut = useMemo(() => { const g = rankRows(split.leftOut, sort); return [...g.ranked, ...g.estimated, ...g.unscored]; }, [split, sort]);
   const shownCount = groups.ranked.length + (completeOnly ? 0 : groups.estimated.length + groups.unscored.length);
 
   const begin = (next) => {
     setSortBy(null);
-    setHideAllergens(false);
+    setHideAllergens(true);
     setCompleteOnly(false);
     setRequest(next);
   };
@@ -151,7 +156,7 @@ export function Search({ query: fromLink }) {
       {state.status === 'ready' && rows.length > 0 && (
         <div class="toolbar">
           {hasAllergies && (
-            <button class="toggle-chip" aria-pressed={String(hideAllergens)} onClick={() => setHideAllergens(!hideAllergens)}>Hide my allergens</button>
+            <button class="toggle-chip" aria-pressed={String(hideAllergens)} onClick={() => setHideAllergens(!hideAllergens)}>Leave out my allergens</button>
           )}
           <button class="toggle-chip" aria-pressed={String(completeOnly)} onClick={() => setCompleteOnly(!completeOnly)}>Complete data only</button>
           {proteinCount > 0 && (
@@ -183,10 +188,17 @@ export function Search({ query: fromLink }) {
       {state.status === 'ready' && rows.length === 0 && (
         <div class="card"><p>No products found for {category ? category.label.toLowerCase() : `"${request.value}"`}.</p><p class="muted small">Try a simpler word, or scan the barcode instead.</p></div>
       )}
-      {state.status === 'ready' && rows.length > 0 && shownCount === 0 && <div class="card"><p class="muted">Every result is hidden by your filters.</p></div>}
+      {state.status === 'ready' && rows.length > 0 && shownCount === 0 && (
+        <div class="card"><p class="muted" style={{ margin: 0 }}>{leftOut.length === rows.length ? `Every product here carries a warning for ${listOf(myAllergens)}. They are listed below.` : 'Every result is hidden by your filters.'}</p></div>
+      )}
 
       {state.status === 'ready' && shownCount > 0 && (
         <div>
+          {leftOut.length > 0 && (
+            <p class="card allergy-note" role="status">
+              <b>{leftOut.length} left out for {listOf(myAllergens)}.</b> The rest carry no warning in the data, which is not a promise that they are free of it. Always read the label.
+            </p>
+          )}
           <p class="muted small">
             {category ? `The ${rows.length} most-scanned US products in this category.` : `${rows.length} product${rows.length === 1 ? '' : 's'}.`}
             {' '}{groups.ranked.length > 0
@@ -208,6 +220,13 @@ export function Search({ query: fromLink }) {
             </section>
           )}
         </div>
+      )}
+      {state.status === 'ready' && leftOut.length > 0 && (
+        <details class="left-out">
+          <summary>Left out for your allergies ({leftOut.length})</summary>
+          <p class="muted small">These contain {listOf(myAllergens)}, or your settings treat them as a warning. Highest score first.</p>
+          <div class="card flush">{leftOut.map((r) => <Row r={r} lead={sort} />)}</div>
+        </details>
       )}
     </div>
   );

@@ -18,3 +18,13 @@ export function rankRows(rows, sort = 'health') {
     unscored: rowsOf(scored.filter((x) => x.score === null)),
   };
 }
+
+/**
+ * Splits a list by the person's allergies. A product that contains one of their allergens, or
+ * that their settings say to treat as a warning (traces or no data, in strict mode), is left out
+ * of the ranking. What is kept is not thereby safe: it only carries no warning in the data.
+ */
+export function splitByAllergy(rows) {
+  const leftOut = (r) => r.allergenSeverity === 'danger' || r.allergenSeverity === 'warn';
+  return { kept: rows.filter((r) => !leftOut(r)), leftOut: rows.filter(leftOut) };
+}

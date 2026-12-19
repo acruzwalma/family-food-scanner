@@ -299,3 +299,8 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 /* A heading for one side of a score part ("To limit", "What it gives"), with its points. */
 .scale-headline { display: flex; justify-content: space-between; align-items: baseline; margin: 6px 0 10px; padding-bottom: 4px; border-bottom: 1px solid var(--border); font-size: 0.86rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
 .scale-headline span { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text); }
+
+/* Search lists with an allergy switched on. */
+.card.allergy-note { background: var(--note-bg); border-left: 4px solid var(--warn); font-size: 0.9rem; margin: 0 0 10px; }
+.left-out { margin-top: 18px; }
+.left-out > summary { cursor: pointer; font-weight: 700; padding: 10px 2px; }

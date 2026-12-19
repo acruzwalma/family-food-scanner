@@ -33,6 +33,15 @@ export const WORDS = {
   // its words are real, or when hardly any are real whatever the reader thought. Lines of fewer
   // than `lineWords` words are too short to judge that way.
   lineConfidence: 60,
+  // A single word the reader was less sure of than this is treated as not read. On a real photo of
+  // a curved wrapper the wrong words at the ends of each line scored 50 or less, the right ones 61 or more.
+  wordConfidence: 55,
+  sureFloor: 5,
+  sureLine: 90,
+  sureLength: 6,
+  // A line of an ingredient list has at least this many ingredient words and commas.
+  listWords: 3,
+  listCommas: 2,
   lineShare: 0.3,
   lineWords: 3,
   // A word must be at least this long to be split in two, and each half this long.
@@ -201,16 +210,49 @@ export function mendWords(text) {
   return { text: out, changes, removed, doubts };
 }
 
-// Stands in for a line the reader could not make out, until the text is shown to the person.
+// Stands in for something the reader could not make out, until the text is shown to the person.
 // One character with no letters in it, so that nothing along the way takes it for a word.
 const GAP = '\u2047';
-export const UNREADABLE = '[could not read this line]';
-export const withMarkers = (text) => String(text || '').split(GAP).map((t) => t.trim()).join(` ${UNREADABLE} `).trim();
+export const UNREADABLE = '[?]';
+// Gaps with nothing but punctuation between them are one gap.
+export const withMarkers = (text) => String(text || '').replace(new RegExp(`${GAP}([\\s,.;:]*${GAP})+`, 'g'), GAP)
+  .split(GAP).map((t) => t.trim()).join(` ${UNREADABLE} `).replace(/\s+/g, ' ').trim();
+
+// A long ingredient word does not come out of a smudge by chance, so one is kept even when the
+// reader was unsure of it ("ISOMALTO-OLIGOSACCHARIDES"). Short ones do ("SET", "ATE"), and are not.
+const surelyRead = (word) => {
+  const parts = fold(word.text.replace(/[^A-Za-z\u00c0-\u024f]+/g, ' ').trim()).length ? word.text.split(/[^A-Za-z\u00c0-\u024f]+/).filter(Boolean) : [];
+  return word.confidence >= WORDS.sureFloor && parts.length > 0 && parts.every((part) => part.length >= WORDS.sureLength && RANK.has(fold(part)));
+};
 
 /**
- * Goes through a reading of a photo line by line. A line the reader could not make out is neither
- * passed on as nonsense nor dropped without a word: it is replaced by a gap, for the person to fill.
- * @param {{text: string, confidence: number}[]} lines
+ * From a reading of a whole photo, the lines that make up the ingredient list. A label carries
+ * much else (the Nutrition Facts, the maker's address), and a list can be told from it without
+ * its heading, which is often the hardest word on the package to read: its lines are full of
+ * ingredient words with commas between them.
+ */
+export function listLines(lines) {
+  const all = lines || [];
+  if (all.some((l) => /ingredients?\s*[:;.]/i.test(l.text || ''))) return all;
+  const listy = (l) => {
+    const text = l.text || '';
+    const words = (text.match(/[A-Za-z\u00c0-\u024f]{4,}/g) || []).filter((w) => RANK.has(fold(w))).length;
+    return words >= WORDS.listWords && (text.match(/,/g) || []).length >= WORDS.listCommas;
+  };
+  const first = all.findIndex(listy);
+  if (first < 0) return all;
+  let last = first;
+  for (let i = first; i < all.length; i++) if (listy(all[i]) || /\b(contains|may contain)\b/i.test(all[i].text || '')) last = i;
+  // A line above that the reader could not make out may be the first line of the list: it is kept, to be marked.
+  const above = first > 0 && all[first - 1].confidence < WORDS.lineConfidence ? first - 1 : first;
+  return all.slice(above, last + 1);
+}
+
+/**
+ * Goes through a reading of a photo. Whatever the reader could not make out (a whole line, or
+ * the few words at the end of one where a wrapper curves away) is neither passed on as nonsense
+ * nor dropped without a word: it is replaced by a gap, for the person to fill.
+ * @param {{text: string, confidence: number, cut?: boolean, words?: {text: string, confidence: number}[]}[]} lines
  * @returns {{text: string, good: boolean, score: number, gaps: number}} `score` rises with real words
  *   and falls with unreal words and gaps; `good` means nothing more needs trying
  */
@@ -218,7 +260,7 @@ export function assessReading(lines) {
   const out = [];
   let real = 0;
   let unreal = 0;
-  let gaps = 0;
+  const gap = () => { if (out[out.length - 1] !== GAP) out.push(GAP); };
   for (const line of lines || []) {
     const words = (line.text || '').match(/[A-Za-z\u00c0-\u024f]{3,}/g) || [];
     const known = words.filter(isKnown).length;
@@ -226,16 +268,41 @@ export function assessReading(lines) {
     // A few specks or symbols, and nothing that is a word: not a line of the list.
     if (words.length < WORDS.lineWords && !known) continue;
     const lost = words.length >= WORDS.lineWords && (share < WORDS.lineShare || (line.confidence < WORDS.lineConfidence && share < 0.5));
-    if (lost) {
-      if (out[out.length - 1] !== GAP) { out.push(GAP); gaps += 1; }
-      continue;
-    }
-    real += known;
-    unreal += words.length - known;
-    out.push(line.text);
+    // Even a line the box was drawn through is marked: leaving out a real line would be the worse mistake.
+    if (lost) { gap(); continue; }
+    // A line the reader was sure of as a whole is taken as it stands: on clean print its few unsure
+    // words are mostly brackets and the like, read right all the same.
+    if (!line.words || !line.words.length || line.confidence >= WORDS.sureLine) { real += known; unreal += words.length - known; out.push(line.text, '\n'); continue; }
+    // Word by word. What the reader was unsure of becomes a gap, unless it is a real word it was
+    // only a little unsure of. A short real word is no evidence by itself ("SET", "ATE" come out
+    // of smudges), so one of those goes into a gap it stands beside.
+    const kinds = line.words.map((word) => {
+      const letters = word.text.replace(/[^A-Za-z\u00c0-\u024f]/g, '');
+      if (!/[A-Za-z0-9]/.test(word.text)) return word.confidence >= WORDS.wordConfidence ? 'keep' : 'drop';
+      if (word.confidence >= WORDS.wordConfidence) return 'keep';
+      // An amount strayed in from the Nutrition Facts beside the list: "17g", "22%".
+      if (/^\W*\d[\d.]*(g|mg|mcg|%)?\W*$/i.test(word.text)) return 'drop';
+      if (surelyRead(word)) return 'keep';
+      return word.confidence >= WORDS.sureFloor && letters.length >= 3 && isKnown(letters) ? 'weak' : 'gap';
+    });
+    // The nearest thing on either side that is not left out; before the first word, the end of the line above.
+    const lastOut = () => { let k = out.length - 1; while (k >= 0 && out[k] === '\n') k -= 1; return out[k]; };
+    const neighbour = (at, step) => { let k = at + step; while (k >= 0 && k < kinds.length && kinds[k] === 'drop') k += step; return k < 0 ? (lastOut() === GAP ? 'gap' : '') : kinds[k] || ''; };
+    const besideGap = (at) => neighbour(at, -1) === 'gap' || neighbour(at, 1) === 'gap';
+    line.words.forEach((word, at) => {
+      const kind = kinds[at] === 'weak' ? (besideGap(at) ? 'gap' : 'keep') : kinds[at];
+      if (kind === 'weak' || kind === 'drop') return;
+      if (kind === 'gap') { kinds[at] = 'gap'; gap(); return; }
+      if (/[A-Za-z\u00c0-\u024f]{3,}/.test(word.text)) { if (isKnown(word.text.replace(/[^A-Za-z\u00c0-\u024f]/g, ''))) real += 1; else unreal += 1; }
+      out.push(word.text);
+    });
+    out.push('\n');
   }
+  while (out[out.length - 1] === '\n') out.pop();
   // A gap at the very end is the edge of the box cutting through whatever came after the list.
-  if (out[out.length - 1] === GAP) { out.pop(); gaps -= 1; }
+  if (out[out.length - 1] === GAP) out.pop();
+  const text = out.join(' ').replace(/ ?\n ?/g, '\n').replace(new RegExp(`${GAP}(\\s*${GAP})+`, 'g'), GAP).trim();
+  const gaps = text.split(GAP).length - 1;
   const share = real + unreal ? real / (real + unreal) : 0;
-  return { text: out.join('\n'), gaps, good: gaps === 0 && share >= WORDS.goodShare && real >= WORDS.goodWords, score: real - unreal - gaps * 3 };
+  return { text, gaps, good: gaps === 0 && share >= WORDS.goodShare && real >= WORDS.goodWords, score: real - unreal - gaps * 2 };
 }

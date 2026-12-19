@@ -44,7 +44,15 @@ export function extractIngredients(text) {
   let stop = -1;
   if (allergens >= 0) {
     let at = allergens;
-    while (ALLERGEN_STATEMENT.test(t.slice(at).trimStart().slice(0, 60)) && /^\s*\S/.test(t.slice(at))) {
+    // A reader often puts a full stop where the label has a comma: "MAY CONTAIN: MILK. PEANUT, SESAME."
+    // What follows a statement is still part of it when it is a short list of words with commas.
+    const goesOn = (from) => {
+      if (from <= allergens) return false;
+      const dot = t.indexOf('.', from);
+      const next = t.slice(from, dot < 0 ? t.length : dot);
+      return next.length < 140 && /,/.test(next) && !/\d/.test(next) && !END.test(next);
+    };
+    while ((ALLERGEN_STATEMENT.test(t.slice(at).trimStart().slice(0, 60)) || goesOn(at)) && /^\s*\S/.test(t.slice(at))) {
       const dot = t.indexOf('.', at);
       if (dot < 0) { stop = t.length - 1; break; }
       stop = dot;
@@ -63,7 +71,7 @@ export function extractIngredients(text) {
     .replace(/(^|\s)[—_=~-]{2,}(?=\s|$)/g, ' ')
     // Marks read out of the package's edges and artwork, standing by themselves.
     .replace(/(^|\s)[=<>~^*_©®§¥@#«»¢£°]+(?=\s|$)/g, ' ')
-    .replace(/(^|\s)\d(?=\s+[A-Za-z(])(?!\s*%)/g, ' ');
+    .replace(/(^|\s)\d(?=\s+[A-Za-z(\u2047])(?!\s*%)/g, ' ');
   // A list printed in capitals has no lower-case words of its own: any that turn up are misread
   // bits of the panel.
   const letters = t.replace(/[^A-Za-z]/g, '');

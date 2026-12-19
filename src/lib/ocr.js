@@ -9,6 +9,10 @@ import { flattenGrey } from './picture.js';
 //     ingredients is read as its own column and not straight across;
 //   - for a part the person marked, treat it as one block of text, which copes better with blur.
 export const LONGEST_SIDE = { max: 2600, min: 1400, maxEnlarge: 3 };
+// A part the person marked is mostly print, and small print at that: a list four lines deep can run
+// the whole width of the label. It is kept at the size the camera took it, and enlarged if small.
+// (At 2600 a wide box was being shrunk, which cost a real photo a fifth of its words.)
+export const MARKED_SIDE = { max: 3600, min: 2200, maxEnlarge: 3 };
 const LAYOUT = { wholePhoto: '3', markedPart: '6' };
 // Before it reads, the reader turns the picture into pure black and white. Its usual way picks one
 // cut-off between dark and light for the whole picture, which loses print on a coloured or unevenly
@@ -17,10 +21,10 @@ const LAYOUT = { wholePhoto: '3', markedPart: '6' };
 export const BLACK_AND_WHITE = { whole: '0', local: '2' };
 
 /** How much to scale a region of the given size. Small regions are enlarged, huge ones reduced. */
-export function scaleFor(width, height) {
+export function scaleFor(width, height, side = LONGEST_SIDE) {
   const longest = Math.max(width, height);
-  if (longest > LONGEST_SIDE.max) return LONGEST_SIDE.max / longest;
-  if (longest < LONGEST_SIDE.min) return Math.min(LONGEST_SIDE.maxEnlarge, LONGEST_SIDE.min / longest);
+  if (longest > side.max) return side.max / longest;
+  if (longest < side.min) return Math.min(side.maxEnlarge, side.min / longest);
   return 1;
 }
 
@@ -49,13 +53,13 @@ async function open(file) {
 }
 
 /** @param crop {x, y, w, h} as fractions of the picture, or null for all of it */
-async function prepare(file, crop) {
+async function prepare(file, crop, side = LONGEST_SIDE) {
   const picture = await open(file);
   const bitmap = { width: picture.naturalWidth, height: picture.naturalHeight };
   const area = crop
     ? { x: crop.x * bitmap.width, y: crop.y * bitmap.height, w: crop.w * bitmap.width, h: crop.h * bitmap.height }
     : { x: 0, y: 0, w: bitmap.width, h: bitmap.height };
-  const scale = scaleFor(area.w, area.h);
+  const scale = scaleFor(area.w, area.h, side);
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(area.w * scale));
   canvas.height = Math.max(1, Math.round(area.h * scale));
@@ -128,6 +132,7 @@ function cleaned(canvas) {
   flattenGrey(grey, canvas.width, canvas.height);
   for (let i = 0; i < grey.length; i++) { d[i * 4] = grey[i]; d[i * 4 + 1] = grey[i]; d[i * 4 + 2] = grey[i]; d[i * 4 + 3] = 255; }
   const margin = Math.round(Math.max(canvas.width, canvas.height) * MARGIN_SHARE);
+  // Work on a copy of the pixels: the picture itself is read again, and shown to the person.
   const copy = document.createElement('canvas');
   copy.width = canvas.width + margin * 2;
   copy.height = canvas.height + margin * 2;
@@ -207,7 +212,7 @@ export async function readPanel(file, onProgress = () => {}, crop = null, isSett
  * @returns {Promise<{lines: object[], picture: HTMLCanvasElement}>} the best reading line by line, and the part of the photo it was read from
  */
 export async function readList(file, onProgress = () => {}, crop = null, judge = () => ({ good: true, score: 0 })) {
-  const image = await prepare(file, crop);
+  const image = await prepare(file, crop, crop ? MARKED_SIDE : LONGEST_SIDE);
   const ways = [
     () => [image, BLACK_AND_WHITE.local],
     () => [image, BLACK_AND_WHITE.whole],

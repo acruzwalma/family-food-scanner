@@ -282,11 +282,17 @@ table.plain th { border-top: 0; color: var(--muted); font-weight: 600; }
 .lead-label { font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
 
 /* Marking the ingredient list on a label photo */
-.mark-frame-wrap { display: flex; justify-content: center; background: var(--note-bg); border-radius: var(--radius); padding: 6px; }
+/* The photo runs the full width of the screen: the print in it is small enough already. */
+.mark-frame-wrap { display: flex; justify-content: center; background: var(--note-bg); margin: 0 calc(-1 * var(--screen-pad, 16px)); }
 .mark-frame { position: relative; display: inline-block; line-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
-.mark-frame img { display: block; max-width: 100%; max-height: 64vh; pointer-events: none; }
+.mark-frame > img { display: block; max-width: 100%; max-height: 72vh; pointer-events: none; }
 .mark-box { position: absolute; border: 2px solid var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); border-radius: 4px; pointer-events: none; }
-.mark-frame { overflow: hidden; border-radius: 8px; }
+.mark-frame { overflow: hidden; }
+.loupe { position: absolute; overflow: hidden; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.6); pointer-events: none; z-index: 2; background: #000; }
+.loupe img { display: block; max-width: none; transform-origin: 0 0; }
+.loupe::after { content: ''; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid var(--accent); border-radius: 50%; }
+.other-ways { display: flex; justify-content: center; gap: 22px; margin: 4px 0 0; flex-wrap: wrap; }
+.other-ways .linkish { font-size: 0.95rem; }
 
 /* Lists of the person's own items in Settings */
 .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow: auto; }
@@ -380,7 +386,7 @@ details.part summary.ps .part-meter { grid-area: 3 / 1 / 4 / -1; height: 6px; bo
 .word-changes s { color: var(--muted); }
 .word-doubts { border-left: 4px solid var(--warn, #d9a400); }
 .word-gap { border-left: 4px solid var(--danger, #d64545); font-size: 0.92rem; }
-.scan-help ol { margin: 8px 0; padding-left: 20px; display: grid; gap: 4px; }
+.scan-help ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .btn.two-line { flex-direction: column; gap: 2px; padding-top: 10px; padding-bottom: 10px; height: auto; }
 .btn.two-line small { font-weight: 500; font-size: 0.8rem; opacity: 0.85; }
 .read-from { margin: 0; }

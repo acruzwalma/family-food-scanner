@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as fx from './fixtures.js';
 import { analyze } from '../src/lib/analyze.js';
 import { DEFAULT_SETTINGS } from '../src/lib/storage.js';
-import { mendWords, nearest, assessReading, withMarkers, UNREADABLE, isKnown } from '../src/lib/label-words.js';
+import { mendWords, nearest, assessReading, withMarkers, listLines, UNREADABLE, isKnown } from '../src/lib/label-words.js';
 import { flattenGrey } from '../src/lib/picture.js';
 import { keptSize } from '../src/lib/photos.js';
 import { parseIngredients } from '../src/lib/ingredients.js';
@@ -1756,7 +1756,7 @@ describe('mending misread words in a label photo', () => {
   });
 });
 
-describe('a line of a label photo that could not be read', () => {
+describe('a part of a label photo that could not be read', () => {
   const line = (text, confidence) => ({ text, confidence });
   const good = [line('PROTEIN ISOLATE (MILK), PALM KERNEL OIL, WATER, WHEY PROTEIN CONCENTRATE', 88), line('VEGETABLE OIL (PALM KERNEL OIL, SOYBEAN OIL), SKIM MILK, SALT, LECITHIN', 90)];
 
@@ -1764,7 +1764,7 @@ describe('a line of a label photo that could not be read', () => {
     const a = assessReading([line('oe Coats or JULUDLL LURN TIGER, PERNUT EE Pr ET TST ATE', 31), ...good]);
     expect(a.gaps).toBe(1);
     expect(a.good).toBe(false);
-    expect(withMarkers(a.text)).toMatch(/^\[could not read this line\] PROTEIN ISOLATE/);
+    expect(withMarkers(a.text)).toMatch(/^\[\?\] PROTEIN ISOLATE/);
     expect(withMarkers(a.text)).not.toMatch(/JULUDLL/);
   });
 
@@ -1835,5 +1835,79 @@ describe('photos kept with a product', () => {
     expect(keptSize(4032, 3024, 1600)).toEqual({ width: 1600, height: 1200 });
     expect(keptSize(3024, 4032, 1600)).toEqual({ width: 1200, height: 1600 });
     expect(keptSize(800, 600, 1600)).toEqual({ width: 800, height: 600 });
+  });
+});
+
+describe('words the reader was unsure of', () => {
+  const w = (text, confidence) => ({ text, confidence });
+  const line = (words, confidence = 80, cut = false) => ({ text: words.map((x) => x.text).join(' '), confidence, cut, words });
+  // As read from a real wrapper that curves away at both ends of each line.
+  const curved = [
+    line([w('SET', 33), w('JIC', 35), w('ROLLED', 71), w('OATS,', 94), w('ORGANIC', 94), w('BROWN', 83), w('RICE', 83), w('SYRUP,', 74), w('ORGANIC', 94), w('ROASTED', 76), w('ST', 50)]),
+    line([w('aI', 24), w('MACADAMIA', 73), w('NUTS,', 90), w('CHICORY', 96), w('ROOT', 62), w('FIBER,', 95), w('SOYBEAN', 78), w('OIL', 0), w('ADK', 0)]),
+    line([w('ATE', 36), w('50', 36), w('VAR,', 3), w('NATURAL', 87), w('FLAVOR,', 87), w('ORGANIC', 93), w('CANE', 94), w('SUGAR.', 90)]),
+  ];
+
+  it('become a gap each, and a run of them one gap, even across the end of a line', () => {
+    const a = assessReading(curved);
+    expect(withMarkers(a.text)).toBe('[?] ROLLED OATS, ORGANIC BROWN RICE SYRUP, ORGANIC ROASTED [?] MACADAMIA NUTS, CHICORY ROOT FIBER, SOYBEAN [?] NATURAL FLAVOR, ORGANIC CANE SUGAR.');
+    expect(a.gaps).toBe(3);
+    expect(a.good).toBe(false);
+  });
+
+  it('leave a confident reading untouched', () => {
+    const sure = [line([w('SUGAR,', 92), w('SALT,', 90), w('NATURAL', 95), w('FLAVOR,', 91), w('CITRIC', 88), w('ACID,', 93), w('WATER,', 90), w('CORN', 96), w('STARCH.', 94)])];
+    expect(assessReading(sure)).toMatchObject({ gaps: 0, good: true, text: 'SUGAR, SALT, NATURAL FLAVOR, CITRIC ACID, WATER, CORN STARCH.' });
+  });
+
+  it('a line that is all nonsense is marked even when the box was drawn through it', () => {
+    const through = line([w('SEEL', 0), w('Ls', 14), w('AURA', 53), w('CAV', 77), w('DINE', 39), w('ADICDC', 0)], 22);
+    const a = assessReading([through, ...curved]);
+    // It joins the gap that starts the next line, so it costs the person nothing.
+    expect(a.gaps).toBe(3);
+    expect(withMarkers(a.text).startsWith('[?] ROLLED OATS')).toBe(true);
+  });
+
+  it('keep a long ingredient word the reader was unsure of, and not a short one', () => {
+    const a = assessReading([line([w('SOYBEAN', 80), w('OIL),', 85), w('ISOMALTO-OLIGOSACCHARIDES,', 41), w('SKIM', 90), w('MILK,', 92), w('SALT,', 90), w('ATE', 36), w('VAR,', 3), w('LECITHIN', 90)])]);
+    // "ATE" is a real word, but a short one beside something unreadable: it goes into the gap.
+    expect(withMarkers(a.text)).toBe('SOYBEAN OIL), ISOMALTO-OLIGOSACCHARIDES, SKIM MILK, SALT, [?] LECITHIN');
+    // By itself, between words that were read, it is left: there is nothing to say it is wrong.
+    const b = assessReading([line([w('SKIM', 90), w('MILK,', 92), w('ATE', 36), w('LECITHIN', 90), w('SUGAR,', 90)])]);
+    expect(withMarkers(b.text)).toBe('SKIM MILK, ATE LECITHIN SUGAR,');
+    // On a line the reader was sure of as a whole, nothing is taken out.
+    const c = assessReading([line([w('SALT,', 96), w('ENZYMES],', 20), w('MODIFIED', 97), w('FOOD', 96), w('STARCH],', 18), w('PEPPERONI', 97)], 93)]);
+    expect(c).toMatchObject({ gaps: 0, text: 'SALT, ENZYMES], MODIFIED FOOD STARCH], PEPPERONI' });
+  });
+});
+
+describe('finding the ingredient list in a reading of a whole photo', () => {
+  const l = (text) => ({ text, confidence: 85 });
+  const panel = [l('Nutrition Facts Total Fat 7g 10% Total Carb 42g 15%'), l('Sat Fat 1.5g 7% Fiber 5g 18%'), l('Vit D 0% Calcium 4% Iron 10% Potas 4%')];
+  const list = [l('ROLLED OATS, ORGANIC BROWN RICE SYRUP, SOY RICE CRISPS (SOY PROTEIN ISOLATE, RICE FLOUR,'), l('MACADAMIA NUTS, CHICORY ROOT FIBER, ORGANIC SOY FLOUR, ORGANIC INVERT CANE SYRUP,'), l('NATURAL FLAVOR, ORGANIC MOLASSES, SOY LECITHIN, ORGANIC CANE SUGAR.')];
+  const after = [l('CONTAINS: SOY. MAY CONTAIN: MILK, PEANUT.'), l('DISTRIBUTED BY EXAMPLE FOODS, SPRINGFIELD, USA'), l('CERTIFIED ORGANIC NON-GMO')];
+
+  it('keeps the lines that are full of ingredient words and commas, and the allergen lines after them', () => {
+    const kept = listLines([...panel, ...list, ...after]).map((x) => x.text);
+    expect(kept).toEqual([...list.map((x) => x.text), after[0].text]);
+    // A line just above that could not be read may be the start of the list.
+    const smudge = { text: 'oe Coats or JULUDLL LURN TIGER', confidence: 20 };
+    expect(listLines([...panel, smudge, ...list])[0]).toBe(smudge);
+  });
+  it('changes nothing when the heading was read, or when nothing looks like a list', () => {
+    const withHeading = [...panel, l('INGREDIENTS: ROLLED OATS, SUGAR, SALT.'), ...after];
+    expect(listLines(withHeading)).toEqual(withHeading);
+    expect(listLines(panel)).toEqual(panel);
+  });
+});
+
+describe('an allergen line the reader broke up with a full stop', () => {
+  it('is kept whole', () => {
+    expect(extractIngredients('Ingredients: Oats, sugar. Contains: soy. May contain: milk. Peanut, sesame, other tree nuts, wheat. Distributed by Example Foods, Springfield, USA.'))
+      .toBe('Oats, sugar. Contains: soy. May contain: milk. Peanut, sesame, other tree nuts, wheat.');
+  });
+  it('still stops at what is plainly not part of it', () => {
+    expect(extractIngredients('Ingredients: Oats, honey. May contain peanuts and wheat. Best by date on lid. Net Wt 12 oz')).toBe('Oats, honey. May contain peanuts and wheat.');
+    expect(extractIngredients('Ingredients: Oats. May contain milk. Keep in a cool, dry place for 30 days.')).toBe('Oats. May contain milk.');
   });
 });

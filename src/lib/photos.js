@@ -42,6 +42,13 @@ export async function savePhoto(code, kind, blob) {
 export async function loadSavedPhoto(code, kind) {
   try { return (await run('readonly', (store) => store.get(key(code, kind)))) || null; } catch { return null; }
 }
+export async function deletePhoto(code, kind) {
+  try { await run('readwrite', (store) => store.delete(key(code, kind))); } catch { /* nothing was kept */ }
+}
+/** The photos of a product's label. Its front photo is the person's picture of the product, and is kept. */
+export async function deleteLabelPhotos(code) {
+  try { await run('readwrite', (store) => { for (const kind of KINDS) if (kind !== 'front') store.delete(key(code, kind)); }); } catch { /* nothing was kept */ }
+}
 export async function deletePhotos(code) {
   try { await run('readwrite', (store) => { for (const kind of KINDS) store.delete(key(code, kind)); }); } catch { /* nothing was kept */ }
 }

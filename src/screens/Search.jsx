@@ -42,13 +42,14 @@ const listOf = (names) => (names.length < 2 ? names.join('') : `${names.slice(0,
  */
 function Row({ r, rank, lead }) {
   const p = r.product;
+  const { pictures } = useStore();
   const band = r.health.band;
   const proteinFirst = lead === 'protein' && r.isProtein && r.protein.score !== null;
   const estimated = proteinFirst ? r.protein.estimated : r.health.estimated && r.health.score !== null;
   return (
     <button class="list-item" onClick={() => go(`/product/${p.code}${proteinFirst ? '?lead=protein' : ''}`)}>
       {rank ? <span class="rank">{rank}</span> : <span class="rank" aria-hidden="true">·</span>}
-      <Thumb src={p.image} />
+      <Thumb src={findByCode(pictures, p.code) || p.image} />
       <span class="grow">
         <span class="product-name" style={{ display: 'block' }}>{p.name}</span>
         <span class="muted small" style={{ display: 'block' }}>{p.brand}</span>

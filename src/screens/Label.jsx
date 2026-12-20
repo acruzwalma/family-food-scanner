@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore, go, recall } from '../store.jsx';
 import { Segmented, TopBar } from '../ui.jsx';
 import { extractNutrition, hasPanel, isSettled } from '../lib/panel-text.js';
-import { findByCode, sameCode } from '../lib/barcode.js';
+import { findByCode, keyFor, sameCode } from '../lib/barcode.js';
 
 const toNum = (v) => {
   const n = parseFloat(String(v).replace(',', '.'));
@@ -122,7 +122,7 @@ function PhotoToCopy({ file }) {
 }
 
 export function Label({ code }) {
-  const { custom, saveCustom, history } = useStore();
+  const { custom, saveCustom, removeCustom, history, pictures, setPicture, removePicture } = useStore();
   // A version the person already made, kept under whichever way the barcode was written then.
   const existing = findByCode(custom, code);
   // It is saved under that same code again, so that it is replaced and not kept twice.
@@ -136,11 +136,13 @@ export function Label({ code }) {
     const per100 = from?.per100?.[key];
     return per100 !== null && per100 !== undefined && from?.servingG ? (per100 * from.servingG) / 100 : null;
   };
-  const [step, setStep] = useState(existing ? 2 : 1);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
-  const [text, setText] = useState(existing?.ingredientsText || '');
+  // The editor opens on what is saved now, whether that is the database's entry or the person's own.
+  const [text, setText] = useState(from?.ingredientsText || '');
+  // Whether the nutrition numbers were changed here: if not, they are saved exactly as they were.
+  const [numbersTouched, setNumbersTouched] = useState(false);
   const [form, setForm] = useState(() => ({
     name: from?.name || '',
     kind: from?.kind || 'food',
@@ -156,7 +158,11 @@ export function Label({ code }) {
     protein: show(startValue('protein')),
     isProtein: Boolean(existing?.isProtein),
   }));
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.currentTarget.type === 'checkbox' ? e.currentTarget.checked : e.currentTarget.value }));
+  const set = (key) => (e) => {
+    const value = e.currentTarget.type === 'checkbox' ? e.currentTarget.checked : e.currentTarget.value;
+    if (Object.values(PANEL_FIELDS).includes(key)) setNumbersTouched(true);
+    setForm((f) => ({ ...f, [key]: value }));
+  };
 
   // What the word check did to the text that was read: words mended, stray letters dropped, words to check.
   const [mended, setMended] = useState(null);
@@ -165,7 +171,7 @@ export function Label({ code }) {
   const [pasted, setPasted] = useState('');
   // Which of them the final list was last built from, the list as it was built, and what building it found.
   const [source, setSource] = useState('');
-  const [built, setBuilt] = useState(existing?.ingredientsText || '');
+  const [built, setBuilt] = useState(from?.ingredientsText || '');
   const [combo, setCombo] = useState(null);
   const [reading, setReading] = useState(false);
   const [readProgress, setReadProgress] = useState(0);
@@ -175,15 +181,28 @@ export function Label({ code }) {
   const now = useRef({});
   // The text was just tidied on the way to the next step, and is waiting for a second look.
   const [tidied, setTidied] = useState(false);
-  // Photos to keep with the product: the ones that were read, and one of the front if the person adds it.
+  // The label photos that were read, kept with the product when it is saved.
   const [kept, setKept] = useState({});
-  const [frontThumb, setFrontThumb] = useState('');
   const keep = (kind, file) => setKept((k) => ({ ...k, [kind]: file }));
+  // The person's own picture of the product. It belongs to the barcode, not to this edit: it is saved
+  // the moment it is chosen, and a product needs no other change to have one.
+  const pictureKey = keyFor(pictures, code);
+  const picture = (pictures || {})[pictureKey] || '';
+  const [pictureNote, setPictureNote] = useState('');
   const onFront = async (e) => {
     const file = e.currentTarget.files && e.currentTarget.files[0];
     if (!file) return;
-    keep('front', file);
-    try { const { thumbnail } = await import('../lib/photos.js'); setFrontThumb(await thumbnail(file)); } catch { setFrontThumb(''); }
+    try {
+      const { thumbnail, shrink, savePhoto } = await import('../lib/photos.js');
+      setPicture(pictureKey, await thumbnail(file));
+      await savePhoto(pictureKey, 'front', await shrink(file));
+      setPictureNote('Picture saved.');
+    } catch { setPictureNote('The picture could not be saved.'); }
+  };
+  const removeFront = async () => {
+    removePicture(pictureKey);
+    try { const { deletePhoto } = await import('../lib/photos.js'); await deletePhoto(pictureKey, 'front'); } catch { /* nothing was kept */ }
+    setPictureNote('Picture removed.');
   };
   // The Nutrition Facts panel: a photo of it waiting to be marked, the text of an ingredient photo
   // that showed the panel too, and what the last reading filled in.
@@ -217,7 +236,7 @@ export function Label({ code }) {
   };
   // The person has changed the final list by hand: it is theirs, and is not rebuilt under them.
   const edited = text.trim() !== '' && text !== built;
-  now.current = { step, edited, pasted };
+  now.current = { edited, pasted };
 
   /** A photo is read straight away, all of it, while the person gets on with the next screen. */
   const onPhoto = (e) => {
@@ -226,7 +245,6 @@ export function Label({ code }) {
     setError('');
     keep('ingredients', file);
     setAppText('');
-    setStep(2);
     read(null, file);
   };
 
@@ -255,7 +273,7 @@ export function Label({ code }) {
       setPanelText(!crop && hasPanel(raw) ? raw : '');
       if (!app && !now.current.pasted.trim()) setError('The app could not read that photo. Copy the text from the photo yourself, or type it.');
       // The final list follows, unless the person has moved on or made it their own.
-      if (app && now.current.step === 2 && !now.current.edited) await rebuild(undefined, { app, raw: now.current.pasted });
+      if (app && !now.current.edited) await rebuild(undefined, { app, raw: now.current.pasted });
     } catch {
       if (!now.current.pasted.trim()) setError('The app could not read that photo. Copy the text from the photo yourself, or type it.');
     } finally {
@@ -293,24 +311,30 @@ export function Label({ code }) {
     setMended({ ...checked, original: text, trimmed: checked.text.length < text.trim().length - 20 });
     return changed;
   };
-  /** Going on from the text: it is tidied first, every time, and if that changed it the person looks again. */
-  const onward = async () => {
+  /** Saving: the text is tidied first, every time, and if that changed it the person looks again. */
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (saving) return undefined;
     setError('');
-    if (mended && mended.text === text) return setStep(3);
-    if (await checkWords()) return setTidied(true);
-    return setStep(3);
+    setSaving(true);
+    try {
+      if (text.trim() && !(mended && mended.text === text) && text !== (from?.ingredientsText || '')) {
+        if (await checkWords()) return setTidied(true);
+      }
+      return await finish();
+    } finally {
+      // Keeping the photos takes a moment: a second tap in that moment must not save twice.
+      setSaving(false);
+    }
   };
-
-  /** Text copied before the app was opened, such as from a photo in the phone's own photo app. */
-  const paste = async () => {
-    setStep(2);
-    await pasteIn();
-  };
+  /** Text copied before the editor was opened, such as from a photo in the phone's own photo app. */
+  const paste = () => pasteIn();
 
   /** Puts the numbers found in the text of a Nutrition Facts panel into the form, for the person to check. */
   const fill = (raw, secondReading = '') => {
     const { values, doubts, count, hardToRead } = extractNutrition(raw, secondReading);
     const read = Object.fromEntries(Object.entries(PANEL_FIELDS).filter(([key]) => values[key] !== null).map(([key, field]) => [field, show(values[key])]));
+    setNumbersTouched(true);
     setForm((f) => ({ ...f, ...read }));
     setFilled({
       count, hardToRead,
@@ -349,7 +373,7 @@ export function Label({ code }) {
   };
 
   const finish = async () => {
-    // The photos go into the phone's picture store first, so the product can say which it has.
+    // The label photos go into the phone's picture store first, so the product can say which it has.
     const photos = { ...(existing?.photos || {}) };
     if (Object.keys(kept).length) {
       try {
@@ -364,23 +388,35 @@ export function Label({ code }) {
     };
     // The health score compares per 100 g, which needs the serving size.
     const per100 = Object.fromEntries(Object.entries(perServing).map(([k, v]) => [k, v === null || !serving ? null : (v / serving) * 100]));
+    // Numbers that were not touched here are kept exactly as they were. The form shows them per
+    // serving, and an entry that only has them per 100 g would lose them on the way through it.
+    const numbers = numbersTouched || !from
+      ? { per100, perServing, servingText: serving ? `${serving} ${form.kind === 'drink' ? 'ml' : 'g'}` : '', servingG: serving }
+      : { per100: from.per100 || {}, perServing: from.perServing || {}, servingText: from.servingText || '', servingG: from.servingG ?? null };
+    // The same goes for what the database worked out from an ingredient list that was left as it was.
+    const sameList = Boolean(from) && text.trim() === (from.ingredientsText || '').trim();
     saveCustom({
-      code: saveAs, name: form.name.trim() || 'Product from label photo',
-      // What the database knew that a label photo does not replace: brand, photo, categories.
+      code: saveAs, name: form.name.trim() || from?.name || 'Product from its label',
+      // What the database knew that a label does not replace: brand, photo, categories.
       // Its allergen declarations are kept too, since they can only add a warning.
-      // A photo of the front taken here stands in for the database's picture.
-      brand: from?.brand || '', image: (photos.front && frontThumb) || from?.image || '', quantity: from?.quantity || '', photos,
-      ingredientsText: text.trim(), ingredientsCount: null, novaGroup: null, additivesTags: [],
+      brand: from?.brand || '', image: from?.image || '', quantity: from?.quantity || '', photos,
+      ingredientsText: text.trim(),
+      ingredientsCount: sameList ? from.ingredientsCount ?? null : null, novaGroup: sameList ? from.novaGroup ?? null : null, additivesTags: sameList ? from.additivesTags || [] : [],
       allergensTags: from?.allergensTags || [], tracesTags: from?.tracesTags || [],
       labelsTags: from?.labelsTags || [], categoriesTags: from?.categoriesTags || [],
-      per100, perServing, servingText: serving ? `${serving} ${form.kind === 'drink' ? 'ml' : 'g'}` : '',
-      servingG: serving, kind: form.kind, isProtein: form.isProtein, source: 'label',
+      ...numbers, kind: form.kind, isProtein: form.isProtein, source: 'label',
       // Set when this replaces a database entry, so it can be undone.
       corrects: known ? known.source || 'off' : existing?.corrects || null,
       // When it was saved, so that a shared copy can tell which of two versions is newer.
       savedAt: Date.now(),
     });
     go(`/product/${saveAs}`);
+  };
+  /** Throws the person's version away and goes back to the database's entry. Their picture of the product stays. */
+  const undoAll = async () => {
+    try { const { deleteLabelPhotos } = await import('../lib/photos.js'); await deleteLabelPhotos(saveAs); } catch { /* nothing was kept */ }
+    removeCustom(saveAs);
+    go(`/product/${code}`);
   };
 
   const gaps = text.split(UNREADABLE).length - 1;
@@ -396,224 +432,235 @@ export function Label({ code }) {
     </label>
   );
 
+  // Marking a part of a photo takes the whole screen, and comes back to the same page.
+  if (marking && kept.ingredients) {
+    return (
+      <div class="screen no-nav">
+        <TopBar title="Mark the ingredients" onBack={() => setMarking(false)} />
+        <MarkArea file={kept.ingredients} what="the ingredients" cancelLabel="Back to the label" onCancel={() => setMarking(false)}
+          onRead={(box) => { setMarking(false); read(box, kept.ingredients); }} />
+      </div>
+    );
+  }
+  if (panelPhoto && !busy) {
+    return (
+      <div class="screen no-nav">
+        <TopBar title="Mark the Nutrition Facts" onBack={() => setPanelPhoto(null)} />
+        <MarkArea file={panelPhoto} what="the Nutrition Facts, serving size included" cancelLabel="Back to the label" onRead={readPanel} onCancel={() => setPanelPhoto(null)} />
+      </div>
+    );
+  }
+
   return (
     <div class="screen no-nav">
-      <TopBar title="Label photo" onBack={step > 1 && !existing ? () => setStep(step - 1) : undefined} />
-      <div class="steps" aria-hidden="true">{[1, 2, 3].map((i) => <i class={i <= step ? 'on' : ''} />)}</div>
+      <TopBar title={from ? 'Edit label' : 'Add label'} />
+      <p class="muted" style={{ margin: '0 0 4px' }}>
+        {known ? <>This is what the database has for <b>{known.name || 'this product'}</b>. Change what is wrong and save. </> : existing ? 'This is your own version of this product. ' : 'Add what the label says. '}
+        Everything stays on this phone{known || existing?.corrects ? '; the food database itself is not changed' : ''}.
+      </p>
 
-      {step === 1 && (
-        <div class="stack">
-          <h2>1. Photo of the ingredients</h2>
-          {known && <p class="card" style={{ margin: 0 }}>You are correcting <b>{known.name || 'this product'}</b> on this phone. Its name and nutrition numbers are copied in for you to check. The food database itself is not changed.</p>}
-          <p class="muted" style={{ margin: 0 }}>Lay the package flat in good light. The app reads the photo, and you can copy the text from it yourself as well. Nothing is uploaded.</p>
-          <label class="btn primary block">
-            Take a photo
-            <input type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} />
+      <section class="edit-part stack tight">
+        <h2>Product</h2>
+        <div class="front-photo">
+          {picture && <img src={picture} alt="Your picture of the product" />}
+          <label class="btn">
+            {picture ? 'Retake' : 'Take a picture'}
+            <input type="file" accept="image/*" capture="environment" onChange={onFront} style={{ display: 'none' }} />
           </label>
-          <p class="other-ways">
-            <label class="linkish">Choose a photo<input type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} /></label>
-            <button class="linkish" onClick={paste}>Paste text</button>
-            <button class="linkish" onClick={() => { if (known && !text) setText(known.ingredientsText || ''); setStep(2); }}>{known ? 'Edit by hand' : 'Type it'}</button>
+          <label class="btn">
+            Choose
+            <input type="file" accept="image/*" onChange={onFront} style={{ display: 'none' }} />
+          </label>
+          {picture && <button class="btn quiet" onClick={removeFront}>Remove</button>}
+        </div>
+        <p class="muted small" style={{ margin: 0 }} role="status">{pictureNote || 'The product\'s picture. It is saved as soon as you choose it.'}</p>
+        <label class="field"><span>Name</span>
+          <input type="text" value={form.name} onInput={set('name')} placeholder="Brand and product" />
+        </label>
+        <div>
+          <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: 4 }}>What is it?</div>
+          <Segmented label="Kind of product" value={form.kind} onChange={(kind) => setForm((f) => ({ ...f, kind }))}
+            options={[{ value: 'food', label: 'Food' }, { value: 'drink', label: 'Drink' }, { value: 'powder', label: 'Powder to mix' }]} />
+        </div>
+      </section>
+
+      <section class="edit-part stack tight">
+        <h2>Ingredients</h2>
+        {error && <p class="error">{error}</p>}
+        {!kept.ingredients ? (
+          <div class="stack tight">
+            <label class="btn primary block">
+              Take a photo of the ingredients
+              <input type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} />
+            </label>
+            <p class="other-ways">
+              <label class="linkish">Choose a photo<input type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} /></label>
+              <button class="linkish" onClick={paste}>Paste text</button>
+            </p>
+            <p class="muted small" style={{ margin: 0 }}>Or type in the box below. Lay the package flat in good light for a photo.</p>
+          </div>
+        ) : (
+          <p class="other-ways" style={{ justifyContent: 'flex-start' }}>
+            <label class="linkish">Retake the photo<input type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} /></label>
+            <label class="linkish">Choose another<input type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} /></label>
           </p>
-        </div>
-      )}
-
-      {step === 2 && marking && kept.ingredients && (
-        <div class="stack">
-          <h2>2. Mark the ingredients</h2>
-          <MarkArea file={kept.ingredients} what="the ingredients" cancelLabel="Back to the text" onCancel={() => setMarking(false)}
-            onRead={(box) => { setMarking(false); read(box, kept.ingredients); }} />
-        </div>
-      )}
-
-      {step === 2 && !(marking && kept.ingredients) && (
-        <div class="stack">
-          <h2>2. Check the ingredients</h2>
-          {error && <p class="error">{error}</p>}
-
-          {kept.ingredients && (
-            <section class="stack tight">
-              <h3 class="part">The photo</h3>
-              <PhotoToCopy file={kept.ingredients} />
-              <p class="muted small" style={{ margin: 0 }}>To copy the list yourself: press and hold on the print, drag the handles over the list, and tap Copy.</p>
-            </section>
-          )}
-
-          {(kept.ingredients || pasted) && (
-            <section class="stack tight">
-              <h3 class="part">Copied text <small>optional, and the most accurate</small></h3>
-              <textarea class="paste-box" aria-label="Copied text" value={pasted} onInput={(e) => onPasted(e.currentTarget.value)} placeholder="Paste what you copied from the photo here. A long list can be copied and pasted in parts." />
-              <div class="row" style={{ gap: 8 }}>
-                <button class="btn" onClick={pasteIn}>{pasted.trim() ? 'Paste the next part' : 'Paste'}</button>
-                {pasted && <button class="btn quiet" onClick={() => onPasted('')}>Clear</button>}
-              </div>
-            </section>
-          )}
-
-          {(reading || appText || kept.ingredients) && (
-            <section class="stack tight">
-              <h3 class="part">What the app read</h3>
-              {reading ? (
-                <div class="card app-read">
-                  <p style={{ margin: '0 0 8px' }}>Reading the photo… {Math.round(readProgress * 100)}%</p>
-                  <div class="progress"><i style={{ width: `${readProgress * 100}%` }} /></div>
-                </div>
-              ) : appText ? (
-                <details class="card app-read">
-                  <summary>{appText.includes(UNREADABLE) ? `Unsure in ${appText.split(UNREADABLE).length - 1} place${appText.split(UNREADABLE).length === 2 ? '' : 's'}, marked ${UNREADABLE}` : 'Read with nothing in doubt'} <span class="muted">· show</span></summary>
-                  <p class="small" style={{ margin: '8px 0 0' }}>{appText}</p>
-                </details>
-              ) : (
-                <p class="card app-read muted" style={{ margin: 0 }}>Nothing could be read from the photo.</p>
-              )}
-              {!reading && kept.ingredients && <p class="other-ways" style={{ justifyContent: 'flex-start' }}><button class="linkish" onClick={() => setMarking(true)}>Mark the list and read again</button></p>}
-            </section>
-          )}
-
+        )}
+        {kept.ingredients && (
           <section class="stack tight">
-            <h3 class="part">Ingredients <small>this is what is saved</small></h3>
-            {appText && pasted.trim() && (
-              <div class="toolbar" style={{ marginBottom: 0 }} role="group" aria-label="Build the list from">
-                {[['both', 'Both combined'], ['pasted', 'Copied text only'], ['app', "App's reading only"]].map(([id, label]) => (
-                  <button class="toggle-chip" aria-pressed={String(source === id && !edited)} onClick={() => { if (!edited || window.confirm('Replace the changes you made to the list?')) rebuild(id); }}>{label}</button>
-                ))}
-              </div>
-            )}
-            <textarea aria-label="Ingredients" value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder="Peanuts, salt." />
-            {edited && (appText || pasted.trim()) && source && <p class="muted small" style={{ margin: 0 }}>You have changed this list by hand, so it is no longer rebuilt for you. <button class="linkish" onClick={() => rebuild()}>Rebuild it</button></p>}
-            {!edited && source === 'both' && combo && (
-              <div class="card word-check" role="status">
-                <p style={{ margin: 0 }}><b>Built from both readings.</b> They agree on {combo.agreed} word{combo.agreed === 1 ? '' : 's'}.{combo.differences.length > 0 && ` They differ in ${combo.differences.length} place${combo.differences.length === 1 ? '' : 's'}: check ${combo.differences.length === 1 ? 'it' : 'these'} against the package.`}</p>
-                {combo.differences.length > 0 && (
-                  <ul class="differences">
-                    {combo.differences.slice(0, 8).map((d) => (
-                      <li><span class="muted">Copied:</span> <b class={d.used === 'pasted' ? 'used' : ''}>{d.pasted}</b> <span class="muted">· App:</span> <b class={d.used === 'app' ? 'used' : ''}>{d.app}</b></li>
-                    ))}
-                    {combo.differences.length > 8 && <li class="muted">and {combo.differences.length - 8} more</li>}
-                  </ul>
-                )}
-                {combo.added.length > 0 && <p style={{ margin: '8px 0 0' }}><b>Added from the app's reading</b>, as the copied text did not have it: {combo.added.map((a) => `"${a}"`).join('; ')}</p>}
-              </div>
-            )}
-            {gap && (
-              <p class="card word-gap" role="alert" style={{ margin: 0 }}>
-                <b>{gaps === 1 ? 'One place' : `${gaps} places`} could not be read</b>, marked <b>{UNREADABLE}</b>. Replace {gaps === 1 ? 'it' : 'each'} with the words on the package, or delete it if nothing is missing there.{kept.ingredients && !pasted.trim() ? ' Or copy the list from the photo above and paste it in.' : ''}
-              </p>
-            )}
-            {text.trim() && !gap && edited && <button class="btn block" onClick={checkWords}>Tidy up the text</button>}
-            {mended && mended.changes.length > 0 && text === mended.text && (
-              <div class="card word-check" role="status">
-                <p style={{ margin: 0 }}><b>{mended.changes.length} word{mended.changes.length === 1 ? '' : 's'} corrected to the closest ingredient.</b> <button class="linkish" onClick={() => { setText(mended.original); setBuilt(mended.original); setMended({ ...mended, changes: [], removed: [], text: mended.original }); }}>Undo</button></p>
-                <ul class="word-changes">
-                  {mended.changes.slice(0, 12).map((c) => <li><s>{c.from}</s> <span aria-hidden="true">→</span> <b>{c.to}</b></li>)}
-                  {mended.changes.length > 12 && <li class="muted">and {mended.changes.length - 12} more</li>}
-                </ul>
-              </div>
-            )}
-            {mended && mended.doubts.filter((w) => text.includes(w)).length > 0 && (
-              <p class="card word-doubts" role="status" style={{ margin: 0 }}>
-                <b>Check these words:</b> {mended.doubts.filter((w) => text.includes(w)).slice(0, 15).join(', ')}{mended.doubts.filter((w) => text.includes(w)).length > 15 ? ' and more' : ''}
-              </p>
-            )}
+            <h3 class="part">The photo</h3>
+            <PhotoToCopy file={kept.ingredients} />
+            <p class="muted small" style={{ margin: 0 }}>To copy the list yourself: press and hold on the print, drag the handles over the list, and tap Copy.</p>
           </section>
+        )}
 
-          <label class="field"><span>Product name <small>(optional)</small></span>
-            <input type="text" value={form.name} onInput={set('name')} placeholder="Brand and product" />
-          </label>
-          <div>
-            <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: 4 }}>Photo of the front <small class="muted" style={{ fontWeight: 400 }}>(optional)</small></div>
-            <div class="front-photo">
-              {frontThumb && <img src={frontThumb} alt="The front of the package" />}
-              <label class="btn">
-                {kept.front ? 'Retake' : 'Take a photo'}
-                <input type="file" accept="image/*" capture="environment" onChange={onFront} style={{ display: 'none' }} />
-              </label>
-              <label class="btn">
-                Choose
-                <input type="file" accept="image/*" onChange={onFront} style={{ display: 'none' }} />
-              </label>
+        {(kept.ingredients || pasted) && (
+          <section class="stack tight">
+            <h3 class="part">Copied text <small>optional, and the most accurate</small></h3>
+            <textarea class="paste-box" aria-label="Copied text" value={pasted} onInput={(e) => onPasted(e.currentTarget.value)} placeholder="Paste what you copied from the photo here. A long list can be copied and pasted in parts." />
+            <div class="row" style={{ gap: 8 }}>
+              <button class="btn" onClick={pasteIn}>{pasted.trim() ? 'Paste the next part' : 'Paste'}</button>
+              {pasted && <button class="btn quiet" onClick={() => onPasted('')}>Clear</button>}
             </div>
-            <p class="muted small" style={{ margin: '6px 0 0' }}>Shown as the product's picture. The label photos you read are kept with the product too. All of them stay on this phone.</p>
-          </div>
-          <div>
-            <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: 4 }}>What is it?</div>
-            <Segmented label="Kind of product" value={form.kind} onChange={(kind) => setForm((f) => ({ ...f, kind }))}
-              options={[{ value: 'food', label: 'Food' }, { value: 'drink', label: 'Drink' }, { value: 'powder', label: 'Powder to mix' }]} />
-          </div>
-          {tidied && mended && text === mended.text && (
-            <p class="card word-check" role="status" style={{ margin: 0 }}>
-              <b>{mended.trimmed ? 'Kept only the ingredient list' : 'Tidied the text'}.</b> Check it once more, then tap Next. <button class="linkish" onClick={() => { setText(mended.original); setMended(null); setTidied(false); }}>Undo</button>
+          </section>
+        )}
+
+        {(reading || appText || kept.ingredients) && (
+          <section class="stack tight">
+            <h3 class="part">What the app read</h3>
+            {reading ? (
+              <div class="card app-read">
+                <p style={{ margin: '0 0 8px' }}>Reading the photo… {Math.round(readProgress * 100)}%</p>
+                <div class="progress"><i style={{ width: `${readProgress * 100}%` }} /></div>
+              </div>
+            ) : appText ? (
+              <details class="card app-read">
+                <summary>{appText.includes(UNREADABLE) ? `Unsure in ${appText.split(UNREADABLE).length - 1} place${appText.split(UNREADABLE).length === 2 ? '' : 's'}, marked ${UNREADABLE}` : 'Read with nothing in doubt'} <span class="muted">· show</span></summary>
+                <p class="small" style={{ margin: '8px 0 0' }}>{appText}</p>
+              </details>
+            ) : (
+              <p class="card app-read muted" style={{ margin: 0 }}>Nothing could be read from the photo.</p>
+            )}
+            {!reading && kept.ingredients && <p class="other-ways" style={{ justifyContent: 'flex-start' }}><button class="linkish" onClick={() => setMarking(true)}>Mark the list and read again</button></p>}
+          </section>
+        )}
+
+        <section class="stack tight">
+          <h3 class="part">Final list <small>this is what is saved</small></h3>
+          {appText && pasted.trim() && (
+            <div class="toolbar" style={{ marginBottom: 0 }} role="group" aria-label="Build the list from">
+              {[['both', 'Both combined'], ['pasted', 'Copied text only'], ['app', "App's reading only"]].map(([id, label]) => (
+                <button class="toggle-chip" aria-pressed={String(source === id && !edited)} onClick={() => { if (!edited || window.confirm('Replace the changes you made to the list?')) rebuild(id); }}>{label}</button>
+              ))}
+            </div>
+          )}
+          <textarea aria-label="Ingredients" value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder="Peanuts, salt." />
+          {edited && (appText || pasted.trim()) && source && <p class="muted small" style={{ margin: 0 }}>You have changed this list by hand, so it is no longer rebuilt for you. <button class="linkish" onClick={() => rebuild()}>Rebuild it</button></p>}
+          {!edited && source === 'both' && combo && (
+            <div class="card word-check" role="status">
+              <p style={{ margin: 0 }}><b>Built from both readings.</b> They agree on {combo.agreed} word{combo.agreed === 1 ? '' : 's'}.{combo.differences.length > 0 && ` They differ in ${combo.differences.length} place${combo.differences.length === 1 ? '' : 's'}: check ${combo.differences.length === 1 ? 'it' : 'these'} against the package.`}</p>
+              {combo.differences.length > 0 && (
+                <ul class="differences">
+                  {combo.differences.slice(0, 8).map((d) => (
+                    <li><span class="muted">Copied:</span> <b class={d.used === 'pasted' ? 'used' : ''}>{d.pasted}</b> <span class="muted">· App:</span> <b class={d.used === 'app' ? 'used' : ''}>{d.app}</b></li>
+                  ))}
+                  {combo.differences.length > 8 && <li class="muted">and {combo.differences.length - 8} more</li>}
+                </ul>
+              )}
+              {combo.added.length > 0 && <p style={{ margin: '8px 0 0' }}><b>Added from the app's reading</b>, as the copied text did not have it: {combo.added.map((a) => `"${a}"`).join('; ')}</p>}
+            </div>
+          )}
+          {gap && (
+            <p class="card word-gap" role="alert" style={{ margin: 0 }}>
+              <b>{gaps === 1 ? 'One place' : `${gaps} places`} could not be read</b>, marked <b>{UNREADABLE}</b>. Replace {gaps === 1 ? 'it' : 'each'} with the words on the package, or delete it if nothing is missing there.{kept.ingredients && !pasted.trim() ? ' Or copy the list from the photo above and paste it in.' : ''}
             </p>
           )}
-          <button class="btn primary block" disabled={!text.trim() || gap} onClick={onward}>Next</button>
-          {!existing && <p class="other-ways"><button class="linkish" onClick={() => setStep(1)}>{kept.ingredients ? 'Retake the photo' : 'Take a photo'}</button></p>}
-        </div>
-      )}
-
-      {step === 3 && (
-        <div class="stack">
-          <h2>{panelPhoto && !busy ? '3. Mark the Nutrition Facts' : '3. Nutrition numbers'}</h2>
-          {busy ? (
-            <div class="card">
-              <p>Reading the numbers… {Math.round(progress * 100)}%</p>
-              <div class="progress"><i style={{ width: `${progress * 100}%` }} /></div>
-            </div>
-          ) : panelPhoto ? (
-            <MarkArea file={panelPhoto} what="the Nutrition Facts, serving size included" onRead={readPanel} onCancel={() => setPanelPhoto(null)} />
-          ) : (
-            <div class="stack">
-              <p class="muted" style={{ margin: 0 }}>These come from the Nutrition Facts panel, per serving. A photo of the panel can fill them in for you to check, or you can type them. You can skip this step: the score will then use processing and additives only.</p>
-              {panelText && !filled && (
-                <div class="card" style={{ margin: 0 }}>
-                  <p style={{ margin: '0 0 10px' }}>The photo you used also shows the Nutrition Facts.</p>
-                  <button class="btn primary block" onClick={() => fill(panelText)}>Fill in the numbers from it</button>
-                </div>
-              )}
-              <div class="grid2">
-                <label class="btn">
-                  Photo the panel
-                  <input type="file" accept="image/*" capture="environment" onChange={onPanelPhoto} style={{ display: 'none' }} />
-                </label>
-                <label class="btn">
-                  Choose a photo
-                  <input type="file" accept="image/*" onChange={onPanelPhoto} style={{ display: 'none' }} />
-                </label>
-              </div>
-              <button class="btn quiet block" onClick={pastePanel}>Paste copied text of the panel</button>
-              {error && <p class="error">{error}</p>}
-              {filled && filled.count === 0 && <p class="error">No nutrition numbers could be read. Try again with only the panel marked, or type the numbers.</p>}
-              {filled && filled.count > 0 && (
-                <p class="card panel-read" role="status" style={{ margin: 0 }}>
-                  <b>{filled.count} number{filled.count === 1 ? '' : 's'} filled in.</b>{' '}
-                  {filled.hardToRead
-                    ? 'That is only a few, so the photo was hard to read. Check every number, or try again with a sharper photo of the panel alone.'
-                    : `Check each one against the label before you go on.${doubtCount > 0 ? ` ${doubtCount} ${doubtCount === 1 ? 'is' : 'are'} marked: look at ${doubtCount === 1 ? 'that one' : 'those'} first.` : ''}`}
-                  {filled.noServing && ' The serving size was not read, so add it.'}
-                </p>
-              )}
-              <div class="grid2">
-                {numberField('serving', `Serving size (${unit})`)}
-                {numberField('kcal', 'Calories')}
-                {numberField('fat', 'Total fat (g)')}
-                {numberField('satFat', 'Saturated fat (g)')}
-                {numberField('sodium', 'Sodium (mg)')}
-                {numberField('carbs', 'Total carbohydrate (g)')}
-                {numberField('fiber', 'Fiber (g)')}
-                {numberField('sugars', 'Total sugars (g)')}
-                {numberField('addedSugars', 'Added sugars (g)')}
-                {numberField('protein', 'Protein (g)')}
-              </div>
-              {numbersNeedServing && <p class="error small">Add the serving size so the numbers can be compared fairly.</p>}
-              <label class="check-row">
-                <input type="checkbox" checked={form.isProtein} onChange={set('isProtein')} />
-                <span><b style={{ fontWeight: 600 }}>This is a protein drink, powder, bar or snack</b> <span class="muted small">adds the protein rating</span></span>
-              </label>
-              <button class="btn primary block" disabled={numbersNeedServing} onClick={finish}>See the score</button>
-              <button class="btn quiet block" onClick={() => setStep(2)}>Back to the text</button>
+          {text.trim() && !gap && edited && <button class="btn block" onClick={checkWords}>Tidy up the text</button>}
+          {mended && mended.changes.length > 0 && text === mended.text && (
+            <div class="card word-check" role="status">
+              <p style={{ margin: 0 }}><b>{mended.changes.length} word{mended.changes.length === 1 ? '' : 's'} corrected to the closest ingredient.</b> <button class="linkish" onClick={() => { setText(mended.original); setBuilt(mended.original); setMended({ ...mended, changes: [], removed: [], text: mended.original }); }}>Undo</button></p>
+              <ul class="word-changes">
+                {mended.changes.slice(0, 12).map((c) => <li><s>{c.from}</s> <span aria-hidden="true">→</span> <b>{c.to}</b></li>)}
+                {mended.changes.length > 12 && <li class="muted">and {mended.changes.length - 12} more</li>}
+              </ul>
             </div>
           )}
+          {mended && mended.doubts.filter((w) => text.includes(w)).length > 0 && (
+            <p class="card word-doubts" role="status" style={{ margin: 0 }}>
+              <b>Check these words:</b> {mended.doubts.filter((w) => text.includes(w)).slice(0, 15).join(', ')}{mended.doubts.filter((w) => text.includes(w)).length > 15 ? ' and more' : ''}
+            </p>
+          )}
+        </section>
+
+      </section>
+
+      <section class="edit-part stack tight">
+        <h2>Nutrition facts</h2>
+        {busy && (
+          <div class="card">
+            <p>Reading the numbers… {Math.round(progress * 100)}%</p>
+            <div class="progress"><i style={{ width: `${progress * 100}%` }} /></div>
+          </div>
+        )}
+        <div class="stack">
+          <p class="muted" style={{ margin: 0 }}>Per serving, from the Nutrition Facts panel. A photo of the panel can fill them in for you to check, or you can type them. Left empty, the score uses processing and additives only.</p>
+          {panelText && !filled && (
+            <div class="card" style={{ margin: 0 }}>
+              <p style={{ margin: '0 0 10px' }}>The photo you used also shows the Nutrition Facts.</p>
+              <button class="btn primary block" onClick={() => fill(panelText)}>Fill in the numbers from it</button>
+            </div>
+          )}
+          <div class="grid2">
+            <label class="btn">
+              Photo the panel
+              <input type="file" accept="image/*" capture="environment" onChange={onPanelPhoto} style={{ display: 'none' }} />
+            </label>
+            <label class="btn">
+              Choose a photo
+              <input type="file" accept="image/*" onChange={onPanelPhoto} style={{ display: 'none' }} />
+            </label>
+          </div>
+          <button class="btn quiet block" onClick={pastePanel}>Paste copied text of the panel</button>
+          {error && <p class="error">{error}</p>}
+          {filled && filled.count === 0 && <p class="error">No nutrition numbers could be read. Try again with only the panel marked, or type the numbers.</p>}
+          {filled && filled.count > 0 && (
+            <p class="card panel-read" role="status" style={{ margin: 0 }}>
+              <b>{filled.count} number{filled.count === 1 ? '' : 's'} filled in.</b>{' '}
+              {filled.hardToRead
+                ? 'That is only a few, so the photo was hard to read. Check every number, or try again with a sharper photo of the panel alone.'
+                : `Check each one against the label before you go on.${doubtCount > 0 ? ` ${doubtCount} ${doubtCount === 1 ? 'is' : 'are'} marked: look at ${doubtCount === 1 ? 'that one' : 'those'} first.` : ''}`}
+              {filled.noServing && ' The serving size was not read, so add it.'}
+            </p>
+          )}
+          <div class="grid2">
+            {numberField('serving', `Serving size (${unit})`)}
+            {numberField('kcal', 'Calories')}
+            {numberField('fat', 'Total fat (g)')}
+            {numberField('satFat', 'Saturated fat (g)')}
+            {numberField('sodium', 'Sodium (mg)')}
+            {numberField('carbs', 'Total carbohydrate (g)')}
+            {numberField('fiber', 'Fiber (g)')}
+            {numberField('sugars', 'Total sugars (g)')}
+            {numberField('addedSugars', 'Added sugars (g)')}
+            {numberField('protein', 'Protein (g)')}
+          </div>
+          {numbersNeedServing && <p class="error small">Add the serving size so the numbers can be compared fairly.</p>}
+          <label class="check-row">
+            <input type="checkbox" checked={form.isProtein} onChange={set('isProtein')} />
+            <span><b style={{ fontWeight: 600 }}>This is a protein drink, powder, bar or snack</b> <span class="muted small">adds the protein rating</span></span>
+          </label>
         </div>
-      )}
+      </section>
+
+      <div class="stack" style={{ marginTop: 16 }}>
+        {tidied && mended && text === mended.text && (
+          <p class="card word-check" role="status" style={{ margin: 0 }}>
+            <b>{mended.trimmed ? 'Kept only the ingredient list' : 'Tidied the ingredients'}.</b> Check them once more, then tap Save. <button class="linkish" onClick={() => { setText(mended.original); setBuilt(mended.original); setMended(null); setTidied(false); }}>Undo</button>
+          </p>
+        )}
+        {gap && <p class="muted small" style={{ margin: 0 }}>Replace or delete each {UNREADABLE} in the ingredients before saving.</p>}
+        <button class="btn primary block" disabled={saving || gap || numbersNeedServing || reading || busy || (!text.trim() && !from)} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
+        {existing?.corrects && <p class="other-ways"><button class="linkish" onClick={undoAll}>Undo my changes and use the database entry</button></p>}
+      </div>
     </div>
   );
 }

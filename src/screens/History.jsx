@@ -1,11 +1,12 @@
 import { useStore, go } from '../store.jsx';
 import { analyze } from '../lib/analyze.js';
 import { ScoreChip, Thumb } from '../ui.jsx';
+import { findByCode } from '../lib/barcode.js';
 
 const dateText = (at) => new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 export function History() {
-  const { history, settings, proteinOverride, custom } = useStore();
+  const { history, settings, proteinOverride, custom, pictures } = useStore();
   return (
     <div class="screen">
       <h1>History</h1>
@@ -22,7 +23,7 @@ export function History() {
             const r = analyze(product, settings, proteinOverride[h.code]);
             return (
               <button class="list-item" onClick={() => go(`/product/${h.code}`)}>
-                <Thumb src={product.image} />
+                <Thumb src={findByCode(pictures, product.code) || product.image} />
                 <span class="grow">
                   <span class="product-name" style={{ display: 'block' }}>{product.name || 'Unnamed product'}</span>
                   <span class="muted small" style={{ display: 'block' }}>{[product.brand, dateText(h.at)].filter(Boolean).join(' · ')}</span>

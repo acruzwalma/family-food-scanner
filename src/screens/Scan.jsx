@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { go } from '../store.jsx';
+import { Pencil } from '../ui.jsx';
 
 export function Scan() {
   const videoRef = useRef(null);
@@ -91,7 +92,7 @@ export function Scan() {
           </div>
         </label>
       </form>
-      <button class="btn block" onClick={() => go(`/label/new-${Date.now()}`)}>No barcode? Photo the label</button>
+      <button class="btn block" onClick={() => go(`/label/new-${Date.now()}`)}><Pencil /> No barcode? Add a label</button>
     </div>
   );
 }

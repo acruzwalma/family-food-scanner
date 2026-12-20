@@ -415,3 +415,12 @@ h3.part small { font-weight: 400; color: var(--muted); font-size: 0.82rem; margi
 .differences { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
 .differences b { font-weight: 500; text-decoration: line-through; color: var(--muted); }
 .differences b.used { font-weight: 700; text-decoration: none; color: var(--text); }
+/* The pencil that opens the label editor: in the corner of every product page, and spelled out where a product needs it. */
+.edit-corner { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; }
+.edit-button .pencil { flex: none; }
+.thumb.empty.add-picture { flex-direction: column; gap: 0; font-size: 1.2rem; cursor: pointer; color: var(--accent); }
+.thumb.empty.add-picture .small { font-size: 0.62rem; font-weight: 700; }
+/* The label editor: the same three parts every time. */
+.edit-part { border-top: 1px solid var(--border); padding-top: 14px; margin-top: 18px; }
+.edit-part > h2 { margin: 0 0 2px; }
+.front-photo .btn.quiet { flex: none; }

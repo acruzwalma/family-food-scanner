@@ -4,9 +4,18 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { photoSizes, loadPhoto, bestReady, markPhotoReady } from './lib/images.js';
 import { KINDS, loadSavedPhoto } from './lib/photos.js';
 
-export function ProductPhoto({ src, name }) {
+export function ProductPhoto({ src, name, onAdd }) {
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState(false);
+  // No picture yet: the empty square takes one, there and then.
+  if ((!src || broken) && onAdd) {
+    return (
+      <label class="thumb empty add-picture">
+        <span aria-hidden="true">📷</span><span class="small">Add photo</span>
+        <input type="file" accept="image/*" capture="environment" onChange={onAdd} style={{ display: 'none' }} />
+      </label>
+    );
+  }
   if (!src || broken) return <div class="thumb empty" aria-hidden="true">🛒</div>;
   return (
     <>

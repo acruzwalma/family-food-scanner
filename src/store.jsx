@@ -28,6 +28,8 @@ export function StoreProvider({ children }) {
     saveCustom: (product) => setState((s) => ({ ...s, custom: { ...s.custom, [product.code]: product } })),
     replaceCustom: (custom) => setState((s) => ({ ...s, custom })),
     removeCustom: (code) => setState((s) => { const { [code]: gone, ...rest } = s.custom; return { ...s, custom: rest }; }),
+    setPicture: (code, thumb) => setState((s) => ({ ...s, pictures: { ...s.pictures, [code]: thumb } })),
+    removePicture: (code) => setState((s) => { const { [code]: gone, ...rest } = s.pictures || {}; return { ...s, pictures: rest }; }),
     setProteinOverride: (code, value) => setState((s) => ({ ...s, proteinOverride: { ...s.proteinOverride, [code]: value } })),
   }), []);
 

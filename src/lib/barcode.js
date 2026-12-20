@@ -8,6 +8,13 @@ export const codeKey = (code) => String(code || '').replace(/\D/g, '').replace(/
 /** Whether two barcodes are the same product's, however each is written. */
 export const sameCode = (a, b) => Boolean(codeKey(a)) && codeKey(a) === codeKey(b);
 
+/** The barcode an entry is kept under, whichever way it was written then; otherwise the code as given. */
+export function keyFor(map, code) {
+  if (map && map[code] !== undefined) return code;
+  const key = codeKey(code);
+  return (key && Object.keys(map || {}).find((k) => codeKey(k) === key)) || code;
+}
+
 /** The entry kept under a barcode, whichever way it was written when it was kept. */
 export function findByCode(map, code) {
   if (!map) return undefined;

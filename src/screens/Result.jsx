@@ -5,10 +5,10 @@ import { lookup, sourceName } from '../lib/sources.js';
 import { analyze } from '../lib/analyze.js';
 import { similarTo } from '../lib/categories.js';
 import { ALLERGENS } from '../lib/rules.js';
-import { ScoreRing, TopBar, Spinner } from '../ui.jsx';
+import { ScoreRing, TopBar, Spinner, EditCorner, EditButton } from '../ui.jsx';
 import { ProductPhoto, OwnPhotos, useSavedPhotos } from '../photo.jsx';
-import { deletePhotos } from '../lib/photos.js';
-import { findByCode, sameCode } from '../lib/barcode.js';
+import { savePhoto, shrink, thumbnail } from '../lib/photos.js';
+import { findByCode, keyFor, sameCode } from '../lib/barcode.js';
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -268,7 +268,7 @@ function DataCheck({ quality, allergyOn, onCorrect }) {
         The scores here use the database entry as it is.
         {quality.ingredientsInDoubt && allergyOn ? ' Allergy checks depend on this ingredient list, so read the package.' : ''}
       </p>
-      {onCorrect && <button class="btn primary block" style={{ marginTop: 10 }} onClick={onCorrect}>Enter the real ingredients</button>}
+      {onCorrect && <div style={{ marginTop: 10 }}><EditButton onClick={onCorrect} /></div>}
     </div>
   );
 }
@@ -356,7 +356,16 @@ export function Result({ code, lead = 'health' }) {
   // The person's own photos of this product, if they added it or corrected it from a label.
   // The person's own version of this product, kept under whichever way its barcode was written then.
   const mine = findByCode(custom, code);
+  // Their own picture of the product, which any product can have, corrected or not.
+  const pictureKey = keyFor(store.pictures, code);
+  const picture = (store.pictures || {})[pictureKey] || '';
   const ownPhotos = useSavedPhotos(mine?.code || code, mine?.photos);
+  const ownFront = useSavedPhotos(pictureKey, picture ? { front: true } : null);
+  const addPicture = async (e) => {
+    const file = e.currentTarget.files && e.currentTarget.files[0];
+    if (!file) return;
+    try { store.setPicture(pictureKey, await thumbnail(file)); await savePhoto(pictureKey, 'front', await shrink(file)); } catch { /* the product stays without a picture */ }
+  };
 
   useEffect(() => {
     // A label-photo product, or one already looked up in this visit, is used as it is.
@@ -400,8 +409,8 @@ export function Result({ code, lead = 'health' }) {
   // What can be done without the database: try again, read the label instead, or scan something else.
   const waysOn = (
     <div class="stack" style={{ marginTop: 12 }}>
-      <button class="btn primary block" onClick={() => setAttempt(attempt + 1)}>Try again</button>
-      <button class="btn block" onClick={() => go(`/label/${code}`)}>Photo the label instead</button>
+      <button class="btn block" onClick={() => setAttempt(attempt + 1)}>Try again</button>
+      <EditButton onClick={() => go(`/label/${code}`)}>Add the label yourself</EditButton>
       <button class="btn quiet block" onClick={() => go('/scan')}>Scan something else</button>
     </div>
   );
@@ -431,8 +440,8 @@ export function Result({ code, lead = 'health' }) {
       <div class="screen"><TopBar title="Not in the database" />
         <div class="card stack">
           <p>Barcode <b>{code}</b> is not in the food database yet.</p>
-          <p class="muted">Take a photo of the ingredient list and the app will read and score it on your phone.</p>
-          <button class="btn primary block" onClick={() => go(`/label/${code}`)}>Photo the label</button>
+          <p class="muted">Add it from its label: a photo of the ingredient list, and the app reads and scores it on your phone.</p>
+          <EditButton onClick={() => go(`/label/${code}`)}>Add label</EditButton>
           <button class="btn block" onClick={() => go('/scan')}>Scan something else</button>
         </div>
       </div>
@@ -446,11 +455,11 @@ export function Result({ code, lead = 'health' }) {
 
   return (
     <div class="screen">
-      <TopBar title="Result" />
+      <TopBar title="Result" action={<EditCorner onClick={() => go(`/label/${code}`)} />} />
       <AllergyBanners allergens={allergens} />
 
       <div class="product-head">
-        <ProductPhoto src={ownPhotos.front || product.image} name={product.name} />
+        <ProductPhoto src={ownFront.front || picture || ownPhotos.front || product.image} name={product.name} onAdd={addPicture} />
         <div class="grow">
           <div class="product-name">{product.name || 'Unnamed product'}</div>
           <div class="muted small">{[product.brand, product.quantity].filter(Boolean).join(' · ')}</div>
@@ -518,26 +527,12 @@ export function Result({ code, lead = 'health' }) {
 
       <div class="stack">
         {similar && <button class="btn primary block" onClick={() => go(similar)}>See healthier options ›</button>}
-        {(product.source === 'label' || !product.ingredientsText || health.score === null || quality.level === 'check') && (
-          <button class="btn block" onClick={() => go(`/label/${code}`)}>
-            {product.source === 'label' ? 'Edit label details' : product.ingredientsText ? 'Correct it from the label' : 'Add a label photo'}
-          </button>
-        )}
+        {(!product.ingredientsText || health.score === null) && <EditButton onClick={() => go(`/label/${code}`)}>{product.ingredientsText ? 'Edit label' : 'Add label'}</EditButton>}
         <p class="center small muted">
           <button class="linkish" onClick={() => store.setProteinOverride(code, !isProtein)}>
             {isProtein ? 'This is not a protein product' : 'This is a protein drink, powder, bar or snack'}
           </button>
         </p>
-        {product.source !== 'label' && product.ingredientsText && health.score !== null && quality.level !== 'check' && (
-          <p class="center small muted">
-            <button class="linkish" onClick={() => go(`/label/${code}`)}>Details wrong? Correct them from the label</button>
-          </p>
-        )}
-        {product.corrects && (
-          <p class="center small muted">
-            <button class="linkish" onClick={() => { deletePhotos(mine?.code || code); store.removeCustom(mine?.code || code); }}>Remove my correction and use the database entry</button>
-          </p>
-        )}
         <p class="center small muted">
           {sourceLine(product)} Always check the label.
         </p>

@@ -18,7 +18,8 @@ and costs nothing to run.
 - **Search** a food and see brands ranked best first, or pick one of about 30 food and drink categories to see its
   most-scanned products ranked.
   With an allergy switched on, products carrying a warning for it are left out of the ranking and listed separately.
-- **Label photo**: when a barcode is not in the database, or its entry is wrong, photograph the ingredient list and the
+- **Label editor**: a pencil on every product page opens one page for adding or editing a label, the same either way.
+  When a barcode is not in the database, or its entry is wrong, photograph the ingredient list and the
   Nutrition Facts panel and the phone reads both. Numbers that fail a cross-check are marked for you to look at.
 - **History**, light and dark themes, and accent colors.
 

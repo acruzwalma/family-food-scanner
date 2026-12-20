@@ -304,6 +304,17 @@ export function About() {
         </ul>
       </div>
 
+      <h2>Adding or editing a label</h2>
+      <div class="card">
+        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+          <li>The pencil in the top corner of every product page opens the label editor. Where a product is flagged, or is not in the database, the same pencil appears as a large button.</li>
+          <li>The editor is the same page whether a product is being added or edited: Product, Ingredients, Nutrition facts, then Save. It opens on what is saved now.</li>
+          <li>What you leave alone is saved exactly as it was, so changing one thing does not disturb the score in any other way.</li>
+          <li>A picture of the product can be added or changed at any time, from the editor or from the empty picture on the product page. It is saved the moment you choose it and needs no other change.</li>
+          <li>"Undo my changes" in the editor goes back to the database entry. Your picture of the product stays.</li>
+        </ul>
+      </div>
+
       <h2>Ingredients from a label photo</h2>
       <div class="card">
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>

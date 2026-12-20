@@ -11,7 +11,8 @@ export const DEFAULT_SETTINGS = {
 };
 
 function blank() {
-  return { settings: structuredClone(DEFAULT_SETTINGS), history: [], custom: {}, proteinOverride: {} };
+  // `pictures` holds a small copy of each photo the person took of a product's front, by barcode.
+  return { settings: structuredClone(DEFAULT_SETTINGS), history: [], custom: {}, proteinOverride: {}, pictures: {} };
 }
 
 export function load() {

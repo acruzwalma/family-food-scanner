@@ -30,13 +30,31 @@ export function Thumb({ src, alt = '' }) {
   return <img class="thumb" src={src} alt={alt} loading="lazy" crossorigin="anonymous" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />;
 }
 
-export function TopBar({ title, onBack }) {
+export function TopBar({ title, onBack, action }) {
   return (
     <div class="topbar">
       <button class="back" onClick={onBack || (() => back())} aria-label="Back">‹ Back</button>
       <h1>{title}</h1>
+      {action}
     </div>
   );
+}
+
+/** The pencil: wherever it appears, it opens the same label editor. */
+export function Pencil() {
+  return (
+    <svg class="pencil" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+/** In the corner of every product page: small, always in the same place. */
+export function EditCorner({ onClick, label = 'Edit label' }) {
+  return <button class="edit-corner" onClick={onClick} aria-label={label}><Pencil /></button>;
+}
+/** Where a product is flagged or not found: the same pencil, large and spelled out. */
+export function EditButton({ onClick, children = 'Edit label' }) {
+  return <button class="btn primary block edit-button" onClick={onClick}><Pencil /> {children}</button>;
 }
 
 export function Segmented({ value, options, onChange, label }) {

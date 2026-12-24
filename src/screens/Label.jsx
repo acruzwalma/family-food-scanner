@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { useStore, go, recall } from '../store.jsx';
-import { Segmented, TopBar } from '../ui.jsx';
+import { Segmented, TopBar, Help } from '../ui.jsx';
+import { analyze } from '../lib/analyze.js';
 import { extractNutrition, hasPanel, isSettled } from '../lib/panel-text.js';
 import { findByCode, keyFor, sameCode } from '../lib/barcode.js';
 
@@ -95,34 +96,92 @@ function MarkArea({ file, what, onRead, onCancel, cancelLabel = 'Choose another 
   );
 }
 
-const SIZES = [1, 2, 3];
+// How far the photo can be enlarged, and how much one press of the + or - button changes it.
+const ZOOM = { min: 1, max: 6, step: 1.5 };
 
 /**
- * The photo, in a frame that scrolls, at up to three times the width of the screen. On an iPhone,
- * pressing and holding on print in a picture selects it as text, which can then be copied: the
- * phone's own reader, and far better than the app's. The bigger the print, the easier the right
- * part is to select, and nothing here gets in the way of the press.
+ * The photo, for the phone's own reader: on an iPhone, pressing and holding on print in a picture
+ * selects it as text, which can then be copied. It opens fitted to the screen, so the whole label
+ * is in view, and is enlarged by pinching, as a photo is anywhere else on the phone. One finger
+ * moves it. Nothing here gets in the way of the press that selects text.
  */
 function PhotoToCopy({ file }) {
   const [url, setUrl] = useState('');
-  const [size, setSize] = useState(2);
+  const [scale, setScale] = useState(ZOOM.min);
+  const frame = useRef(null);
+  const live = useRef({ scale: ZOOM.min, scroll: null });
   useEffect(() => {
     const made = URL.createObjectURL(file);
     setUrl(made);
+    setScale(ZOOM.min);
+    live.current = { scale: ZOOM.min, scroll: null };
     return () => URL.revokeObjectURL(made);
   }, [file]);
+
+  /** Changes the size, keeping the spot at (x, y) in the frame where it is: under the fingers. */
+  const zoomTo = (next, x, y) => {
+    const el = frame.current;
+    if (!el) return;
+    const from = live.current.scale;
+    const to = Math.max(ZOOM.min, Math.min(ZOOM.max, next));
+    if (to === from) return;
+    const fx = x ?? el.clientWidth / 2;
+    const fy = y ?? el.clientHeight / 2;
+    live.current = { scale: to, scroll: { left: ((el.scrollLeft + fx) * to) / from - fx, top: ((el.scrollTop + fy) * to) / from - fy } };
+    setScale(to);
+  };
+  // The picture has its new size by now, so the frame can be moved to match.
+  useEffect(() => {
+    const move = live.current.scroll;
+    if (move && frame.current) { frame.current.scrollLeft = move.left; frame.current.scrollTop = move.top; live.current.scroll = null; }
+  }, [scale]);
+
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return undefined;
+    let pinch = null;
+    const apart = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const between = (t) => { const r = el.getBoundingClientRect(); return [(t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top]; };
+    const start = (e) => { if (e.touches.length === 2) pinch = { apart: apart(e.touches), scale: live.current.scale }; };
+    const move = (e) => {
+      if (e.touches.length !== 2 || !pinch) return;
+      e.preventDefault();
+      const [x, y] = between(e.touches);
+      zoomTo((pinch.scale * apart(e.touches)) / pinch.apart, x, y);
+    };
+    const end = (e) => { if (e.touches.length < 2) pinch = null; };
+    // Left alone, Safari would enlarge the whole page instead of the photo.
+    const stop = (e) => e.preventDefault();
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', move, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', end);
+    el.addEventListener('gesturestart', stop);
+    el.addEventListener('gesturechange', stop);
+    return () => {
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', move);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', end);
+      el.removeEventListener('gesturestart', stop);
+      el.removeEventListener('gesturechange', stop);
+    };
+  }, []);
+
   return (
     <div class="photo-copy">
-      <div class="photo-text">{url && <img src={url} alt="Your photo of the label" style={{ width: `${size * 100}%` }} />}</div>
-      <div class="toolbar" style={{ margin: '8px 0 0' }}>
-        {SIZES.map((z) => <button class="toggle-chip" aria-pressed={String(size === z)} onClick={() => setSize(z)}>{z === 1 ? 'Whole photo' : `${z}× bigger`}</button>)}
+      <div class="photo-text" ref={frame}>{url && <img src={url} alt="Your photo of the label" style={{ width: `${scale * 100}%` }} />}</div>
+      <span class="photo-hint" aria-hidden="true">Pinch to zoom · hold text to copy</span>
+      <div class="photo-zoom">
+        <button type="button" aria-label="Make the photo smaller" disabled={scale <= ZOOM.min} onClick={() => zoomTo(scale / ZOOM.step)}>−</button>
+        <button type="button" aria-label="Make the photo bigger" disabled={scale >= ZOOM.max} onClick={() => zoomTo(scale * ZOOM.step)}>+</button>
       </div>
     </div>
   );
 }
 
 export function Label({ code }) {
-  const { custom, saveCustom, removeCustom, history, pictures, setPicture, removePicture } = useStore();
+  const { custom, saveCustom, removeCustom, history, pictures, setPicture, removePicture, settings, proteinOverride, setProteinOverride } = useStore();
   // A version the person already made, kept under whichever way the barcode was written then.
   const existing = findByCode(custom, code);
   // It is saved under that same code again, so that it is replaced and not kept twice.
@@ -130,6 +189,7 @@ export function Label({ code }) {
   // Correcting a product the database already has: its name and numbers are the starting point.
   const known = existing ? null : recall(code) || history.find((h) => sameCode(h.code, code))?.product || null;
   const from = existing || known;
+  const proteinWas = proteinOverride[saveAs] ?? proteinOverride[code] ?? (from ? analyze(from, settings).isProtein : false);
   const startValue = (key) => {
     const direct = from?.perServing?.[key];
     if (direct !== null && direct !== undefined) return direct;
@@ -143,6 +203,10 @@ export function Label({ code }) {
   const [text, setText] = useState(from?.ingredientsText || '');
   // Whether the nutrition numbers were changed here: if not, they are saved exactly as they were.
   const [numbersTouched, setNumbersTouched] = useState(false);
+  // Whether it is rated as a protein product: the person's earlier choice if they made one, else what the app works out.
+  const [proteinChoice, setProteinChoice] = useState(null);
+  // The ten number boxes are folded to one line once they are filled; null means not yet opened or closed by hand.
+  const [numbersOpen, setNumbersOpen] = useState(null);
   const [form, setForm] = useState(() => ({
     name: from?.name || '',
     kind: from?.kind || 'food',
@@ -335,6 +399,7 @@ export function Label({ code }) {
     const { values, doubts, count, hardToRead } = extractNutrition(raw, secondReading);
     const read = Object.fromEntries(Object.entries(PANEL_FIELDS).filter(([key]) => values[key] !== null).map(([key, field]) => [field, show(values[key])]));
     setNumbersTouched(true);
+    setNumbersOpen(true);
     setForm((f) => ({ ...f, ...read }));
     setFilled({
       count, hardToRead,
@@ -410,6 +475,8 @@ export function Label({ code }) {
       // When it was saved, so that a shared copy can tell which of two versions is newer.
       savedAt: Date.now(),
     });
+    // The protein choice is kept apart from the product, so it holds for a database entry too.
+    if (proteinChoice !== null && proteinChoice !== proteinWas) setProteinOverride(saveAs, proteinChoice);
     go(`/product/${saveAs}`);
   };
   /** Throws the person's version away and goes back to the database's entry. Their picture of the product stays. */
@@ -451,41 +518,68 @@ export function Label({ code }) {
     );
   }
 
-  return (
-    <div class="screen no-nav">
-      <TopBar title={from ? 'Edit label' : 'Add label'} />
-      <p class="muted" style={{ margin: '0 0 4px' }}>
-        {known ? <>This is what the database has for <b>{known.name || 'this product'}</b>. Change what is wrong and save. </> : existing ? 'This is your own version of this product. ' : 'Add what the label says. '}
-        Everything stays on this phone{known || existing?.corrects ? '; the food database itself is not changed' : ''}.
-      </p>
+  // Whether it is rated as a protein product: the person's own choice if they made one, else what the app worked out.
+  const proteinNow = proteinChoice ?? proteinWas;
+  const setProtein = (on) => { setProteinChoice(on); setForm((f) => ({ ...f, isProtein: on })); };
+  const kindName = { food: 'Food', drink: 'Drink', powder: 'Powder to mix' }[form.kind] || 'Food';
+  const hasNumbers = Object.values(PANEL_FIELDS).some((k) => String(form[k] ?? '').trim() !== '');
+  // Decided once, when the page opens: typing the first number must not fold the boxes away under the fingers.
+  const startedWithNumbers = useRef(hasNumbers).current;
+  const showNumbers = numbersOpen ?? !startedWithNumbers;
+  const summary = [
+    form.kcal && `${form.kcal} kcal`, form.fat && `${form.fat} g fat`, form.sodium && `${form.sodium} mg sodium`, form.sugars && `${form.sugars} g sugar`, form.protein && `${form.protein} g protein`,
+  ].filter(Boolean).slice(0, 4).join(' · ');
+  const copiedWords = pasted.trim() ? pasted.trim().split(/\s+/).length : 0;
+  const unsure = appText.split(UNREADABLE).length - 1;
+  const builtFrom = { both: 'Built from both readings', pasted: 'From the copied text', app: "From the app's reading" }[source] || '';
 
-      <section class="edit-part stack tight">
-        <h2>Product</h2>
-        <div class="front-photo">
-          {picture && <img src={picture} alt="Your picture of the product" />}
-          <label class="btn">
-            {picture ? 'Retake' : 'Take a picture'}
+  return (
+    <div class="screen no-nav editor">
+      <div class="helped">
+        <div style={{ flex: 1 }}><TopBar title={from ? 'Edit label' : 'Add label'} /></div>
+        <Help label="About this page">
+          {known ? <p>This is what the database has for <b>{known.name || 'this product'}</b>. Change what is wrong and save.</p> : existing ? <p>This is your own version of this product.</p> : <p>Add what the label says.</p>}
+          <p>Everything stays on this phone{known || existing?.corrects ? '; the food database itself is not changed' : ''}. What you leave alone is saved exactly as it was.</p>
+        </Help>
+      </div>
+
+      <section class="stack tight">
+        <div class="product-row">
+          <label class="thumb empty add-picture" aria-label={picture ? 'Change the picture of the product' : 'Add a picture of the product'}>
+            {picture ? <img src={picture} alt="" /> : <><span aria-hidden="true">📷</span><span class="small">Add photo</span></>}
             <input type="file" accept="image/*" capture="environment" onChange={onFront} style={{ display: 'none' }} />
           </label>
-          <label class="btn">
-            Choose
-            <input type="file" accept="image/*" onChange={onFront} style={{ display: 'none' }} />
+          <label class="field" style={{ flex: 1, margin: 0 }}><span>Name</span>
+            <input type="text" value={form.name} onInput={set('name')} placeholder="Brand and product" />
           </label>
-          {picture && <button class="btn quiet" onClick={removeFront}>Remove</button>}
         </div>
-        <p class="muted small" style={{ margin: 0 }} role="status">{pictureNote || 'The product\'s picture. It is saved as soon as you choose it.'}</p>
-        <label class="field"><span>Name</span>
-          <input type="text" value={form.name} onInput={set('name')} placeholder="Brand and product" />
-        </label>
-        <div>
-          <div style={{ fontWeight: 600, fontSize: '0.92rem', marginBottom: 4 }}>What is it?</div>
-          <Segmented label="Kind of product" value={form.kind} onChange={(kind) => setForm((f) => ({ ...f, kind }))}
-            options={[{ value: 'food', label: 'Food' }, { value: 'drink', label: 'Drink' }, { value: 'powder', label: 'Powder to mix' }]} />
-        </div>
+        {pictureNote && <p class="muted small" style={{ margin: 0 }} role="status">{pictureNote}</p>}
+        <details class="fold">
+          <summary><span>{kindName} <small>· {proteinNow ? 'protein product' : 'not a protein product'}{picture ? ' · picture' : ''}</small></span></summary>
+          <div class="fold-body stack tight">
+            <Segmented label="Kind of product" value={form.kind} onChange={(kind) => setForm((f) => ({ ...f, kind }))}
+              options={[{ value: 'food', label: 'Food' }, { value: 'drink', label: 'Drink' }, { value: 'powder', label: 'Powder to mix' }]} />
+            <label class="check-row">
+              <input type="checkbox" checked={proteinNow} onChange={(e) => setProtein(e.currentTarget.checked)} />
+              <span><b style={{ fontWeight: 600 }}>A protein drink, powder, bar or snack</b> <span class="muted small">adds the protein rating</span></span>
+            </label>
+            <p class="other-ways" style={{ justifyContent: 'flex-start' }}>
+              <label class="linkish">Choose a picture from photos<input type="file" accept="image/*" onChange={onFront} style={{ display: 'none' }} /></label>
+              {picture && <button class="linkish" onClick={removeFront}>Remove the picture</button>}
+            </p>
+          </div>
+        </details>
       </section>
 
       <section class="edit-part stack tight">
-        <h2>Ingredients</h2>
+        <div class="helped">
+          <h2>Ingredients</h2>
+          <Help label="How to add the ingredients">
+            <p>Take a photo of the ingredient list. The app reads it; you check the final list.</p>
+            <p><b>Most accurate:</b> pinch the photo bigger, press and hold on the print, drag the handles over the list, tap Copy, then tap "Paste copied text". A long list can be pasted in parts.</p>
+            <p>With both, the copied text wins where they differ. A place neither could read is marked {UNREADABLE}.</p>
+          </Help>
+        </div>
         {error && <p class="error">{error}</p>}
         {!kept.ingredients ? (
           <div class="stack tight">
@@ -497,167 +591,163 @@ export function Label({ code }) {
               <label class="linkish">Choose a photo<input type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} /></label>
               <button class="linkish" onClick={paste}>Paste text</button>
             </p>
-            <p class="muted small" style={{ margin: 0 }}>Or type in the box below. Lay the package flat in good light for a photo.</p>
           </div>
         ) : (
-          <p class="other-ways" style={{ justifyContent: 'flex-start' }}>
-            <label class="linkish">Retake the photo<input type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} /></label>
-            <label class="linkish">Choose another<input type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} /></label>
+          <>
+            <PhotoToCopy file={kept.ingredients} />
+            <div class="row" style={{ gap: 8 }}>
+              <button class="btn primary" style={{ flex: 1 }} onClick={pasteIn}>{pasted.trim() ? 'Paste the next part' : 'Paste copied text'}</button>
+              <label class="btn" style={{ flex: 'none' }}>Retake<input type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} /></label>
+            </div>
+          </>
+        )}
+        {(kept.ingredients || pasted) && (
+          <details class="fold">
+            <summary><span>Copied text <small>· {copiedWords ? `${copiedWords} words` : 'none yet'}</small></span></summary>
+            <div class="fold-body stack tight">
+              <textarea class="paste-box" aria-label="Copied text" value={pasted} onInput={(e) => onPasted(e.currentTarget.value)} placeholder="Paste what you copied from the photo here." />
+              {pasted && <p class="other-ways" style={{ justifyContent: 'flex-start' }}><button class="linkish" onClick={() => onPasted('')}>Clear</button></p>}
+            </div>
+          </details>
+        )}
+        {reading && (
+          <div class="card app-read">
+            <p style={{ margin: '0 0 8px' }}>Reading the photo… {Math.round(readProgress * 100)}%</p>
+            <div class="progress"><i style={{ width: `${readProgress * 100}%` }} /></div>
+          </div>
+        )}
+        {!reading && appText && (
+          <details class="fold app-read">
+            <summary><span>App's reading <small>· {unsure ? `unsure in ${unsure} place${unsure === 1 ? '' : 's'}` : 'nothing in doubt'}</small></span></summary>
+            <div class="fold-body"><p class="small" style={{ margin: 0 }}>{appText}</p></div>
+          </details>
+        )}
+        {!reading && !appText && kept.ingredients && <p class="card app-read muted" style={{ margin: 0 }}>The app could not read the photo.</p>}
+
+        <label class="field" style={{ margin: 0 }}><span>Final list <small>saved</small></span>
+          <textarea class="final-list" aria-label="Ingredients" value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder="Peanuts, salt." />
+        </label>
+        {gap && (
+          <p class="card word-gap" role="alert" style={{ margin: 0 }}>
+            <b>{gaps === 1 ? 'One place' : `${gaps} places`} unclear</b>, marked <b>{UNREADABLE}</b>. Fix {gaps === 1 ? 'it' : 'them'} from the package{kept.ingredients && !pasted.trim() ? ', or paste the copied text' : ''}.
           </p>
         )}
-        {kept.ingredients && (
-          <section class="stack tight">
-            <h3 class="part">The photo</h3>
-            <PhotoToCopy file={kept.ingredients} />
-            <p class="muted small" style={{ margin: 0 }}>To copy the list yourself: press and hold on the print, drag the handles over the list, and tap Copy.</p>
-          </section>
-        )}
-
-        {(kept.ingredients || pasted) && (
-          <section class="stack tight">
-            <h3 class="part">Copied text <small>optional, and the most accurate</small></h3>
-            <textarea class="paste-box" aria-label="Copied text" value={pasted} onInput={(e) => onPasted(e.currentTarget.value)} placeholder="Paste what you copied from the photo here. A long list can be copied and pasted in parts." />
-            <div class="row" style={{ gap: 8 }}>
-              <button class="btn" onClick={pasteIn}>{pasted.trim() ? 'Paste the next part' : 'Paste'}</button>
-              {pasted && <button class="btn quiet" onClick={() => onPasted('')}>Clear</button>}
-            </div>
-          </section>
-        )}
-
-        {(reading || appText || kept.ingredients) && (
-          <section class="stack tight">
-            <h3 class="part">What the app read</h3>
-            {reading ? (
-              <div class="card app-read">
-                <p style={{ margin: '0 0 8px' }}>Reading the photo… {Math.round(readProgress * 100)}%</p>
-                <div class="progress"><i style={{ width: `${readProgress * 100}%` }} /></div>
-              </div>
-            ) : appText ? (
-              <details class="card app-read">
-                <summary>{appText.includes(UNREADABLE) ? `Unsure in ${appText.split(UNREADABLE).length - 1} place${appText.split(UNREADABLE).length === 2 ? '' : 's'}, marked ${UNREADABLE}` : 'Read with nothing in doubt'} <span class="muted">· show</span></summary>
-                <p class="small" style={{ margin: '8px 0 0' }}>{appText}</p>
-              </details>
-            ) : (
-              <p class="card app-read muted" style={{ margin: 0 }}>Nothing could be read from the photo.</p>
-            )}
-            {!reading && kept.ingredients && <p class="other-ways" style={{ justifyContent: 'flex-start' }}><button class="linkish" onClick={() => setMarking(true)}>Mark the list and read again</button></p>}
-          </section>
-        )}
-
-        <section class="stack tight">
-          <h3 class="part">Final list <small>this is what is saved</small></h3>
-          {appText && pasted.trim() && (
-            <div class="toolbar" style={{ marginBottom: 0 }} role="group" aria-label="Build the list from">
-              {[['both', 'Both combined'], ['pasted', 'Copied text only'], ['app', "App's reading only"]].map(([id, label]) => (
-                <button class="toggle-chip" aria-pressed={String(source === id && !edited)} onClick={() => { if (!edited || window.confirm('Replace the changes you made to the list?')) rebuild(id); }}>{label}</button>
-              ))}
-            </div>
-          )}
-          <textarea aria-label="Ingredients" value={text} onInput={(e) => setText(e.currentTarget.value)} placeholder="Peanuts, salt." />
-          {edited && (appText || pasted.trim()) && source && <p class="muted small" style={{ margin: 0 }}>You have changed this list by hand, so it is no longer rebuilt for you. <button class="linkish" onClick={() => rebuild()}>Rebuild it</button></p>}
-          {!edited && source === 'both' && combo && (
-            <div class="card word-check" role="status">
-              <p style={{ margin: 0 }}><b>Built from both readings.</b> They agree on {combo.agreed} word{combo.agreed === 1 ? '' : 's'}.{combo.differences.length > 0 && ` They differ in ${combo.differences.length} place${combo.differences.length === 1 ? '' : 's'}: check ${combo.differences.length === 1 ? 'it' : 'these'} against the package.`}</p>
-              {combo.differences.length > 0 && (
-                <ul class="differences">
-                  {combo.differences.slice(0, 8).map((d) => (
-                    <li><span class="muted">Copied:</span> <b class={d.used === 'pasted' ? 'used' : ''}>{d.pasted}</b> <span class="muted">· App:</span> <b class={d.used === 'app' ? 'used' : ''}>{d.app}</b></li>
-                  ))}
-                  {combo.differences.length > 8 && <li class="muted">and {combo.differences.length - 8} more</li>}
-                </ul>
-              )}
-              {combo.added.length > 0 && <p style={{ margin: '8px 0 0' }}><b>Added from the app's reading</b>, as the copied text did not have it: {combo.added.map((a) => `"${a}"`).join('; ')}</p>}
-            </div>
-          )}
-          {gap && (
-            <p class="card word-gap" role="alert" style={{ margin: 0 }}>
-              <b>{gaps === 1 ? 'One place' : `${gaps} places`} could not be read</b>, marked <b>{UNREADABLE}</b>. Replace {gaps === 1 ? 'it' : 'each'} with the words on the package, or delete it if nothing is missing there.{kept.ingredients && !pasted.trim() ? ' Or copy the list from the photo above and paste it in.' : ''}
-            </p>
-          )}
-          {text.trim() && !gap && edited && <button class="btn block" onClick={checkWords}>Tidy up the text</button>}
-          {mended && mended.changes.length > 0 && text === mended.text && (
-            <div class="card word-check" role="status">
-              <p style={{ margin: 0 }}><b>{mended.changes.length} word{mended.changes.length === 1 ? '' : 's'} corrected to the closest ingredient.</b> <button class="linkish" onClick={() => { setText(mended.original); setBuilt(mended.original); setMended({ ...mended, changes: [], removed: [], text: mended.original }); }}>Undo</button></p>
+        {edited && (appText || pasted.trim()) && source && <p class="muted small" style={{ margin: 0 }}>You changed this list by hand, so it is no longer rebuilt. <button class="linkish" onClick={() => rebuild()}>Rebuild it</button></p>}
+        {text.trim() && !gap && edited && <button class="btn block" onClick={checkWords}>Tidy up the text</button>}
+        {mended && mended.changes.length > 0 && text === mended.text && (
+          <details class="fold word-check" role="status">
+            <summary><span>{mended.changes.length} word{mended.changes.length === 1 ? '' : 's'} corrected <small>· check {mended.changes.length === 1 ? 'it' : 'them'}</small></span></summary>
+            <div class="fold-body">
               <ul class="word-changes">
                 {mended.changes.slice(0, 12).map((c) => <li><s>{c.from}</s> <span aria-hidden="true">→</span> <b>{c.to}</b></li>)}
                 {mended.changes.length > 12 && <li class="muted">and {mended.changes.length - 12} more</li>}
               </ul>
+              <button class="linkish" onClick={() => { setText(mended.original); setBuilt(mended.original); setMended({ ...mended, changes: [], removed: [], text: mended.original }); }}>Undo the corrections</button>
             </div>
-          )}
-          {mended && mended.doubts.filter((w) => text.includes(w)).length > 0 && (
-            <p class="card word-doubts" role="status" style={{ margin: 0 }}>
-              <b>Check these words:</b> {mended.doubts.filter((w) => text.includes(w)).slice(0, 15).join(', ')}{mended.doubts.filter((w) => text.includes(w)).length > 15 ? ' and more' : ''}
-            </p>
-          )}
-        </section>
-
+          </details>
+        )}
+        {mended && mended.doubts.filter((w) => text.includes(w)).length > 0 && (
+          <p class="card word-doubts" role="status" style={{ margin: 0 }}>
+            <b>Check these words:</b> {mended.doubts.filter((w) => text.includes(w)).slice(0, 15).join(', ')}{mended.doubts.filter((w) => text.includes(w)).length > 15 ? ' and more' : ''}
+          </p>
+        )}
+        {!edited && appText && pasted.trim() && (
+          <details class="fold built-from">
+            <summary><span>{builtFrom}{source === 'both' && combo ? <small> · {combo.differences.length ? `differ in ${combo.differences.length} place${combo.differences.length === 1 ? '' : 's'}` : 'they agree'}{combo.added.length ? ', some added' : ''}</small> : null}</span></summary>
+            <div class="fold-body stack tight">
+              <div class="toolbar" style={{ marginBottom: 0 }} role="group" aria-label="Build the list from">
+                {[['both', 'Both combined'], ['pasted', 'Copied text only'], ['app', "App's reading only"]].map(([id, label]) => (
+                  <button class="toggle-chip" aria-pressed={String(source === id)} onClick={() => rebuild(id)}>{label}</button>
+                ))}
+              </div>
+              {source === 'both' && combo && (
+                <>
+                  <p class="small" style={{ margin: 0 }}>They agree on {combo.agreed} word{combo.agreed === 1 ? '' : 's'}. Where they differ, the copied text is used unless it is no real word.</p>
+                  {combo.differences.length > 0 && (
+                    <ul class="differences">
+                      {combo.differences.slice(0, 8).map((d) => (
+                        <li><span class="muted">Copied:</span> <b class={d.used === 'pasted' ? 'used' : ''}>{d.pasted}</b> <span class="muted">· App:</span> <b class={d.used === 'app' ? 'used' : ''}>{d.app}</b></li>
+                      ))}
+                      {combo.differences.length > 8 && <li class="muted">and {combo.differences.length - 8} more</li>}
+                    </ul>
+                  )}
+                  {combo.added.length > 0 && <p class="small" style={{ margin: 0 }}><b>Added from the app's reading</b>, as the copied text did not have it: {combo.added.map((a) => `"${a}"`).join('; ')}</p>}
+                </>
+              )}
+            </div>
+          </details>
+        )}
+        {!reading && kept.ingredients && <p class="other-ways" style={{ justifyContent: 'flex-start' }}><button class="linkish" onClick={() => setMarking(true)}>Mark the list and read again</button></p>}
       </section>
 
       <section class="edit-part stack tight">
-        <h2>Nutrition facts</h2>
+        <div class="helped">
+          <h2>Nutrition facts</h2>
+          <Help label="About the nutrition numbers">
+            <p>Per serving, from the Nutrition Facts panel. A photo of the panel, or its copied text, fills them in for you to check; or type them.</p>
+            <p>Left empty, the score uses processing and additives only.</p>
+          </Help>
+        </div>
         {busy && (
           <div class="card">
             <p>Reading the numbers… {Math.round(progress * 100)}%</p>
             <div class="progress"><i style={{ width: `${progress * 100}%` }} /></div>
           </div>
         )}
-        <div class="stack">
-          <p class="muted" style={{ margin: 0 }}>Per serving, from the Nutrition Facts panel. A photo of the panel can fill them in for you to check, or you can type them. Left empty, the score uses processing and additives only.</p>
-          {panelText && !filled && (
-            <div class="card" style={{ margin: 0 }}>
-              <p style={{ margin: '0 0 10px' }}>The photo you used also shows the Nutrition Facts.</p>
-              <button class="btn primary block" onClick={() => fill(panelText)}>Fill in the numbers from it</button>
+        {panelText && !filled && (
+          <div class="card" style={{ margin: 0 }}>
+            <p style={{ margin: '0 0 10px' }}>The photo you used also shows the Nutrition Facts.</p>
+            <button class="btn primary block" onClick={() => fill(panelText)}>Fill in the numbers from it</button>
+          </div>
+        )}
+        {!showNumbers ? (
+          <button class="fold-line" onClick={() => setNumbersOpen(true)} aria-label="Edit the nutrition numbers">
+            <span>{form.serving ? `Per ${form.serving} ${unit}: ` : ''}{summary || 'No numbers yet'}</span><span class="muted">edit ›</span>
+          </button>
+        ) : (
+          <div class="stack tight">
+            <div class="grid2">
+              <label class="btn">
+                Photo the panel
+                <input type="file" accept="image/*" capture="environment" onChange={onPanelPhoto} style={{ display: 'none' }} />
+              </label>
+              <button class="btn" onClick={pastePanel}>Paste its text</button>
             </div>
-          )}
-          <div class="grid2">
-            <label class="btn">
-              Photo the panel
-              <input type="file" accept="image/*" capture="environment" onChange={onPanelPhoto} style={{ display: 'none' }} />
-            </label>
-            <label class="btn">
-              Choose a photo
-              <input type="file" accept="image/*" onChange={onPanelPhoto} style={{ display: 'none' }} />
-            </label>
+            <p class="other-ways" style={{ justifyContent: 'flex-start' }}><label class="linkish">Choose a photo of the panel<input type="file" accept="image/*" onChange={onPanelPhoto} style={{ display: 'none' }} /></label></p>
+            {filled && filled.count === 0 && <p class="error">No nutrition numbers could be read. Try again with only the panel marked, or type the numbers.</p>}
+            {filled && filled.count > 0 && (
+              <p class="card panel-read" role="status" style={{ margin: 0 }}>
+                <b>{filled.count} number{filled.count === 1 ? '' : 's'} filled in.</b>{' '}
+                {filled.hardToRead
+                  ? 'Only a few, so the photo was hard to read. Check every number.'
+                  : `Check each against the label.${doubtCount > 0 ? ` ${doubtCount} ${doubtCount === 1 ? 'is' : 'are'} marked: look at ${doubtCount === 1 ? 'that one' : 'those'} first.` : ''}`}
+                {filled.noServing && ' The serving size was not read, so add it.'}
+              </p>
+            )}
+            <div class="grid2">
+              {numberField('serving', `Serving size (${unit})`)}
+              {numberField('kcal', 'Calories')}
+              {numberField('fat', 'Total fat (g)')}
+              {numberField('satFat', 'Saturated fat (g)')}
+              {numberField('sodium', 'Sodium (mg)')}
+              {numberField('carbs', 'Total carbohydrate (g)')}
+              {numberField('fiber', 'Fiber (g)')}
+              {numberField('sugars', 'Total sugars (g)')}
+              {numberField('addedSugars', 'Added sugars (g)')}
+              {numberField('protein', 'Protein (g)')}
+            </div>
+            {numbersNeedServing && <p class="error small">Add the serving size so the numbers can be compared fairly.</p>}
+            {hasNumbers && !numbersNeedServing && <p class="other-ways" style={{ justifyContent: 'flex-start' }}><button class="linkish" onClick={() => setNumbersOpen(false)}>Fold the numbers away</button></p>}
           </div>
-          <button class="btn quiet block" onClick={pastePanel}>Paste copied text of the panel</button>
-          {error && <p class="error">{error}</p>}
-          {filled && filled.count === 0 && <p class="error">No nutrition numbers could be read. Try again with only the panel marked, or type the numbers.</p>}
-          {filled && filled.count > 0 && (
-            <p class="card panel-read" role="status" style={{ margin: 0 }}>
-              <b>{filled.count} number{filled.count === 1 ? '' : 's'} filled in.</b>{' '}
-              {filled.hardToRead
-                ? 'That is only a few, so the photo was hard to read. Check every number, or try again with a sharper photo of the panel alone.'
-                : `Check each one against the label before you go on.${doubtCount > 0 ? ` ${doubtCount} ${doubtCount === 1 ? 'is' : 'are'} marked: look at ${doubtCount === 1 ? 'that one' : 'those'} first.` : ''}`}
-              {filled.noServing && ' The serving size was not read, so add it.'}
-            </p>
-          )}
-          <div class="grid2">
-            {numberField('serving', `Serving size (${unit})`)}
-            {numberField('kcal', 'Calories')}
-            {numberField('fat', 'Total fat (g)')}
-            {numberField('satFat', 'Saturated fat (g)')}
-            {numberField('sodium', 'Sodium (mg)')}
-            {numberField('carbs', 'Total carbohydrate (g)')}
-            {numberField('fiber', 'Fiber (g)')}
-            {numberField('sugars', 'Total sugars (g)')}
-            {numberField('addedSugars', 'Added sugars (g)')}
-            {numberField('protein', 'Protein (g)')}
-          </div>
-          {numbersNeedServing && <p class="error small">Add the serving size so the numbers can be compared fairly.</p>}
-          <label class="check-row">
-            <input type="checkbox" checked={form.isProtein} onChange={set('isProtein')} />
-            <span><b style={{ fontWeight: 600 }}>This is a protein drink, powder, bar or snack</b> <span class="muted small">adds the protein rating</span></span>
-          </label>
-        </div>
+        )}
       </section>
 
-      <div class="stack" style={{ marginTop: 16 }}>
+      <div class="save-bar stack tight">
         {tidied && mended && text === mended.text && (
           <p class="card word-check" role="status" style={{ margin: 0 }}>
             <b>{mended.trimmed ? 'Kept only the ingredient list' : 'Tidied the ingredients'}.</b> Check them once more, then tap Save. <button class="linkish" onClick={() => { setText(mended.original); setBuilt(mended.original); setMended(null); setTidied(false); }}>Undo</button>
           </p>
         )}
-        {gap && <p class="muted small" style={{ margin: 0 }}>Replace or delete each {UNREADABLE} in the ingredients before saving.</p>}
         <button class="btn primary block" disabled={saving || gap || numbersNeedServing || reading || busy || (!text.trim() && !from)} onClick={save}>{saving ? 'Saving…' : 'Save'}</button>
         {existing?.corrects && <p class="other-ways"><button class="linkish" onClick={undoAll}>Undo my changes and use the database entry</button></p>}
       </div>

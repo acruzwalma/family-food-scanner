@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
 // Small shared pieces used by several screens.
 import { back } from './store.jsx';
 
@@ -37,6 +38,29 @@ export function TopBar({ title, onBack, action }) {
       <h1>{title}</h1>
       {action}
     </div>
+  );
+}
+
+/**
+ * Help that stays out of the way: a small "?" that opens a short note under it, and closes on a
+ * second tap or a tap anywhere else. A phone has no hover, so it is a tap. Put it inside an element
+ * with the class "helped", which lets the note take a line of its own.
+ */
+export function Help({ children, label = 'Help' }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => { if (button.current && !button.current.contains(e.target) && !(e.target.closest && e.target.closest('.help-note'))) setOpen(false); };
+    // Caught on the way down, so that a tap on another "?" closes this one too.
+    document.addEventListener('click', away, true);
+    return () => document.removeEventListener('click', away, true);
+  }, [open]);
+  return (
+    <>
+      <button type="button" ref={button} class={`help${open ? ' on' : ''}`} aria-expanded={String(open)} aria-label={label} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open); }}>?</button>
+      {open && <div class="help-note" role="note">{children}</div>}
+    </>
   );
 }
 

@@ -5,7 +5,7 @@ import { lookup, sourceName } from '../lib/sources.js';
 import { analyze } from '../lib/analyze.js';
 import { similarTo } from '../lib/categories.js';
 import { ALLERGENS } from '../lib/rules.js';
-import { ScoreRing, TopBar, Spinner, EditCorner, EditButton } from '../ui.jsx';
+import { ScoreRing, TopBar, Spinner, EditCorner, EditButton, Help } from '../ui.jsx';
 import { ProductPhoto, OwnPhotos, useSavedPhotos } from '../photo.jsx';
 import { savePhoto, shrink, thumbnail } from '../lib/photos.js';
 import { findByCode, keyFor, sameCode } from '../lib/barcode.js';
@@ -228,14 +228,13 @@ function AllergyBanners({ allergens }) {
   );
 }
 
+/** One line with the rating, which opens to what was found. A High rating, or a trigger the person chose, starts open. */
 function GutBlock({ gut }) {
   if (!gut) return null;
   return (
-    <div class="card">
-      <div class="row">
-        <div class="grow" style={{ fontWeight: 700 }}>Gut comfort</div>
-        <div class={`gut-${gut.level}`} style={{ fontWeight: 800 }}>{gut.label}</div>
-      </div>
+    <details class="fold gut-fold" open={gut.level === 'high' || gut.highlighted.length > 0}>
+      <summary><span class="row" style={{ flex: 1 }}><span class="grow">Gut comfort</span><span class={`gut-${gut.level}`} style={{ fontWeight: 800 }}>{gut.label}</span></span></summary>
+      <div class="fold-body">
       {gut.note && <p class="muted small" style={{ margin: '6px 0 0' }}>{gut.note}</p>}
       {gut.found.length > 0 && (
         <ul style={{ margin: '8px 0 0', paddingLeft: 20 }} class="small">
@@ -248,7 +247,8 @@ function GutBlock({ gut }) {
       )}
       {gut.level === 'low' && gut.found.length === 0 && <p class="muted small" style={{ margin: '6px 0 0' }}>No common triggers found in the ingredient list.</p>}
       {gut.highlighted.length > 0 && <p class="muted small" style={{ margin: '8px 0 0' }}>★ marks a trigger you selected.</p>}
-    </div>
+      </div>
+    </details>
   );
 }
 
@@ -493,12 +493,12 @@ export function Result({ code, lead = 'health' }) {
         {health.cap && <p class="small" style={{ margin: '10px 0 0' }}><b>{health.cap.reason}.</b></p>}
       </div>
 
+      {similar && <button class="btn primary block healthier" onClick={() => go(similar)}>See healthier options ›</button>}
+
       <DataCheck quality={quality} allergyOn={allergens.length > 0} onCorrect={product.source === 'label' ? null : () => go(`/label/${code}`)} />
       <SourcesCard sources={product.sources} allergyOn={allergens.length > 0} />
 
       {proteinFirst && <ProteinCard protein={protein} />}
-
-      <GutBlock gut={gut} />
 
       {proteinFirst && health.score !== null && <h2 style={{ margin: '18px 0 8px' }}>Health score</h2>}
 
@@ -512,9 +512,17 @@ export function Result({ code, lead = 'health' }) {
           {health.optional.map((o) => (
             <details class="part"><summary>{o.label} <span class="tag-precaution">precautionary</span><span class="pts">−{o.points}</span></summary><ul><li>{o.hits.join(', ')}</li></ul></details>
           ))}
-          <button class="how-scored" onClick={() => go('/about')}>How is this scored?</button>
+          <div class="helped how-scored-row">
+            <span class="muted small">How is this scored?</span>
+            <Help label="How is this scored?">
+              <p>Out of 100: nutrition 45, processing 40, additives 15. Tap a row to see what earned or cost points.</p>
+              <p><button class="linkish" onClick={() => go('/about')}>The full explanation</button></p>
+            </Help>
+          </div>
         </div>
       )}
+
+      <GutBlock gut={gut} />
 
       {isProtein && !proteinFirst && <ProteinCard protein={protein} />}
 
@@ -526,21 +534,15 @@ export function Result({ code, lead = 'health' }) {
       </div>
 
       <div class="stack">
-        {similar && <button class="btn primary block" onClick={() => go(similar)}>See healthier options ›</button>}
         {(!product.ingredientsText || health.score === null) && <EditButton onClick={() => go(`/label/${code}`)}>{product.ingredientsText ? 'Edit label' : 'Add label'}</EditButton>}
-        <p class="center small muted">
-          <button class="linkish" onClick={() => store.setProteinOverride(code, !isProtein)}>
-            {isProtein ? 'This is not a protein product' : 'This is a protein drink, powder, bar or snack'}
-          </button>
-        </p>
-        <p class="center small muted">
-          {sourceLine(product)} Always check the label.
-        </p>
-        {product.source !== 'label' && quality.editedAt !== null && (
-          <p class="center small muted">
-            Entry last edited {monthYear(quality.editedAt)}.{quality.stale ? ' That is a while ago, and the recipe may have changed.' : ''}
-          </p>
-        )}
+        <div class="helped source-line">
+          <span class="small muted">{product.source === 'label' ? 'Your own version of this product. ' : ''}Always check the label.</span>
+          <Help label="Where this information comes from">
+            <p>{sourceLine(product)}</p>
+            {product.source !== 'label' && quality.editedAt !== null && <p>Entry last edited {monthYear(quality.editedAt)}.{quality.stale ? ' That is a while ago, and the recipe may have changed.' : ''}</p>}
+            <p>Something wrong, or rated as the wrong kind of product? The pencil at the top opens the editor.</p>
+          </Help>
+        </div>
       </div>
     </div>
   );

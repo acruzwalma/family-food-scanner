@@ -21,6 +21,9 @@ and costs nothing to run.
 - **Label editor**: a pencil on every product page opens one page for adding or editing a label, the same either way.
   When a barcode is not in the database, or its entry is wrong, photograph the ingredient list and the
   Nutrition Facts panel and the phone reads both. Numbers that fail a cross-check are marked for you to look at.
+  The photo opens fitted to the screen and is enlarged by pinching, so its print can be selected and copied.
+- **Short screens**: instructions sit behind a "?" that opens a note when tapped; scanning and "See healthier options"
+  are the first things on their screens, and seldom-used settings are folded under "More".
 - **History**, light and dark themes, and accent colors.
 
 The app never says a food is safe for an allergy. Always check the label.

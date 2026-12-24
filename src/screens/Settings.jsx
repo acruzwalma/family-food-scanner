@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { useStore, go } from '../store.jsx';
 import { AllergyEditor, PenaltyEditor, GutEditor, ThemeEditor } from '../prefs.jsx';
-import { TopBar } from '../ui.jsx';
+import { TopBar, Help } from '../ui.jsx';
 import {
   WEIGHTS, NUTRITION, NUTRIENT_LINES, PORTION, VALUE, PROCESSING, VERDICTS, REASONS, SWEETENED_DRINK_SUGAR_SHARE, CARB_QUALITY, PANEL_CHECKS, ADDITIVES, ADDITIVE_PENALTY, OPTIONAL_PENALTIES, BANDS,
   PROTEIN_WEIGHTS, PROTEIN_SOURCES, PROTEIN_TIER_POINTS, COLLAGEN_CAP, DATA_CHECKS, SOURCE_COMPARE,
@@ -66,11 +66,12 @@ function Corrections() {
 
   return (
     <div class="card stack">
-      <p class="muted small" style={{ margin: 0 }}>
-        Products you entered or fixed from a label. They are kept on this phone. A shared file holds the product details only, nothing about you.
-      </p>
+      <div class="helped">
+        <span style={{ fontWeight: 600 }}>Your corrections</span>
+        <Help label="About your corrections">Products you entered or fixed from a label. They are kept on this phone. A shared file holds the product details only, nothing about you.</Help>
+      </div>
       {list.length === 0 ? (
-        <p style={{ margin: 0 }}>None yet. Open a product and choose "Correct it from the label" to make one.</p>
+        <p class="muted" style={{ margin: 0 }}>None yet. The pencil on a product page makes one.</p>
       ) : (
         <>
           <ul class="plain-list">
@@ -96,22 +97,29 @@ export function Settings() {
   const [confirming, setConfirming] = useState(false);
   return (
     <div class="screen">
-      <h1>Settings</h1>
-      <p class="muted">Saved on this phone only.</p>
+      <div class="helped"><h1>Settings</h1><Help label="About settings">Saved on this phone only. Each person sets their own.</Help></div>
 
-      <h2 style={{ marginTop: 16 }}>Allergies</h2>
-      <div class="card"><AllergyEditor settings={settings} setSettings={setSettings} /></div>
+      <div class="helped section-head">
+        <h2>Allergies</h2>
+        <Help label="About the allergy settings"><p><b>Relaxed</b> warns when it is a listed ingredient.</p><p><b>Strict</b> also warns on "may contain traces" and whenever allergen data is missing.</p></Help>
+      </div>
+      <div class="card"><AllergyEditor settings={settings} setSettings={setSettings} compact /></div>
 
-      <h2>Optional score penalties</h2>
-      <div class="card"><PenaltyEditor settings={settings} setSettings={setSettings} /></div>
+      <div class="helped section-head">
+        <h2>Optional score penalties</h2>
+        <Help label="About the optional penalties">Off unless you turn them on. Each takes a few points off products that contain it. The evidence on these is less settled than for the main score.</Help>
+      </div>
+      <div class="card"><PenaltyEditor settings={settings} setSettings={setSettings} compact /></div>
 
       <h2>Add-ons</h2>
-      <div class="card"><GutEditor settings={settings} setSettings={setSettings} /></div>
+      <div class="card"><GutEditor settings={settings} setSettings={setSettings} compact /></div>
 
-      <h2>Appearance</h2>
-      <div class="card"><ThemeEditor settings={settings} setSettings={setSettings} /></div>
-
-      <h2>History</h2>
+      <details class="fold more-settings">
+        <summary><span>More <small>· theme, corrections, history, how scores work</small></span></summary>
+        <div class="fold-body stack">
+      <button class="btn block" onClick={() => go('/about')}>How the scores work</button>
+      <div class="card"><ThemeEditor settings={settings} setSettings={setSettings} compact /></div>
+      <Corrections />
       <div class="card">
         {confirming ? (
           <div class="stack">
@@ -128,10 +136,8 @@ export function Settings() {
         )}
       </div>
 
-      <h2>Your corrections</h2>
-      <Corrections />
-
-      <button class="btn block" onClick={() => go('/about')}>How the scores work</button>
+        </div>
+      </details>
       <p class="center small muted" style={{ marginTop: 14 }}>Food data from Open Food Facts. Always check the label for allergies.</p>
     </div>
   );
@@ -289,7 +295,7 @@ export function About() {
           <li>The database holds one entry for each box size or pack of a product. Entries from one brand with the same name, and scores within {SAME_PRODUCT.within} points of each other, are shown as one line: the most-scanned entry, with a note of how many more there are. Names that differ only in word order or in filler words such as "cereal" or "original" count as the same when the ingredient lists match too. Flavors and varieties are never merged.</li>
           <li>With an allergy switched on, products that contain it are left out of the ranking and listed separately underneath. In strict mode, so are products that may contain it or have no ingredient data. What stays carries no warning in the data, which is not a promise that it is free of the allergen. The "Leave out my allergens" button puts them back.</li>
           <li>Where that would rank fewer than {ALLERGY_FILL.below} products, as with bread and gluten, the list is topped up with up to {ALLERGY_FILL.add} more from further down the category. The database is asked for products that do not declare the allergen, and each one is checked again here against its ingredient list. One with no ingredient list is not brought in, since it cannot be checked.</li>
-          <li>If an entry is wrong, open the product and choose "Correct it from the label". Your correction is kept on your phone and used in lists from then on.</li>
+          <li>If an entry is wrong, open the product and tap the pencil at the top. Your correction is kept on your phone and used in lists from then on.</li>
           <li>Categories come from the database, which files some products under the wrong one. The app leaves out those that are clearly something else, such as a pizza sauce under pizza or a protein powder under protein bars. A few still slip through.</li>
         </ul>
       </div>
@@ -308,7 +314,9 @@ export function About() {
       <div class="card">
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
           <li>The pencil in the top corner of every product page opens the label editor. Where a product is flagged, or is not in the database, the same pencil appears as a large button.</li>
-          <li>The editor is the same page whether a product is being added or edited: Product, Ingredients, Nutrition facts, then Save. It opens on what is saved now.</li>
+          <li>The editor is the same page whether a product is being added or edited: the product, Ingredients, Nutrition facts, with Save always in reach at the bottom. It opens on what is saved now.</li>
+          <li>A "?" in a circle, here and on other screens, opens a short explanation. Tap it again, or anywhere else, to close it.</li>
+          <li>Whether a product is rated as a protein drink, powder, bar or snack is set in the editor, on the line under its name.</li>
           <li>What you leave alone is saved exactly as it was, so changing one thing does not disturb the score in any other way.</li>
           <li>A picture of the product can be added or changed at any time, from the editor or from the empty picture on the product page. It is saved the moment you choose it and needs no other change.</li>
           <li>"Undo my changes" in the editor goes back to the database entry. Your picture of the product stays.</li>
@@ -318,7 +326,7 @@ export function About() {
       <h2>Ingredients from a label photo</h2>
       <div class="card">
         <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
-          <li>A photo is read by the app as soon as it is taken. The phone's own reader is better still: the photo is shown large on the same page, so that the print can be pressed, selected, copied and pasted into the box under it. Pasting is optional.</li>
+          <li>A photo is read by the app as soon as it is taken. The phone's own reader is better still: the photo opens fitted to the screen and is enlarged by pinching (or with the + and − on it), so that the print can be pressed, selected, copied and then pasted with "Paste copied text". Pasting is optional.</li>
           <li>When there is copied text as well as the app's reading, the two are lined up word for word to build the list. The copied text wins wherever they disagree. The app's reading adds what the selection missed, such as a "Contains" line, and that is pointed out. Where the copied word is no real word and the app's is, the real one is used. Every place they differ is listed for you to check.</li>
           <li>A photo is read up to three ways and the best reading is kept: with the print separated from the background area by area, then the ordinary way, then from a copy with the lighting evened out.</li>
           <li>When the app is unsure of part of a reading (a whole line, or the words where a wrapper curves away), that part is marked <b>[?]</b> for you to fill in, and you cannot go on until each one is replaced or deleted. A reading it is sure of throughout is left unmarked.</li>

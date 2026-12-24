@@ -6,7 +6,7 @@ import { analyze } from '../lib/analyze.js';
 import { rankRows, splitByAllergy } from '../lib/ranking.js';
 import { ALLERGENS } from '../lib/rules.js';
 import { findByCode } from '../lib/barcode.js';
-import { ScoreChip, Thumb, Spinner } from '../ui.jsx';
+import { ScoreChip, Thumb, Spinner, Help } from '../ui.jsx';
 
 // The last search stays on screen when you come back from a result.
 // A request is words that were typed, a category that was picked, or (from "See healthier options"
@@ -212,10 +212,21 @@ export function Search({ query = '', cat = '', like = '' }) {
 
   return (
     <div class="screen">
-      <h1>Search</h1>
-      <p class="muted">Type a food to rank brands by score, or pick a category.</p>
-      <form class="row" onSubmit={submit} style={{ marginBottom: 12 }}>
-        <input type="search" placeholder="peanut butter, granola, protein powder…" value={text}
+      {request.kind === 'none' && (
+        <button class="btn primary block scan-big" onClick={() => go('/scan')}>
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20.5 6v12" /></svg>
+          Scan a barcode
+        </button>
+      )}
+      <div class="helped">
+        <h1>Search</h1>
+        <Help label="How search works">
+          <p>Type a food to rank brands by score, or pick a category.</p>
+          <p>A category shows its {CATEGORY_POOL} most-scanned US products, ranked best first. Results come from the Open Food Facts database, which covers packaged foods, so fresh produce will not appear.</p>
+        </Help>
+      </div>
+      <form class="row" onSubmit={submit} style={{ margin: '8px 0 12px' }}>
+        <input type="search" placeholder="Peanut butter, granola…" value={text}
           onInput={(e) => setText(e.currentTarget.value)} enterkeyhint="search" aria-label="Food to search for" />
         <button class="btn primary">Search</button>
       </form>
@@ -250,10 +261,6 @@ export function Search({ query = '', cat = '', like = '' }) {
               </div>
             </section>
           ))}
-          <p class="muted small" style={{ marginTop: 14 }}>
-            A category shows its {CATEGORY_POOL} most-scanned US products, ranked best first. Results come from the Open Food Facts
-            database, which covers packaged foods, so fresh produce will not appear.
-          </p>
         </div>
       )}
       {state.status === 'loading' && <Spinner label="Searching and scoring…" />}
@@ -276,7 +283,9 @@ export function Search({ query = '', cat = '', like = '' }) {
               <b>{leftOut.length} left out for {listOf(myAllergens)}.</b> The rest carry no warning in the data, which is not a promise that they are free of it. Always read the label.
             </p>
           )}
-          <p class="muted small">
+          <div class="helped list-count">
+            <span class="muted small">{groups.ranked.length > 0 ? `${groups.ranked.length} ranked, best first${sort === 'protein' ? ' by protein rating' : ''}` : 'None could be ranked'}</span>
+            <Help label="About this list">
             {listTag
               ? `The ${rows.length - added} most-scanned US products in this category${added ? `, and ${added} more from further down the list that carry no warning for ${listOf(myAllergens)}` : ''}.`
               : `${rows.length} product${rows.length === 1 ? '' : 's'}.`}
@@ -284,7 +293,8 @@ export function Search({ query = '', cat = '', like = '' }) {
               ? `${groups.ranked.length} with complete data, ranked best first${sort === 'protein' ? ' by protein rating' : ''}.`
               : 'None has complete data, so none is ranked.'}
             {groups.folded > 0 && ` ${groups.folded === 1 ? 'One repeat of the same product is' : `${groups.folded} repeats of the same product are`} folded into ${groups.folded === 1 ? 'its' : 'their'} first entry.`}
-          </p>
+            </Help>
+          </div>
           {groups.ranked.length > 0 && <div class="card flush">{groups.ranked.map((r, i) => <Row r={r} rank={i + 1} lead={sort} />)}</div>}
           {/* Kept folded away under the ranking, and opened when there is no ranking to show. */}
           {groups.estimated.length > 0 && (

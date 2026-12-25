@@ -1,5 +1,5 @@
 // The beauty section: hidden until switched on for a phone, the home screen switch, which section
-// a scanned barcode goes to, and the product page. The beauty database is played by canned
+// a scanned barcode goes to, the product page and the label editor. The beauty database is played by canned
 // answers, so the scores checked here do not depend on what volunteers have typed in.
 const { chromium, devices } = require('playwright');
 const path = require('node:path');
@@ -45,6 +45,9 @@ const BEAUTY = {
   await page.goto(BASE + '#/beauty/0000000000017');
   await page.waitForTimeout(600);
   ok('off: a beauty address falls back to the search screen', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1 && asked.beauty.length === 0);
+  await page.goto(BASE + '#/beauty-label/0000000000017');
+  await page.waitForTimeout(400);
+  ok('off: the beauty editor address falls back too', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
   await page.goto(BASE + '#/scan');
   await page.getByPlaceholder('Numbers under the bars').fill('0000000000017');
   await page.getByRole('button', { name: 'Look up' }).click();
@@ -116,6 +119,62 @@ const BEAUTY = {
   await lookUp('0000000000055');
   await page.getByRole('heading', { name: 'Not in the database' }).waitFor({ timeout: 15000 });
   ok('in neither database: both were asked, beauty first, and the beauty page says so', asked.beauty[0] === '0000000000055' && asked.food.includes('0000000000055') && /beauty database or the food database/.test(await text()));
+
+  // ---- The label editor ----
+  await page.getByRole('button', { name: 'Add label' }).click();
+  await page.getByRole('heading', { name: 'Add this product' }).waitFor({ timeout: 8000 });
+  const usePressed = () => page.locator('.b-use button[aria-pressed="true"]').allInnerTexts();
+  ok('the editor has no nutrition section and nothing chosen yet', !/nutrition/i.test(await text()) && (await usePressed()).length === 0 && (await page.getByRole('button', { name: 'Save and score' }).isDisabled()));
+  await page.getByLabel('Product name').fill('Daily Hand Cream');
+  await page.getByLabel('Brand').fill('Example brand');
+  ok('how it is used is read from the name', (await usePressed()).join() === 'Left on');
+  await page.locator('label', { hasText: 'Photograph the ingredients' }).locator('input[type=file]').setInputFiles(path.join(__dirname, 'beauty-label.png'));
+  const list = page.getByLabel('Ingredients', { exact: true });
+  await page.waitForFunction(() => /glycerin/i.test(document.querySelector('textarea[aria-label="Ingredients"]').value), null, { timeout: 90000 }).catch(() => {});
+  const read = await list.inputValue();
+  ok('a photo of the label is read on the device', /WATER/i.test(read) && /PHENOXYETHANOL/i.test(read) && /TOCOPHERYL ACETATE/i.test(read) && !/DISTRIBUTED/i.test(read), read.slice(0, 200));
+  await shot('editor');
+  await page.getByRole('button', { name: 'Save and score' }).click();
+  await page.getByText('Safety score').waitFor({ timeout: 8000 });
+  const own = await text();
+  ok('saving scores it: fragrance left on, 92', page.url().endsWith('#/beauty/0000000000055') && /\b92\b/.test(own) && /Your own version of this product/.test(own));
+  await page.reload();
+  await page.getByText('Safety score').waitFor({ timeout: 15000 });
+  ok('the product is kept on the phone', /Daily Hand Cream/.test(await text()));
+  await page.getByRole('button', { name: 'Edit label' }).click();
+  await page.getByRole('heading', { name: 'Edit this product' }).waitFor();
+  ok('the pencil opens the editor with what was saved', (await page.getByLabel('Product name').inputValue()) === 'Daily Hand Cream' && /GLYCERIN/i.test(await list.inputValue()));
+  await page.locator('.b-use button', { hasText: 'Rinsed off' }).click();
+  await page.getByRole('button', { name: 'Save and score' }).click();
+  await page.getByText('Safety score').waitFor({ timeout: 8000 });
+  ok('changing how it is used in the editor changes the score', /\b97\b/.test(await text()) && /Rinsed off/.test(await text()));
+
+  await lookUp('0000000000048');
+  await page.getByRole('button', { name: 'Add the active ingredients' }).click();
+  await page.getByText('Active ingredients, from the Drug Facts panel').waitFor({ timeout: 8000 });
+  ok('a sunscreen opens the editor at its active ingredients, filled in from the database', (await page.getByLabel('Product name').inputValue()) === 'Sport Sunscreen Lotion SPF 50' && /glycerin/i.test(await list.inputValue()));
+  await page.getByRole('button', { name: '+ Add one' }).click();
+  await page.getByLabel('Active ingredient 1', { exact: true }).fill('Homosalate');
+  await page.getByLabel('Percent of active ingredient 1').fill('15');
+  await page.getByRole('button', { name: '+ Add another' }).click();
+  await page.getByLabel('Active ingredient 2', { exact: true }).fill('Avobenzone');
+  await page.getByLabel('Percent of active ingredient 2').fill('3');
+  await page.getByRole('button', { name: 'Save and score' }).click();
+  await page.getByText('Safety score').waitFor({ timeout: 8000 });
+  const complete = await text();
+  ok('with its active ingredients the sunscreen is complete, and the printed amount is checked', !/SCORE NOT COMPLETE/.test(complete) && /homosalate 15%: above the limit in the EU and Japan/.test(complete) && /Good/.test(complete));
+
+  await page.goto(BASE);
+  await page.locator('.b-switch button', { hasText: 'Beauty' }).click();
+  await page.getByRole('button', { name: /No barcode\? Add a label/ }).click();
+  await page.getByRole('heading', { name: 'Add this product' }).waitFor();
+  await page.getByLabel('Product name').fill('Hydra Care Formula');
+  await list.fill('Water, glycerin, cetearyl alcohol, dimethicone, carbomer, sodium hydroxide, lanolin');
+  ok('a product with no barcode: saving waits for how it is used', await page.getByRole('button', { name: 'Save and score' }).isDisabled());
+  await page.locator('.b-use button', { hasText: 'Left on' }).click();
+  await page.getByRole('button', { name: 'Save and score' }).click();
+  await page.getByText('Safety score').waitFor({ timeout: 8000 });
+  ok('a product with no barcode is saved and scored', /#\/beauty\/new-\d+$/.test(page.url()) && /\b95\b/.test(await text()));
 
   // ---- A scan in the Food section still finds a cosmetic ----
   await page.goto(BASE);

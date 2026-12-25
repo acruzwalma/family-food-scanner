@@ -5,10 +5,11 @@ in the steps below, in order. Each step ends with the owner's approval before th
 
 Status: **steps 1 to 4 are done; step 5 (build) is under way.** Built so far, in `src/beauty/`:
 slice 1, the scoring module with its tests; slice 2, the lookup in the beauty database, the home
-screen switch and the product page. The section is hidden: `#/preview/beauty` turns it on for one
-phone, `#/preview/off` turns it off. Slice 3 (the label editor for beauty) is next. The evidence
-is in `docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`, the data findings in
-`docs/beauty-data.md` and the approved screens in `docs/beauty-screens.md`.
+screen switch and the product page; slice 3, the label editor for beauty with its own word list
+for the photo reader. The section is hidden: `#/preview/beauty` turns it on for one phone,
+`#/preview/off` turns it off. Slice 4 (categories, lists and "better options") is next. The
+evidence is in `docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`, the data
+findings in `docs/beauty-data.md` and the approved screens in `docs/beauty-screens.md`.
 
 ## Ground rule: the food side does not change
 

@@ -1,6 +1,6 @@
 // The beauty side of the home screen, and the switch between sections above it.
 import { useEffect } from 'preact/hooks';
-import { Segmented } from '../ui.jsx';
+import { Segmented, Pencil } from '../ui.jsx';
 import { go } from '../store.jsx';
 import { SECTIONS, saveBeauty } from './state.js';
 import './beauty.css';
@@ -24,8 +24,9 @@ export function BeautyHome() {
       <h1>Beauty</h1>
       <p class="muted">Scan a lotion, shampoo, sunscreen, deodorant or make-up to see its safety score.</p>
       <div class="card">
-        <p style={{ margin: 0 }}><b>Being built.</b> Scanning and the product page work. Adding a product by photo, the lists by kind of product and the personal settings come next.</p>
+        <p style={{ margin: 0 }}><b>Being built.</b> Scanning, the product page and adding a product by photo work. The lists by kind of product and the personal settings come next.</p>
       </div>
+      <button class="btn block" onClick={() => go(`/beauty-label/new-${Date.now()}`)}><Pencil /> No barcode? Add a label</button>
     </div>
   );
 }

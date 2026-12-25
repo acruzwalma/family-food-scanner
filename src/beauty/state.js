@@ -17,6 +17,8 @@ const blank = () => ({
   section: 'food',
   // The person's answer to "how is this used?", by barcode.
   uses: {},
+  // Products the person added or corrected from their label, by barcode. They win over the database.
+  custom: {},
   settings: { fragrance: false, sensitive: false, baby: false, pregnancy: false, allergies: [] },
 });
 
@@ -24,7 +26,7 @@ export function loadBeauty() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     const base = blank();
-    return saved ? { ...base, ...saved, uses: { ...saved.uses }, settings: { ...base.settings, ...saved.settings } } : base;
+    return saved ? { ...base, ...saved, uses: { ...saved.uses }, custom: { ...saved.custom }, settings: { ...base.settings, ...saved.settings } } : base;
   } catch {
     return blank();
   }

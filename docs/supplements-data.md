@@ -144,7 +144,7 @@ data files in step 5, each with its source and date.
 | EU upper limits: adults and children | Mostly read in the EU opinions; zinc, iodine, magnesium and niacin only as quoted by reviews; children's zinc, copper and niacin missing |
 | Unit conversions (IU to micrograms, folate equivalents, vitamin A activity, vitamin E forms) | Read at NIH |
 | Flagged ingredients with all their names | FDA's directory read; the full table is to be built |
-| Evidence grades and "what it is used for" write-ups | A first draft of 42 write-ups is in `docs/supplements-uses.md` |
+| Evidence grades and "what it is used for" write-ups | A first draft of 45 write-ups is in `docs/supplements-uses.md` |
 
 ## What the label editor has to learn
 
@@ -166,62 +166,11 @@ leaves the food editor as it is.
 
 ## The "what it is used for" write-ups
 
-A first draft of 42 write-ups, covering about 46 ingredients, is in `docs/supplements-uses.md` for the
-owner to read. The vitamin and mineral ones rest on NIH's fact sheets for the public; the herbal ones
-rest on the studies in the evidence file.
-
-## Keeping it current (approved by the owner on 25 December 2026)
-
-The app has no server and never rewrites its own health information. Three kinds of information
-age at three different speeds:
-
-| What | Where it lives | How it stays current |
-|---|---|---|
-| A product's label | Fetched from the NIH database at each scan | By itself: the app always shows NIH's newest version, with its year. A label the person photographed stays as saved, with its date |
-| The rules: upper limits, the list of ingredients FDA has acted on, the scoring rules | Files inside the app, each with its source and the date it was checked | Edited by hand and published. Phones pick up a new version by themselves, as they do today |
-| The "what it is used for" write-ups | Files inside the app, each with its sources and the date it was checked | The same |
-
-**How a change is noticed.** The owner chose a free monthly watch. A small script, run automatically
-by GitHub once a month, looks at the sources the app relies on and reports which have changed: the
-"updated" date on each NIH fact sheet, the date and the list of entries in FDA's ingredient
-directory, and PubMed for a retraction or correction of any study the app cites and for new
-top-level reviews of each ingredient. It changes nothing in the app. It only produces a list, and a
-person then reads the changed sources and rewrites what needs rewriting. Both NIH and FDA pages
-carry a date the script can read (confirmed on 25 December 2026).
-
-The watch is built in step 5, together with the data files it watches. Before it is built, two
-things are confirmed: that GitHub runs a monthly script free for this repository (believed, from
-memory), and where the list goes so that the owner sees it.
-
-Also approved:
-
-- **Every write-up and every flag shows the date it was last checked.** After a year the date turns
-  amber and the page says "Last checked over a year ago. Research may have moved on."
-- **A page in Settings, "How current is this?"**, lists each part with its date and a short log of
-  what changed.
-- **Health wording is never changed by a script.** A source that changes produces a task for a
-  person, not an edit.
-- **A study the app cites that is retracted** is removed at the next check. One such study was
-  already caught in step 1.
-
-## Screens: first mock-ups (shown to the owner on 25 December 2026)
-
-Step 4 covers screens in full. These were drawn early because the owner asked how the new
-information would be displayed. They reuse the food page's parts: the score ring, the "why" list,
-the amount scales and the folded sections.
-
-- **Order of the page:** a caution banner if there is one, the score, the "What it is used for" card
-  directly under it (the owner's choice), why this score, how the amount compares, then notes.
-- **The card on the product page** is short: one line on what the ingredient is, up to three
-  findings, the date checked, and "Read more".
-- **The full write-up** opens on its own page with a source under each line and the list of sources
-  at the foot.
-- **Amounts.** The owner asked for more on what amount is used for what. The write-ups now give the
-  recommended daily amount and the amount each study used, and the product page shows the
-  product's own amount on a scale between the daily need and the upper limit.
-- **A product with many ingredients** shows one card for the kind of product (a multivitamin), with
-  each vitamin and mineral one tap away. A product with several main ingredients shows the card for
-  its first, and says how many of the others have a write-up.
+A first draft of 45 write-ups, plus a table of 12 sports and weight-loss ingredients, is in
+`docs/supplements-uses.md` for the owner to read. Each says what the substance is, what the body uses
+it for (nutrients only), the reasoning behind it paired with what testing showed, the findings, the
+amounts, and what is worth knowing. The vitamin and mineral ones rest on NIH's fact sheets for the
+public; the herbal ones rest on NIH's topic fact sheets and on the studies in the evidence file.
 
 ## Still to do in this step
 

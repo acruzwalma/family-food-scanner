@@ -23,7 +23,11 @@ nutrients, where NIH describes it.
 
 **The idea, and what testing showed** gives the scientific reason people expected a benefit, always
 followed by what happened when it was tested. A reason is never shown without its result, because a
-good reason is not the same as a proven benefit. It is written only where NIH states the reasoning.
+good reason is not the same as a proven benefit. It is written only where a retrieved source states
+the reasoning: NIH for the nutrients, and for the herbs either NIH or the background section of a
+published paper. Four herbs (ashwagandha, collagen, St John's wort, saw palmetto) take their
+reasoning from a different paper than the one that reports the trial result; those papers are
+named in the sources.
 
 **Amounts** gives two kinds of figure: the amount official bodies recommend each day, where one
 exists, and the amount the studies used for each use. They are not a dose for anyone. "Not stated in
@@ -40,14 +44,15 @@ studies used.
   the studies in `docs/supplements-evidence.md`. NIH's own wording was sorted into the four
   headings by me; where NIH says "might" or "more research is needed" the use is under "May help"
   or "Not yet clear".
-- **The other herbs and ingredients** rest only on the studies in the evidence file, most of them
-  read as the published summary and not the full paper. Their one-line "what it is" descriptions
-  are plain statements of what the product is sold as; they were not taken from a retrieved source
-  and should be checked before they go into the app.
+- **The other herbs and ingredients** rest on the studies in the evidence file, most of them read as
+  the published summary and not the full paper, and on three more NIH fact sheets: exercise and
+  athletic performance, weight loss, and immune function. Where a one-line "what it is" description
+  does not come from one of those, it is a plain statement of what the product is sold as and
+  should be checked before it goes into the app.
 - **Each write-up needs a date and a re-check** when it goes into the app. Several NIH fact sheets
   were last updated in 2021.
-- **Not covered yet:** vitamin B5, manganese, molybdenum, lutein on its own, garlic, ginseng,
-  valerian, black cohosh, kava, apple cider vinegar, greens powders, and anything else not listed.
+- **Not covered yet:** vitamin B5, manganese, molybdenum, lutein on its own, kava, apple cider
+  vinegar, greens powders, and anything else not listed.
   An ingredient without a write-up says "not yet written".
 
 ## Vitamins
@@ -223,6 +228,10 @@ in fortified flour.
 **In your body.** The body needs it to make DNA and other genetic material, and for cells to divide.
 That is why it matters most when a baby's brain and spine are forming.
 
+**The idea, and what testing showed.** Many neural tube defects are caused by low folate levels in
+the body, and folate is needed for cells to divide while a baby's brain and spine form. Tested, it
+held up: folic acid taken before and during early pregnancy prevents many of these defects.
+
 - **Proven to help:** preventing neural tube defects, which are major birth defects of the brain and
   spine, when taken before and during early pregnancy. The US task force gives this its top grade:
   400 to 800 mcg a day for anyone who could become pregnant.
@@ -321,6 +330,10 @@ Sources: [NIH calcium fact sheet](https://ods.od.nih.gov/factsheets/Calcium-Cons
 oxygen from the lungs to the rest of the body, and myoglobin, which supplies oxygen to muscles. It
 is also needed to make some hormones.
 
+**The idea, and what testing showed.** Iron deficiency is the leading cause of anaemia, and
+pregnancy raises the need for iron. Tested, it held up for the blood: iron in pregnancy cut anaemia
+at term from 18.4% to 5.0%. Its effect on other outcomes for mother and baby is less clear.
+
 - **Proven to help:** preventing iron-deficiency anaemia. In pregnancy, anaemia at term
   was 5.0% with iron against 18.4% without.
 - **Tested, did not help:** the anaemia that comes with long-term illnesses such as rheumatoid
@@ -409,6 +422,11 @@ Sources: [NIH selenium fact sheet](https://ods.od.nih.gov/factsheets/Selenium-Co
 energy. Those hormones are also needed for a baby's bones and brain to develop, before birth and in
 infancy.
 
+**The idea, and what testing showed.** The need for iodine rises sharply in pregnancy and
+breastfeeding, and if it is not met the body may make less thyroid hormone. A review of trials found
+too little data to judge routine supplements, though US thyroid and children's doctors recommend
+them.
+
 - **Proven to help:** children who are short of iodine: supplements improve reasoning and
   development.
 - **May help:** pregnancy and breastfeeding: US thyroid and children's doctors recommend 150 mcg a
@@ -496,6 +514,10 @@ Sources: [NIH choline fact sheet](https://ods.od.nih.gov/factsheets/Choline-Cons
 **What they are.** Products combining many vitamins and minerals. There is no standard recipe, and
 makers can change what is in them.
 
+**The idea, and what testing showed.** Inflammation and "oxidative stress" play a part in heart
+disease and cancer, and vitamins may counter both. Tested, the US task force found the evidence
+insufficient, and a study of 390,124 adults found no lower risk of death.
+
 - **Proven to help:** raising nutrient intake in people who do not get enough from food.
 - **Tested, did not help:** living longer: 390,124 adults followed for up to 27 years had no lower
   risk of death.
@@ -541,6 +563,10 @@ sold as supplements. Each is named by genus, species and strain.
 **In your body.** They are not something the body needs in the way it needs a vitamin. They act
 mainly in the gut, and a result for one strain does not carry over to another.
 
+**The idea, and what testing showed.** Antibiotics upset the balance of bacteria in the gut, and
+probiotics might help restore it. Tested in children taking antibiotics, diarrhoea fell from 19% to
+8%. For general "gut health" in healthy people, no good evidence was found.
+
 - **May help:** diarrhoea in children taking antibiotics: 8% against 19%. Products with 5 billion
   live bacteria a day or more worked better.
 - **Not yet clear:** general "gut health" in healthy people: no good evidence was found.
@@ -555,6 +581,10 @@ Sources: [NIH probiotics fact sheet](https://ods.od.nih.gov/factsheets/Probiotic
 
 **What it is.** A plant pigment the body turns into vitamin A.
 
+**The idea, and what testing showed.** People who eat a lot of foods rich in beta-carotene seem to
+get some cancers less often, so it was hoped pills would do the same. Tested, they did not, and in
+smokers they raised lung cancer.
+
 - **Tested, did not help:** preventing cancer or heart disease.
 - **Worth knowing:** supplements of 20 mg a day or more raised lung cancer in people who smoke. The
   US preventive task force recommends against taking it to prevent heart disease or cancer.
@@ -566,6 +596,10 @@ Sources: [NIH vitamin A fact sheet](https://ods.od.nih.gov/factsheets/VitaminA-C
 ### The eye formula (vitamins C and E, zinc, copper, lutein and zeaxanthin)
 
 **What it is.** A fixed high-dose combination tested in two large US trials.
+
+**The idea, and what testing showed.** Light striking the retina produces damaging "free radicals",
+and antioxidant vitamins may mop them up before they harm cells. Tested in people who already have
+macular degeneration, the formula slowed its progress.
 
 - **Proven to help:** people who already have macular degeneration: about 78 fewer cases of late
   disease per 1,000 people with the intermediate stage. Lutein and zeaxanthin replaced beta-carotene
@@ -584,6 +618,10 @@ Sources: Evans 2023, [DOI](https://doi.org/10.1002/14651858.CD000254.pub5); ARED
 **What it is.** A plant used in traditional Indian medicine. Supplements contain extracts of its
 root, or root and leaves.
 
+**The idea, and what testing showed.** Its extracts contain substances with anti-inflammatory and
+anti-stress activity in laboratory work; a review says how they act in people is "not yet fully
+understood". Tested, people reported less stress and anxiety over 6 to 8 weeks, with low certainty.
+
 - **May help:** stress and anxiety over 6 to 8 weeks (12 trials, 1,002 people; "low" certainty).
   Sleep: a few small studies found small gains.
 - **Worth knowing:** rare liver injury has been reported. NIH says it may affect the thyroid and
@@ -592,12 +630,16 @@ root, or root and leaves.
 - **Amounts:** no official amount. In the studies: 500 to 600 mg a day of extract for stress; 600 mg
   a day or more for at least eight weeks for sleep.
 
-Sources: [NIH ashwagandha fact sheet](https://ods.od.nih.gov/factsheets/Ashwagandha-Consumer/); Akhgarjand 2022, [DOI](https://doi.org/10.1002/ptr.7598); Björnsson 2020, [DOI](https://doi.org/10.1111/liv.14393).
+Sources: [NIH ashwagandha fact sheet](https://ods.od.nih.gov/factsheets/Ashwagandha-Consumer/); Akhgarjand 2022, [DOI](https://doi.org/10.1002/ptr.7598); Björnsson 2020, [DOI](https://doi.org/10.1111/liv.14393); Della Porta 2023, [DOI](https://doi.org/10.3390/nu15245015).
 
 ### Melatonin
 
 **What it is.** A hormone the body makes that regulates the sleep-wake cycle. Supplements are
 synthetic.
+
+**The idea, and what testing showed.** Melatonin is the hormone the body releases as part of its
+daily sleep-wake rhythm, so taking more was expected to bring on sleep. Tested in people with sleep
+disorders, they fell asleep about 7 minutes sooner.
 
 - **May help:** people with sleep disorders fell asleep about 7 minutes sooner and slept about
   8 minutes longer.
@@ -614,6 +656,10 @@ Sources: Lelak 2022 (CDC), [DOI](https://doi.org/10.15585/mmwr.mm7122a1); Ferrac
 
 **What they are.** Compounds sold for joint pain.
 
+**The idea, and what testing showed.** Glucosamine is a building block of cartilage, and swallowing
+cartilage ingredients "is thought to make up for" the cartilage lost in worn joints. Tested in 10
+trials, the pain relief was smaller than people can feel.
+
 - **Tested, did not help:** pain from knee or hip arthritis. Across 10 trials and 3,803 people the
   difference from a dummy pill was 0.4 cm on a 10 cm pain scale, less than people can feel.
 - **Amounts:** no official amount. In the studies: 1,500 mg of glucosamine and 800 to 1,200 mg of
@@ -625,26 +671,38 @@ Sources: Wandel 2010, [DOI](https://doi.org/10.1136/bmj.c4675); Clegg 2006, [DOI
 
 **What it is.** A protein sold as powders and capsules for skin, hair and joints.
 
+**The idea, and what testing showed.** Collagen is promoted for ageing skin, and one proposed
+explanation is that fragments of swallowed collagen act on the skin cells that make collagen.
+Tested, a benefit appeared only in company-funded and low-quality trials.
+
 - **Not yet clear:** skin. Across 23 trials, a benefit appeared only in company-funded and
   low-quality trials, and not in independent or high-quality ones.
 - **Amounts:** amounts used in the studies were not stated in what was read.
 
-Sources: Myung 2025, [DOI](https://doi.org/10.1016/j.amjmed.2025.04.034).
+Sources: Myung 2025, [DOI](https://doi.org/10.1016/j.amjmed.2025.04.034); Barati 2020, [DOI](https://doi.org/10.1111/jocd.13435).
 
 ### Creatine
 
 **What it is.** A compound sold as a powder for sports performance.
+
+**The idea, and what testing showed.** Creatine is found in red meat and seafood and is stored in
+muscle, where it helps supply energy for short bursts of effort. Supplements raise the amount
+stored. Tested, they improved high-intensity exercise performance in people who train.
 
 - **May help:** high-intensity exercise performance in people who train. The source is a position
   statement from a sports-nutrition society, not an independent review.
 - **Amounts:** no official amount. In the studies: 3 to 5 g a day, sometimes after a loading week of
   5 g four times a day.
 
-Sources: Kreider 2017, [DOI](https://doi.org/10.1186/s12970-017-0173-z).
+Sources: Kreider 2017, [DOI](https://doi.org/10.1186/s12970-017-0173-z); [NIH exercise and athletic performance fact sheet](https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/) (updated 1 Apr 2024).
 
 ### Caffeine (in pre-workout and energy products)
 
 **What it is.** The stimulant in coffee and tea, added to many sports and weight-loss products.
+
+**The idea, and what testing showed.** Caffeine blocks adenosine, one of the brain's signalling
+chemicals, and reduces the sense of pain and effort. Tested, it improved endurance performance when
+taken before exercise.
 
 - **May help:** exercise performance at 3 to 6 mg per kg of body weight, in people who train.
 - **Worth knowing:** FDA cites 400 mg a day as an amount "not generally associated with negative
@@ -652,12 +710,17 @@ Sources: Kreider 2017, [DOI](https://doi.org/10.1186/s12970-017-0173-z).
 - **Amounts:** in the studies: 3 to 6 mg per kg of body weight, taken about an hour before exercise.
   That is 210 to 420 mg for a person of 70 kg.
 
-Sources: Guest 2021, [DOI](https://doi.org/10.1186/s12970-020-00383-4); [FDA on caffeine](https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much) (28 Aug 2024).
+Sources: Guest 2021, [DOI](https://doi.org/10.1186/s12970-020-00383-4); [FDA on caffeine](https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much) (28 Aug 2024); [NIH exercise and athletic performance fact sheet](https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/) (updated 1 Apr 2024).
 
 ### Turmeric and curcumin
 
 **What it is.** A spice, and the compounds extracted from it. Many supplements add black-pepper
 extract to raise absorption.
+
+**The idea, and what testing showed.** Curcumin shows anti-inflammatory and antioxidant effects in
+laboratory work. It is poorly absorbed, which is why black-pepper extract is often added. Tested in
+people, there are many small trials with positive results, and a review rated their quality
+"relatively poor".
 
 - **Not yet clear:** many small trials report benefits, but a review rated their quality
   "relatively poor".
@@ -672,6 +735,11 @@ Sources: Xu 2025, [DOI](https://doi.org/10.3389/fphar.2025.1601204); Halegoua-De
 
 **What it is.** A herb sold for low mood.
 
+**The idea, and what testing showed.** In laboratory tests one of its compounds, hyperforin, slows
+the reuptake of the brain chemicals serotonin, noradrenaline and dopamine, which is how
+antidepressant medicines work. Tested in people with major depression, it did better than a dummy
+pill.
+
 - **May help:** in people with major depression it worked better than a dummy pill and about as well
   as standard antidepressants in trials.
 - **Worth knowing:** it changes how many medicines work, including birth-control pills, blood
@@ -679,11 +747,15 @@ Sources: Xu 2025, [DOI](https://doi.org/10.3389/fphar.2025.1601204); Halegoua-De
 - **Amounts:** amounts used in the studies were not stated in what was read. Trials lasted 4 to 12
   weeks.
 
-Sources: Linde 2008, [DOI](https://doi.org/10.1002/14651858.CD000448.pub3); Izzo 2009, [DOI](https://doi.org/10.2165/11317010-000000000-00000).
+Sources: Linde 2008, [DOI](https://doi.org/10.1002/14651858.CD000448.pub3); Izzo 2009, [DOI](https://doi.org/10.2165/11317010-000000000-00000); Laakmann 2002, [DOI](https://doi.org/10.1007/s00115-002-1300-9).
 
 ### Ginkgo
 
 **What it is.** An extract of ginkgo leaves, sold for memory.
+
+**The idea, and what testing showed.** "Oxidative stress" may speed the brain changes of Alzheimer's
+disease, and ginkgo's antioxidants were proposed to counter it. Tested in older adults for about six
+years, it did not prevent dementia.
 
 - **Tested, did not help:** preventing dementia in older adults, in a large trial.
 - **Worth knowing:** often listed as adding to the effect of blood thinners; the trial evidence for
@@ -696,16 +768,26 @@ Sources: DeKosky 2008, [DOI](https://doi.org/10.1001/jama.2008.683); Kellermann 
 
 **What they are.** Plant extracts sold for colds.
 
-- **Tested, did not help:** echinacea was "not shown to provide benefits for treating colds", and
-  none of 12 prevention comparisons showed a clear effect.
+**The idea, and what testing showed.** NIH says echinacea "might" stimulate certain immune cells and
+stop viruses attaching to cells, though its active ingredients "are not well defined". Elderberry
+contains pigments called anthocyanins that can attach to the proteins viruses use to enter cells.
+Tested: NIH's summary is that echinacea "might slightly reduce the risk of developing a cold but
+does not shorten the duration or severity of illness"; for elderberry the evidence is uncertain.
+
+- **May help:** echinacea might slightly lower the chance of catching a cold.
+- **Tested, did not help:** echinacea was "not shown to provide benefits for treating colds".
 - **Not yet clear:** elderberry: five trials, "evidence is uncertain".
 - **Amounts:** amounts used in the studies were not stated in what was read.
 
-Sources: Karsch-Völk 2014, [DOI](https://doi.org/10.1002/14651858.CD000530.pub3); Wieland 2021, [DOI](https://doi.org/10.1186/s12906-021-03283-5).
+Sources: Karsch-Völk 2014, [DOI](https://doi.org/10.1002/14651858.CD000530.pub3); Wieland 2021, [DOI](https://doi.org/10.1186/s12906-021-03283-5); [NIH immune function fact sheet](https://ods.od.nih.gov/factsheets/ImmuneFunction-HealthProfessional/) (updated 10 Mar 2025).
 
 ### Cranberry
 
 **What it is.** Cranberry extract or juice, sold for urinary health.
+
+**The idea, and what testing showed.** Cranberries contain substances that stop E. coli
+bacteria from sticking to the lining of the bladder. Tested, they prevented
+infections in women who get them repeatedly and in children.
 
 - **May help:** preventing urinary infections in women who get them repeatedly, and in children.
 - **Tested, did not help:** preventing them in elderly people in care or in pregnancy.
@@ -718,6 +800,9 @@ Sources: Williams 2023, [DOI](https://doi.org/10.1002/14651858.CD001321.pub7).
 
 **What it is.** A plant fibre sold as powders and capsules.
 
+**The idea, and what testing showed.** Psyllium is a gel-forming fibre, and fibres of that kind had
+been identified as possibly lowering cholesterol. Tested, about 10 g a day lowered LDL cholesterol.
+
 - **May help:** about 10 g a day lowers LDL cholesterol by 0.33 mmol/L. That is a blood measure, not
   a count of heart attacks.
 - **Amounts:** in the studies: about 10 g a day.
@@ -728,15 +813,23 @@ Sources: Jovanovski 2018, [DOI](https://doi.org/10.1093/ajcn/nqy115).
 
 **What it is.** A palm-berry extract sold for prostate symptoms.
 
+**The idea, and what testing showed.** It is the extract of the berry of a small palm, proposed to
+work against male hormones in the prostate and to reduce inflammation. Tested in 27 studies, it gave
+"little to no" benefit.
+
 - **Tested, did not help:** urinary symptoms from an enlarged prostate: "little to no" benefit, with
   high certainty (27 studies, 4,656 men).
 - **Amounts:** amounts used in the studies were not stated in what was read.
 
-Sources: Franco 2023, [DOI](https://doi.org/10.1002/14651858.CD001423.pub4).
+Sources: Franco 2023, [DOI](https://doi.org/10.1002/14651858.CD001423.pub4); Kwon 2019, [DOI](https://doi.org/10.1007/s10068-019-00605-9).
 
 ### Coenzyme Q10
 
 **What it is.** A compound the body makes, sold for the heart and for energy.
+
+**The idea, and what testing showed.** Coenzyme Q10 helps cells produce energy, and people with
+worse heart failure have less of it, so topping it up was expected to help. Tested, a review found
+"no convincing evidence to support or refute" it.
 
 - **Not yet clear:** heart failure: "no convincing evidence to support or refute". Nothing was found
   for healthy people.
@@ -750,6 +843,10 @@ Sources: Al Saadi 2021, [DOI](https://doi.org/10.1002/14651858.CD008684.pub3).
 **What it is.** Rice fermented with a yeast. It contains monacolin K, which is the same substance as
 the prescription cholesterol medicine lovastatin.
 
+**The idea, and what testing showed.** It may contain a substance identical to the prescription
+cholesterol medicine lovastatin, so it lowers cholesterol the way that medicine does. The question
+is not whether that works but how much of it a given bottle holds, which the label does not say.
+
 - **Worth knowing:** the amount of the active substance is almost never on a US label and varied
   more than 60-fold between brands. The EU limits it to under 3 mg a day and requires warnings
   against use in pregnancy, under 18, over 70, and with cholesterol medicine.
@@ -761,6 +858,11 @@ Sources: [FDA ingredient directory](https://www.fda.gov/food/dietary-supplements
 **What it is.** Concentrated extracts of green tea, garcinia and similar plants, sold for weight
 loss.
 
+**The idea, and what testing showed.** Green tea is proposed to raise the energy the body burns and
+reduce the fat it absorbs; garcinia's acid is proposed to slow fat-making and curb appetite. Tested:
+NIH's summary is a "possible modest effect on body weight" for green tea and "little to no effect"
+for garcinia.
+
 - **Not yet clear:** weight loss. Of 315 trials of weight-loss supplements only 52 were sound, and
   16 of those showed any difference, between 0.3 and 4.93 kg.
 - **Worth knowing:** green tea extract giving 800 mg or more of EGCG a day raised liver enzymes in
@@ -768,4 +870,70 @@ loss.
   extract and with garcinia. Brewed green tea is considered generally safe.
 - **Amounts:** in the studies: liver enzymes rose at 800 mg or more of EGCG a day.
 
-Sources: Batsis 2021, [DOI](https://doi.org/10.1002/oby.23110); EFSA 2018, [DOI](https://doi.org/10.2903/j.efsa.2018.5239); [EU Regulation 2022/2340](https://eur-lex.europa.eu/eli/reg/2022/2340/oj/eng).
+Sources: Batsis 2021, [DOI](https://doi.org/10.1002/oby.23110); EFSA 2018, [DOI](https://doi.org/10.2903/j.efsa.2018.5239); [EU Regulation 2022/2340](https://eur-lex.europa.eu/eli/reg/2022/2340/oj/eng); [NIH weight-loss fact sheet](https://ods.od.nih.gov/factsheets/WeightLoss-HealthProfessional/) (updated 18 May 2022).
+
+### Black cohosh
+
+**What it is.** A plant of the buttercup family, native to North America. Today it is most commonly
+used for menopausal symptoms such as hot flushes and night sweats.
+
+**The idea, and what testing showed.** NIH says its "active ingredients and potential mechanism(s) of
+action are unknown". Tested: a review of 16 trials found "insufficient evidence" to "either support
+or oppose" its use for menopausal symptoms, and US obstetricians concluded that the data "do not
+show" such supplements work for hot flushes.
+
+- **Not yet clear:** menopausal symptoms.
+- **Worth knowing:** rare cases of liver injury have been reported, though the link is uncertain.
+
+Sources: [NIH black cohosh fact sheet](https://ods.od.nih.gov/factsheets/BlackCohosh-HealthProfessional/) (updated 3 Jun 2020); topic 5.
+
+### Valerian
+
+**What it is.** A herb sold for sleep.
+
+**The idea, and what testing showed.** One possible way it could cause drowsiness is by raising the
+amount of GABA, a calming brain chemical, available between nerve cells. Tested: NIH says the
+evidence for sleep disorders such as insomnia "is inconclusive".
+
+- **Not yet clear:** sleep.
+- **Worth knowing:** hospitals commonly ask people to stop it before an operation. The NIH fact
+  sheet was last updated in 2013.
+
+Sources: [NIH valerian fact sheet](https://ods.od.nih.gov/factsheets/Valerian-HealthProfessional/) (updated 15 Mar 2013); topic 6.
+
+### Garlic and ginseng
+
+**What they are.** Garlic is a vegetable also sold as capsules and tablets. Ginseng is the root of
+several plants, most often Asian or American ginseng.
+
+**The idea, and what testing showed.** Garlic has been studied mainly for blood pressure and
+cholesterol, and two of its compounds might act against viruses. Laboratory and animal studies
+suggest ginseng stimulates some immune cells. Tested against colds and flu: for garlic "results are
+inconclusive", and for ginseng the weakness of the trials "prevented" reviewers "from drawing
+conclusions".
+
+- **Not yet clear:** colds and flu, for both.
+
+Sources: [NIH immune function fact sheet](https://ods.od.nih.gov/factsheets/ImmuneFunction-HealthProfessional/) (updated 10 Mar 2025).
+
+## Sports and weight-loss ingredients
+
+NIH publishes a summary table for these, giving for each the proposed way it works, what the trials
+found and what is known about safety. The rows below are NIH's, put into plain words.
+
+| Ingredient | The idea | What testing showed | Worth knowing |
+|---|---|---|---|
+| Protein | Builds, maintains and repairs muscle | Many trials: improves the muscles' response to training and recovery | No safety concerns at up to about 2 g per kg of body weight a day |
+| Beta-alanine | Raises a substance in muscle that buffers acid, delaying fatigue | Many trials with conflicting results: inconsistent in short, intense efforts | Tingling in the face and hands at 800 mg or more |
+| Branched-chain amino acids | Can be burned by muscle for energy during exercise | Few short trials: little evidence of better endurance performance | No safety concerns at 20 g a day or less for up to six weeks |
+| Citrulline | Widens blood vessels to bring more oxygen to muscle | Few trials with conflicting results: little support | Stomach discomfort |
+| Beetroot or beet juice | Widens blood vessels in working muscle and lowers the oxygen it uses | Limited trials with conflicting results: might improve endurance to some degree | No safety concerns for short-term use |
+| Bitter orange (synephrine) | Raises the energy the body burns; mild appetite suppressant | Small, poor-quality trials: inconclusive for weight loss | Chest pain, anxiety, raised blood pressure and heart rate, above all with other stimulants |
+| Green coffee bean extract | Slows fat build-up and changes how the body handles sugar | Few trials, all of poor quality: possible modest effect on weight | Contains caffeine; not rigorously studied |
+| Glucomannan | Makes people feel full and slows stomach emptying | Several trials: little to no effect on body weight | Tablets might block the gullet |
+| Conjugated linoleic acid | Proposed to break down fat and reduce fat-making | Several trials: minimal effect on weight and body fat | Stomach upset; possibly worse blood fats and sugar |
+| Chitosan | Binds fat in the gut | Small, mostly poor-quality trials: minimal effect on weight | Could cause allergic reactions |
+| Raspberry ketone | Proposed to change how the body handles fat | Studied only mixed with other ingredients: too little research | Not well studied |
+| Yohimbe (yohimbine) | Acts like adrenaline on the body | Very little research: no effect on body weight | "Significant safety concerns": raised blood pressure, racing heart, heart attack and death have been reported |
+
+Sources: NIH fact sheets on [exercise and athletic performance](https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/) (updated 1 Apr 2024) and [weight loss](https://ods.od.nih.gov/factsheets/WeightLoss-HealthProfessional/) (updated 18 May 2022).

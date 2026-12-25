@@ -183,6 +183,9 @@ Rules for the wording:
 - It ends: "About the ingredient, not this product. A product may hold a different amount or form
   than the studies used. Not medical advice."
 - A product with several ingredients shows the card for its main ones, three at most.
+- **The idea and the result must answer the same question.** The idea says what the substance was
+  expected to do and for what problem; the result says whether it did that. (The owner caught a
+  first draft where the idea was about cartilage and the result was about pain.)
 - **A reason is never shown without its result.** "The idea" explains why a benefit was expected; it
   is not a benefit. It appears only in the full write-up, never in the short card on the product
   page, and only where NIH itself states the reasoning.

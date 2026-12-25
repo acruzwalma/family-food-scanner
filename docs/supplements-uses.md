@@ -23,7 +23,8 @@ nutrients, where NIH describes it.
 
 **The idea, and what testing showed** gives the scientific reason people expected a benefit, always
 followed by what happened when it was tested. A reason is never shown without its result, because a
-good reason is not the same as a proven benefit. It is written only where a retrieved source states
+good reason is not the same as a proven benefit. The idea says what the substance was expected to
+do and for what problem, and the result answers that same question. It is written only where a retrieved source states
 the reasoning: NIH for the nutrients, and for the herbs either NIH or the background section of a
 published paper. Four herbs (ashwagandha, collagen, St John's wort, saw palmetto) take their
 reasoning from a different paper than the one that reports the trial result; those papers are
@@ -113,9 +114,9 @@ Sources: [NIH vitamin B6 fact sheet](https://ods.od.nih.gov/factsheets/VitaminB6
 material in every cell. Without enough, people develop a kind of anaemia that leaves them tired and
 weak.
 
-**The idea, and what testing showed.** Makers often promote vitamin B12 for energy, athletic
-performance and endurance. NIH says it does not provide these in people who already get enough. Like
-vitamin B6, it lowers homocysteine without lowering heart attacks or strokes.
+**The idea, and what testing showed.** A shortage of B12 causes a kind of anaemia that leaves people
+tired and weak, and makers often promote B12 for energy and endurance. NIH says it does not provide
+these in people who already get enough.
 
 - **Proven to help:** people who do not get enough, which is common among vegans and vegetarians.
 - **Tested, did not help:** energy, athletic performance or endurance in people who already get
@@ -377,8 +378,9 @@ Sources: [NIH magnesium fact sheet](https://ods.od.nih.gov/factsheets/Magnesium-
 is needed for the sense of taste. The body uses it to make DNA and proteins, and needs it to grow
 properly in pregnancy and childhood.
 
-**The idea, and what testing showed.** Zinc helps the immune system, and zinc lozenges have been
-tested against the common cold. They did not prevent colds; started early, they may shorten one.
+**The idea, and what testing showed.** Zinc helps the immune system fight off viruses, so zinc
+lozenges were tested against the common cold. They did not prevent colds; started early, they may
+shorten one.
 
 - **Proven to help:** as part of the eye formula, slowing macular degeneration in people who already
   have it. In malnourished children in poorer countries, shortening diarrhoea.
@@ -423,8 +425,9 @@ energy. Those hormones are also needed for a baby's bones and brain to develop, 
 infancy.
 
 **The idea, and what testing showed.** The need for iodine rises sharply in pregnancy and
-breastfeeding, and if it is not met the body may make less thyroid hormone. A review of trials found
-too little data to judge routine supplements, though US thyroid and children's doctors recommend
+breastfeeding, and if it is not met the body may make less thyroid hormone, which a baby's
+developing brain needs. Tested, a review of trials found too little data to say whether routine
+supplements in pregnancy help mother or baby, though US thyroid and children's doctors recommend
 them.
 
 - **Proven to help:** children who are short of iodine: supplements improve reasoning and
@@ -514,9 +517,10 @@ Sources: [NIH choline fact sheet](https://ods.od.nih.gov/factsheets/Choline-Cons
 **What they are.** Products combining many vitamins and minerals. There is no standard recipe, and
 makers can change what is in them.
 
-**The idea, and what testing showed.** Inflammation and "oxidative stress" play a part in heart
-disease and cancer, and vitamins may counter both. Tested, the US task force found the evidence
-insufficient, and a study of 390,124 adults found no lower risk of death.
+**The idea, and what testing showed.** Inflammation and chemical damage to cells play a part in
+heart disease and cancer, and vitamins may counter both, so a daily multivitamin was expected to
+prevent those diseases. Tested, the US task force found the evidence insufficient to say it does,
+and a study of 390,124 adults found no lower risk of death.
 
 - **Proven to help:** raising nutrient intake in people who do not get enough from food.
 - **Tested, did not help:** living longer: 390,124 adults followed for up to 27 years had no lower
@@ -597,9 +601,10 @@ Sources: [NIH vitamin A fact sheet](https://ods.od.nih.gov/factsheets/VitaminA-C
 
 **What it is.** A fixed high-dose combination tested in two large US trials.
 
-**The idea, and what testing showed.** Light striking the retina produces damaging "free radicals",
-and antioxidant vitamins may mop them up before they harm cells. Tested in people who already have
-macular degeneration, the formula slowed its progress.
+**The idea, and what testing showed.** Light striking the retina produces damaging by-products
+called free radicals, and antioxidant vitamins may neutralise them before they harm the eye's cells.
+Tested in people who already have macular degeneration, the formula slowed its progress to the late
+stage.
 
 - **Proven to help:** people who already have macular degeneration: about 78 fewer cases of late
   disease per 1,000 people with the intermediate stage. Lutein and zeaxanthin replaced beta-carotene
@@ -656,12 +661,15 @@ Sources: Lelak 2022 (CDC), [DOI](https://doi.org/10.15585/mmwr.mm7122a1); Ferrac
 
 **What they are.** Compounds sold for joint pain.
 
-**The idea, and what testing showed.** Glucosamine is a building block of cartilage, and swallowing
-cartilage ingredients "is thought to make up for" the cartilage lost in worn joints. Tested in 10
-trials, the pain relief was smaller than people can feel.
+**The idea, and what testing showed.** In osteoarthritis the cartilage in a joint wears away.
+Glucosamine and chondroitin are parts of cartilage, so taking them was thought to make up for that
+loss, protect the joint and so ease the pain. Tested in 10 large trials, they did neither. X-rays
+showed no slowing of the wear in the joint, and the difference in pain from a dummy pill was too
+small for people to notice.
 
-- **Tested, did not help:** pain from knee or hip arthritis. Across 10 trials and 3,803 people the
-  difference from a dummy pill was 0.4 cm on a 10 cm pain scale, less than people can feel.
+- **Tested, did not help:** knee or hip arthritis. Across 10 trials and 3,803 people, the difference in
+  pain from a dummy pill was 0.4 cm on a 10 cm scale, less than the 0.9 cm people can notice, and
+  X-rays showed no effect on the narrowing of the joint.
 - **Amounts:** no official amount. In the studies: 1,500 mg of glucosamine and 800 to 1,200 mg of
   chondroitin a day.
 
@@ -671,9 +679,10 @@ Sources: Wandel 2010, [DOI](https://doi.org/10.1136/bmj.c4675); Clegg 2006, [DOI
 
 **What it is.** A protein sold as powders and capsules for skin, hair and joints.
 
-**The idea, and what testing showed.** Collagen is promoted for ageing skin, and one proposed
-explanation is that fragments of swallowed collagen act on the skin cells that make collagen.
-Tested, a benefit appeared only in company-funded and low-quality trials.
+**The idea, and what testing showed.** Collagen is the protein that gives skin its firmness, and
+supplements are promoted for ageing skin. One proposed explanation is that fragments of swallowed
+collagen act on the skin cells that make collagen. Tested for skin, a benefit appeared only in
+company-funded and low-quality trials, and not in independent or high-quality ones.
 
 - **Not yet clear:** skin. Across 23 trials, a benefit appeared only in company-funded and
   low-quality trials, and not in independent or high-quality ones.
@@ -718,9 +727,9 @@ Sources: Guest 2021, [DOI](https://doi.org/10.1186/s12970-020-00383-4); [FDA on 
 extract to raise absorption.
 
 **The idea, and what testing showed.** Curcumin shows anti-inflammatory and antioxidant effects in
-laboratory work. It is poorly absorbed, which is why black-pepper extract is often added. Tested in
-people, there are many small trials with positive results, and a review rated their quality
-"relatively poor".
+laboratory work, so it has been tried for many different conditions. It is poorly absorbed, which is
+why black-pepper extract is often added. Tested in people, small trials often report benefits, but a
+review rated their quality "relatively poor", so nothing is established.
 
 - **Not yet clear:** many small trials report benefits, but a review rated their quality
   "relatively poor".
@@ -736,9 +745,9 @@ Sources: Xu 2025, [DOI](https://doi.org/10.3389/fphar.2025.1601204); Halegoua-De
 **What it is.** A herb sold for low mood.
 
 **The idea, and what testing showed.** In laboratory tests one of its compounds, hyperforin, slows
-the reuptake of the brain chemicals serotonin, noradrenaline and dopamine, which is how
-antidepressant medicines work. Tested in people with major depression, it did better than a dummy
-pill.
+the removal of the brain chemicals serotonin, noradrenaline and dopamine, which is also how
+antidepressant medicines work. It was therefore expected to lift low mood. Tested in people with
+major depression, it did better than a dummy pill and about as well as standard antidepressants.
 
 - **May help:** in people with major depression it worked better than a dummy pill and about as well
   as standard antidepressants in trials.
@@ -753,9 +762,10 @@ Sources: Linde 2008, [DOI](https://doi.org/10.1002/14651858.CD000448.pub3); Izzo
 
 **What it is.** An extract of ginkgo leaves, sold for memory.
 
-**The idea, and what testing showed.** "Oxidative stress" may speed the brain changes of Alzheimer's
-disease, and ginkgo's antioxidants were proposed to counter it. Tested in older adults for about six
-years, it did not prevent dementia.
+**The idea, and what testing showed.** Chemical damage to brain cells, called oxidative stress, may
+speed the changes of Alzheimer's disease, and ginkgo contains antioxidants that were proposed to
+counter it and so protect memory. Tested in older adults for about six years, it did not prevent
+dementia.
 
 - **Tested, did not help:** preventing dementia in older adults, in a large trial.
 - **Worth knowing:** often listed as adding to the effect of blood thinners; the trial evidence for
@@ -785,9 +795,10 @@ Sources: Karsch-Völk 2014, [DOI](https://doi.org/10.1002/14651858.CD000530.pub3
 
 **What it is.** Cranberry extract or juice, sold for urinary health.
 
-**The idea, and what testing showed.** Cranberries contain substances that stop E. coli
-bacteria from sticking to the lining of the bladder. Tested, they prevented
-infections in women who get them repeatedly and in children.
+**The idea, and what testing showed.** Cranberries contain substances that stop E. coli bacteria
+from sticking to the lining of the bladder, so they were expected to prevent urinary infections.
+Tested, they did prevent them in women who get them repeatedly and in children, but not in elderly
+people in care or in pregnancy.
 
 - **May help:** preventing urinary infections in women who get them repeatedly, and in children.
 - **Tested, did not help:** preventing them in elderly people in care or in pregnancy.
@@ -801,7 +812,8 @@ Sources: Williams 2023, [DOI](https://doi.org/10.1002/14651858.CD001321.pub7).
 **What it is.** A plant fibre sold as powders and capsules.
 
 **The idea, and what testing showed.** Psyllium is a gel-forming fibre, and fibres of that kind had
-been identified as possibly lowering cholesterol. Tested, about 10 g a day lowered LDL cholesterol.
+been identified as possibly lowering cholesterol. Tested, about 10 g a day lowered LDL, the "bad"
+cholesterol. Whether that means fewer heart attacks was not tested.
 
 - **May help:** about 10 g a day lowers LDL cholesterol by 0.33 mmol/L. That is a blood measure, not
   a count of heart attacks.
@@ -813,9 +825,10 @@ Sources: Jovanovski 2018, [DOI](https://doi.org/10.1093/ajcn/nqy115).
 
 **What it is.** A palm-berry extract sold for prostate symptoms.
 
-**The idea, and what testing showed.** It is the extract of the berry of a small palm, proposed to
-work against male hormones in the prostate and to reduce inflammation. Tested in 27 studies, it gave
-"little to no" benefit.
+**The idea, and what testing showed.** It is the extract of the berry of a small palm. It is
+proposed to work against male hormones in the prostate and to reduce inflammation there, and so to
+ease the urinary symptoms of an enlarged prostate. Tested in 27 studies, it gave "little to no"
+relief of those symptoms.
 
 - **Tested, did not help:** urinary symptoms from an enlarged prostate: "little to no" benefit, with
   high certainty (27 studies, 4,656 men).
@@ -827,9 +840,10 @@ Sources: Franco 2023, [DOI](https://doi.org/10.1002/14651858.CD001423.pub4); Kwo
 
 **What it is.** A compound the body makes, sold for the heart and for energy.
 
-**The idea, and what testing showed.** Coenzyme Q10 helps cells produce energy, and people with
-worse heart failure have less of it, so topping it up was expected to help. Tested, a review found
-"no convincing evidence to support or refute" it.
+**The idea, and what testing showed.** Coenzyme Q10 helps cells produce energy, and the worse a
+person's heart failure, the less of it they have, so topping it up was expected to help the failing
+heart. Tested in people with heart failure, a review found "no convincing evidence to support or
+refute" it.
 
 - **Not yet clear:** heart failure: "no convincing evidence to support or refute". Nothing was found
   for healthy people.

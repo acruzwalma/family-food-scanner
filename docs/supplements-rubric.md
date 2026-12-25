@@ -1,6 +1,6 @@
 # Supplements section: the scoring rules (step 2 of the plan)
 
-Status: **proposed, waiting for the owner's approval.** Nothing in the app has been built.
+Status: **approved by the owner on 25 December 2026.** Nothing in the app has been built.
 Every rule below points back to `docs/supplements-evidence.md` and to the ten decisions recorded in
 `docs/supplements-plan.md`. Written 25 December 2026.
 
@@ -106,7 +106,7 @@ topic 4.
 | A stimulant with its own record of harm: yohimbe, bitter orange (synephrine) | 15 more | Poor at best |
 | Caffeine adding up to 400 mg a day or more | 15 more | none |
 
-The second row goes beyond decision 4 and is put to the owner as question 3. Evidence: topics 3
+The second row goes beyond decision 4; the owner approved it. Evidence: topics 3
 and 5.
 
 ### 6. Independent testing seals (decision 5)
@@ -158,7 +158,7 @@ The five grades: **proven for a specific group**, **some evidence**, **mixed or 
 evidence of no benefit**, **evidence of harm**. An ingredient not yet looked at says "not graded".
 The line grades the ingredient, never the product, and tapping it shows who the evidence is about.
 
-### The "what it is used for" card (asked for by the owner, proposed)
+### The "what it is used for" card (asked for by the owner, approved)
 
 The one-line evidence grade above becomes the summary of a short write-up for each ingredient,
 opened with a tap. It is the same for every product containing that ingredient.
@@ -166,7 +166,6 @@ opened with a tap. It is the same for every product containing that ingredient.
 | Part | What it says | Where it comes from |
 |---|---|---|
 | What it is | One or two sentences: what the substance is and what the body uses it for | NIH fact sheets |
-| People take it for | What labels commonly claim. Marked as claims, not findings | The labels themselves |
 | Proven to help | A use backed by a top-grade recommendation or large trials, always with the group it applies to | Topic 8, graded "proven for a specific group" |
 | May help | A use with some supporting trials, or one a guideline "suggests" | Topic 8, graded "some evidence" |
 | Tested, did not help | A use that large trials or a strong review found no benefit for | Topic 8, graded "good evidence of no benefit" |
@@ -183,7 +182,8 @@ Rules for the wording:
 - A product with several ingredients shows the card for its main ones, three at most.
 
 Writing these is step 3 work: about 40 ingredients for the first version, vitamins and minerals
-first (decision 10). A mock-up was shown to the owner on 25 December 2026.
+first (decision 10). A mock-up was shown to the owner on 25 December 2026. The owner chose to
+leave out a "People take it for" row that would have repeated label claims.
 
 ### Notes shown to everyone (decisions 3 and 8)
 
@@ -297,7 +297,7 @@ hand from each label.
 | Spring Valley Iron 65 mg | 92 Excellent | iron above the comfort limit -5; titanium dioxide -3 | iron: keep out of reach of small children; iron and thyroid medicine | Iron: some evidence (in pregnancy) |
 | 21st Century Calcium Citrate + D3 (800 mg a day) | 97 Excellent | titanium dioxide -3 | calcium and thyroid medicine | Calcium: mixed or weak, with a kidney-stone signal |
 | Vitamer Kelp with Iodine 225 mcg | 95 Excellent | iodine from kelp: content varies widely -5 | none | Not graded |
-| PreserVision AREDS 2 eye formula | 42 Poor as the rules stand; 69 Good with the exception in question 1 | zinc at 2.0 times the US limit -35; vitamin E at 400 IU, which the US task force recommends against -20; titanium dioxide -3 | none | Eye formula: proven for a specific group |
+| PreserVision AREDS 2 eye formula | 69 Good with the approved exception (42 Poor without it) | zinc at 2.0 times the US limit -35; vitamin E at 400 IU, which the US task force recommends against -20; titanium dioxide -3 | none | Eye formula: proven for a specific group |
 
 **Fish oil and probiotics**
 
@@ -361,7 +361,7 @@ hand from each label.
    mainly picks out the exceptions, as it does for beauty.
 2. **The number and the evidence line often disagree, by design.** Glucosamine, ginkgo and collagen
    score 100 because the bottle is sound, while the line beside them says "good evidence of no
-   benefit" or "mixed or weak". This is decision 1 working as intended, and it is question 2 below.
+   benefit" or "mixed or weak". This is decision 1 working as intended.
 3. **The first draft was too soft in three places and was changed.**
    - Red yeast rice came out Good, at 75. For an unlabelled dose of a statin-like drug that is too
      kind. It is now Poor at best.
@@ -373,7 +373,7 @@ hand from each label.
    first lost nothing. Since that limit counts food too, "at the limit" now counts as over.
 5. **The one supplement with strong proof scores Poor.** The eye formula for macular degeneration
    contains 80 mg of zinc, twice the upper limit, and 400 IU of vitamin E. Those are the doses that
-   were tested. This is question 1.
+   were tested. The owner approved an exception (below).
 6. **Seals are as rare as the research said.** 8 of the 73 labels carry a recognised testing seal,
    about one in nine. Many more carry seal-like claims that prove nothing ("GMP", "third-party
    tested", "made in USA").
@@ -409,33 +409,24 @@ hand from each label.
   products count as a "risky kind".
 - The full ingredient lists for each rule are step 3 work. The test used short starter lists.
 
-## Questions for the owner
+## Approved by the owner
 
-1. **The eye formula.** It is the best-proven supplement there is, for people with macular
-   degeneration, and it scores 42, Poor, because its proven dose of zinc is twice the upper limit.
-   *Suggested: an exception. When a dose above the limit is the dose a large trial proved for a
-   named condition, the points are halved and the ceiling is Good. The eye formula then scores 69,
-   Good, with a note saying its zinc is above the general limit. Today this exception would apply
-   to that one formula.*
-2. **The four words.** "100 Excellent" beside "good evidence of no benefit" could confuse.
-   *Suggested: keep the same four words as food and beauty, and always show the evidence line
-   directly under the number, in the same size.*
-3. **Melatonin and "brain" products** lose 10 points unless they carry a seal, because tests found
-   their contents far from the label. This goes beyond the four kinds named in decision 4.
-   *Suggested: approve it.*
-4. **Children's melatonin** scores 90, Excellent, since no official limit exists for melatonin.
-   *Suggested: leave the number, and show the poison-centre note on every melatonin product and a
-   banner when a child's age is set.*
-5. **St John's wort** scores 100 with a caution about medicines. *Suggested: leave the number, as
-   decision 3 says, and make this one caution prominent at the top of the page.*
-6. **Titanium dioxide** costs 3 points and is in many mainstream products, including some with a
-   testing seal. The evidence of harm in people is weak. *Suggested: keep the 3 points, since a
-   regulator withdrew it.*
-7. **The line with food:** the facts panel decides, and protein products stay on the food side.
-   *Suggested: approve it.*
-8. **Personal settings as banners** that do not change the number, as for food allergens and beauty.
-   *Suggested: approve it.*
-9. **The "what it is used for" card.** *Suggested: add it as described above, with the heading
-   "What it is used for" and the four findings "Proven to help", "May help", "Tested, did not help"
-   and "Not yet clear". Whether to include the "People take it for" row, which repeats label claims,
-   is the owner's call.*
+All nine points below were put to the owner as questions and approved as suggested.
+
+1. **The eye formula.** When a dose above the limit is the dose a large trial proved for a named
+   condition, the points are halved and the ceiling is Good. The eye formula for macular
+   degeneration then scores 69, Good, with a note saying its zinc is above the general limit. Today
+   the exception applies to that one formula.
+2. **The four words** stay the same as food and beauty. The evidence summary always sits directly
+   under the number, in the same size.
+3. **Melatonin and "brain" products** lose 10 points unless they carry a testing seal.
+4. **Children's melatonin** keeps its number. The poison-centre note shows on every melatonin
+   product, and a banner shows when a child's age is set.
+5. **St John's wort** keeps its number. Its caution about medicines is shown prominently at the top
+   of the page.
+6. **Titanium dioxide** costs 3 points.
+7. **The line with food:** the facts panel decides, and protein powders, shakes and bars stay on the
+   food side.
+8. **Personal settings are banners** and do not change the number.
+9. **The "what it is used for" card** is added, with the findings named "Proven to help", "May help",
+   "Tested, did not help" and "Not yet clear", and with no "People take it for" row.

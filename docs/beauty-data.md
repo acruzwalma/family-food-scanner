@@ -1,6 +1,6 @@
 # Beauty section: the data (step 3 of the plan)
 
-Status: **measured, waiting for the owner's approval.** Nothing in the app was built or changed.
+Status: **approved by the owner on 25 December 2026.** Nothing in the app has been built yet.
 Measured on 25 December 2026.
 
 ## 1. Will a scan find the product?
@@ -147,10 +147,10 @@ Food has checks like these already. The beauty ones:
 Not measurable from here: how well the photo reader copes with small print on curved tubes and
 bottles. Real use in step 6 will show it.
 
-## Questions for the owner
+## Approved by the owner
 
-1. **Korea's rule book could not be read at the source.** Show a Korea flag only where the rule is
-   confirmed, and say "Korea: not checked" otherwise? Or leave Korea out until its list can be read?
-   Recommended: show it where confirmed.
-2. **How the product is used**: the app guesses from the name and asks only when unsure?
-   Recommended: yes.
+1. **Korea:** a Korea flag is shown only where the rule is confirmed. Where it is not, Korea is
+   left out and not mentioned.
+2. **How the product is used:** the app works out "left on" or "rinsed off" from the product's
+   name and asks only when the name does not settle it. The person can change the answer on the
+   product page, and the score follows.

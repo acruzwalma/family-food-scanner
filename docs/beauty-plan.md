@@ -3,9 +3,10 @@
 A second section of the app for lotions, make-up, shampoos and similar products. It is worked through
 in the steps below, in order. Each step ends with the owner's approval before the next begins.
 
-Status: **steps 1 to 3 are done; step 4 (screens) is shown to the owner as nine mock-ups and waits for
-their choices.** The evidence is in `docs/beauty-evidence.md`, the approved scoring rules in
-`docs/beauty-rubric.md`, and the data findings in `docs/beauty-data.md`. Nothing has been built.
+Status: **steps 1 to 4 are done; step 5 (build) has begun.** Slice 1, the scoring module, is built
+in `src/beauty/` with its tests and is not yet connected to any screen. The evidence is in
+`docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`, the data findings in
+`docs/beauty-data.md` and the approved screens in `docs/beauty-screens.md`.
 
 ## Ground rule: the food side does not change
 

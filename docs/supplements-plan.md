@@ -4,7 +4,8 @@ A section of the app for vitamins, minerals, herbal products, fish oil, probioti
 supplements. It is worked through in the steps below, in order. Each step ends with the owner's
 approval before the next begins.
 
-Status: **not started.** Step 1 is next.
+Status: **step 1 researched.** The evidence is in `docs/supplements-evidence.md`. Step 2 waits for the
+owner's decisions, listed at the end of that file.
 
 This plan is separate from `docs/beauty-plan.md`. The two can be researched at the same time, in
 separate conversations. See "Two plans at once" at the end.

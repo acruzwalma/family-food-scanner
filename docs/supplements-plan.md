@@ -4,12 +4,14 @@ A section of the app for vitamins, minerals, herbal products, fish oil, probioti
 supplements. It is worked through in the steps below, in order. Each step ends with the owner's
 approval before the next begins.
 
-Status: **steps 1 and 2 are done; steps 3 (data) and 4 (screens) are written up and waiting for the
-owner's approval.** The evidence is in `docs/supplements-evidence.md`, the owner's decisions are
-recorded under step 1 below, the approved scoring rules are in `docs/supplements-rubric.md`, the
-data findings are in `docs/supplements-data.md`, the "what it is used for" write-ups are in
-`docs/supplements-uses.md`, and the proposed screens, with what this section needs from the shared
-pieces, are in `docs/supplements-screens.md`. Nothing has been built.
+Status: **steps 1 to 4 are done; step 5 (build) is under way.** Built so far, in `src/supplements/`:
+slice 1, the scoring module, its rules and reference tables, and the reader for an NIH label
+record, with tests taken from the 73 products scored by hand. Nothing in the app uses these files
+yet, so nothing shows on anyone's phone. Slice 2 (lookup and the product page, behind a preview
+switch) is next. The evidence is in `docs/supplements-evidence.md`, the scoring rules in
+`docs/supplements-rubric.md`, the data findings in `docs/supplements-data.md`, the "what it is used
+for" write-ups in `docs/supplements-uses.md` and the approved screens in
+`docs/supplements-screens.md`.
 
 This plan is separate from `docs/beauty-plan.md`. The two can be researched at the same time, in
 separate conversations. See "Two plans at once" at the end.
@@ -97,6 +99,7 @@ are), and a short list of decisions for the owner.
    shows a difference.
 10. **Order of building:** ordinary vitamins and minerals first, then fish oil and probiotics, then
     herbal and sports products.
+    *Changed by the owner on 25 December 2026: all the kinds are built together.*
 
 ## Step 2. The rubric, on paper
 

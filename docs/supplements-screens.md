@@ -1,9 +1,9 @@
 # Supplements section: the screens (step 4 of the plan)
 
-Status: **proposed, waiting for the owner's approval.** Nothing in the app has been built. Mock-ups
-of thirteen screens, lettered A to M, were shown to the owner on 25 December 2026. They reuse the
-food page's parts: the score ring, the "why" list, the amount scales, the folded sections, the
-switch and the settings rows.
+Status: **approved by the owner on 25 December 2026**, with the answers recorded at the end.
+Mock-ups of thirteen screens, lettered A to M, were shown to the owner. They reuse the food page's
+parts: the score ring, the "why" list, the amount scales, the folded sections, the switch and the
+settings rows.
 
 ## Already chosen by the owner
 
@@ -20,9 +20,9 @@ switch and the settings rows.
 
 **Home, Supplements selected (J).** The section switch, Food | Beauty | Supplements; the "Scan a
 barcode" button; one line saying what the section does; tiles by kind of product; "No barcode? Add
-a label"; the line "Rates the product in the bottle. Not medical advice." The kinds built first are
-live: Multivitamins, Vitamin D, B vitamins, Minerals, Children's, Prenatal. The rest are shown
-greyed as "coming later": Fish oil, Probiotics, Herbal, Sports.
+a label"; the line "Rates the product in the bottle. Not medical advice." All the kinds are live:
+Multivitamins, Vitamin D, B vitamins, Minerals, Children's, Prenatal, Fish oil, Probiotics, Herbal,
+Sports and weight loss, Sleep.
 
 **Product page (A, B, C, G).** Top to bottom:
 
@@ -63,7 +63,8 @@ panel"; the "What it is used for" card, which does not depend on the amounts.
 Children, Pregnancy); one serving and times a day; the Supplement Facts as rows of ingredient, form,
 amount and percent of daily value, read from the photo and editable; a blend as a row with its
 contents indented and "amounts not given"; a "Please check" line under any row that fails a
-cross-check; seals as ticks, chosen by the person; "Photograph the other ingredients"; "Save and
+cross-check; seals as ticks, filled in from the photo when the seal's words are found and
+changeable by the person; "Photograph the other ingredients"; "Save and
 score".
 
 **Settings, Supplements (M).** "A child in the household", by age band; "Pregnant or could become
@@ -84,14 +85,18 @@ leaves them alone. This is what it needs from each.
 | Settings | A Supplements group with the two settings above and the two links. One question for the owner: beauty already has a pregnancy switch |
 | History and lists | A way for a supplement page to be remembered, as food and beauty pages are |
 
-## Questions for the owner
+## The owner's answers
 
-1. **Kinds not built yet.** Show them greyed as "coming later", as drawn, or leave them off the home
-   screen until they are built? *Suggested: greyed, so it is clear they are planned.*
-2. **One pregnancy switch or two.** Beauty has one in its settings. *Suggested: one switch that both
-   sections read, so it is set once.*
-3. **A vitamin scanned while in Food.** *Suggested: it opens in Supplements straight away.*
-4. **Seals.** The person ticks the seal they see on the pack; the app does not try to read logos
-   from a photo. *Suggested: approve it.*
-5. **The order of lookup**, put to the owner in step 3: a saved label, then the NIH database, then
-   the open food database with a prompt to photograph the panel. *Suggested: approve it.*
+1. **Product kinds.** The owner asked for more product lines to be built, not shown greyed as
+   "coming later". Fish oil, probiotics, herbal and sports products are built along with vitamins
+   and minerals. The scoring rules already cover them: the paper test included all of them. This
+   replaces decision 10 in the plan.
+2. **One pregnancy switch**, read by both beauty and supplements.
+3. **A vitamin scanned while in Food opens in Supplements** straight away.
+4. **The label editor reads a photo.** The owner wants a photo label editor for supplements, as for
+   food and beauty, and that is what screen L is: the Supplement Facts panel is photographed, read
+   into rows, and can be corrected. For testing seals, the reader looks for the seal's words in the
+   photo ("USP Verified", "NSF Certified for Sport") and ticks the seal when it finds them; the
+   person can change the tick. It does not try to recognise a logo that has no words.
+5. **The order of lookup** is approved: a saved label, then the NIH database, then the open food
+   database with a prompt to photograph the panel.

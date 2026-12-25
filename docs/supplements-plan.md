@@ -4,9 +4,10 @@ A section of the app for vitamins, minerals, herbal products, fish oil, probioti
 supplements. It is worked through in the steps below, in order. Each step ends with the owner's
 approval before the next begins.
 
-Status: **step 1 is done.** The evidence is in `docs/supplements-evidence.md` and the owner's
-decisions are recorded under step 1 below. Nothing has been built. Step 2 (the rubric, on paper) is
-next.
+Status: **step 1 is done; step 2 is proposed and waiting for approval.** The evidence is in
+`docs/supplements-evidence.md`, the owner's decisions are recorded under step 1 below, and the
+proposed scoring rules, tested on 73 real products, are in `docs/supplements-rubric.md` with eight
+questions for the owner. Nothing has been built.
 
 This plan is separate from `docs/beauty-plan.md`. The two can be researched at the same time, in
 separate conversations. See "Two plans at once" at the end.

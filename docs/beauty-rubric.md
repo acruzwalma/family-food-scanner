@@ -1,6 +1,6 @@
 # Beauty section: the scoring rules (step 2 of the plan)
 
-Status: **a proposal, waiting for the owner's approval.** Nothing in the app was built or changed.
+Status: **approved by the owner on 25 December 2026.** Nothing in the app has been built yet.
 Every rule below points back to `docs/beauty-evidence.md`. Written 25 December 2026.
 
 ## What the number means
@@ -212,11 +212,11 @@ The baby banner is shown only for baby products, sunscreens and lotions.
   are confirmed in a journal paper), the EU's 7.34% homosalate limit, and all Korean limits.
 - The full ingredient lists for each rule book are step 3 work. The test used a short starter list.
 
-## Questions for the owner
+## Approved by the owner
 
-1. **Is "most products score Excellent" acceptable?** It is what the evidence supports, and the
-   exceptions and personal banners carry the differences. The alternative is a stricter scale that
-   spreads products out more than the evidence does. Recommended: keep it as tested.
-2. **Personal settings as banners that do not change the number?** Recommended: yes.
-3. **Where baby warnings show:** on every product, or only on baby products, sunscreens, lotions
-   and washes? Recommended: the shorter list, so a parent's dandruff shampoo is not flagged.
+1. **Most products scoring Excellent is accepted.** The points stay as tested.
+2. **Personal settings are banners** and do not change the number.
+3. **Baby warnings are a switch in Settings, off until turned on**, the way the gut comfort rating
+   works for food. When it is on, the warnings show on every product, worded for use on a child
+   under 3. (The paper test above showed them only on baby products, sunscreens and lotions; that
+   narrower rule is dropped.)

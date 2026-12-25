@@ -144,7 +144,7 @@ data files in step 5, each with its source and date.
 | EU upper limits: adults and children | Mostly read in the EU opinions; zinc, iodine, magnesium and niacin only as quoted by reviews; children's zinc, copper and niacin missing |
 | Unit conversions (IU to micrograms, folate equivalents, vitamin A activity, vitamin E forms) | Read at NIH |
 | Flagged ingredients with all their names | FDA's directory read; the full table is to be built |
-| Evidence grades and "what it is used for" write-ups | Grades exist for about 35 ingredients (topic 8); the write-ups are still to be written |
+| Evidence grades and "what it is used for" write-ups | A first draft of 42 write-ups is in `docs/supplements-uses.md` |
 
 ## What the label editor has to learn
 
@@ -164,8 +164,14 @@ The food editor reads an ingredient list and a Nutrition Facts panel. A suppleme
 This is the largest piece of new reading work. It is built on the supplement side's own files and
 leaves the food editor as it is.
 
+## The "what it is used for" write-ups
+
+A first draft of 42 write-ups, covering about 46 ingredients, is in `docs/supplements-uses.md` for the
+owner to read. The vitamin and mineral ones rest on NIH's fact sheets for the public; the herbal ones
+rest on the studies in the evidence file.
+
 ## Still to do in this step
 
-- The "what it is used for" write-ups, about 40 ingredients.
 - Coverage measured on the family's own products, once the owner supplies the list.
+- The owner's read of the write-ups.
 - The older daily values and the remaining EU limits, read at source.

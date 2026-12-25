@@ -47,6 +47,56 @@ describe('ingredient parsing', () => {
   });
 });
 
+describe('a statement that runs on from the list with no full stop', () => {
+  // A wrapper as it is printed, and as it comes out when copied off a photo: the full stops go first.
+  const list = 'TAPIOCA BLEND (TAPIOCA SYRUP AND CASSAVA ROOT FLOUR), PROTEIN BLEND (BROWN RICE PROTEIN, ORGANIC PEA PROTEIN), ALMONDS, ORGANIC CANE SUGAR, PALM OIL*, COCOA POWDER, NATURAL FLAVORS, SEA SALT, ORGANIC COCONUT, SUNFLOWER LECITHIN';
+  const factory = 'MANUFACTURED IN A FACILITY THAT ALSO PROCESSES PEANUTS, MILK, SOY, EGG, WHEAT, SESAME AND OTHER TREE NUTS';
+  const printed = `${list}. *SUSTAINABLY SOURCED PALM OIL. CONTAINS: TREE NUTS (ALMONDS). ${factory}.`;
+  const copied = `${list}\n*SUSTAINABLY SOURCED PALM OIL\nCONTAINS: TREE NUTS (ALMONDS)\n${factory}`;
+  const names = (t) => parseIngredients(t).leaves.filter((l) => !l.wrapper).map((l) => l.text);
+
+  it('reads the same list with or without its full stops', () => {
+    expect(names(copied)).toEqual(names(printed));
+    expect(names(copied)).toHaveLength(11);
+    expect(names(copied)[0]).toMatch(/^tapioca blend/);
+    expect(names(copied).at(-1)).toBe('sunflower lecithin');
+  });
+  it('keeps the two statements apart from the list and from each other', () => {
+    const p = parseIngredients(copied);
+    expect(p.containsStatement).toBe('contains: tree nuts (almonds)');
+    expect(p.mayContainStatement).toMatch(/^manufactured in a facility.*other tree nuts$/);
+  });
+  it('scores it, where before the whole list read as a "may contain" notice', () => {
+    const product = { code: 'x', name: 'Bar', ingredientsText: copied, per100: {}, perServing: {}, categoriesTags: [], additivesTags: [], allergensTags: [], tracesTags: [], labelsTags: [], source: 'label' };
+    const a = analyze(product, { ...DEFAULT_SETTINGS, allergies: { ...DEFAULT_SETTINGS.allergies, treeNut: 'strict', peanut: 'strict' } });
+    expect(a.health.score).not.toBeNull();
+    expect(a.allergens.find((x) => x.id === 'treeNut').status).toBe('contains');
+    expect(a.allergens.find((x) => x.id === 'peanut').status).toBe('traces');
+  });
+  it('a footnote is not an ingredient', () => {
+    expect(names(printed)).not.toContain('sustainably sourced palm oil');
+    expect(names('Oats*, sugar*, salt. *Organic')).toEqual(['oats', 'sugar', 'salt']);
+    // A mark after a comma only flags that ingredient.
+    expect(names('oats, *almonds, salt')).toEqual(['oats', 'almonds', 'salt']);
+  });
+  it('"may contain" after a comma ends the list', () => {
+    const p = parseIngredients('wheat flour, sugar, salt, may contain traces of nuts');
+    expect(p.leaves.map((l) => l.text)).toEqual(['wheat flour', 'sugar', 'salt']);
+    expect(p.mayContainStatement).toBe('may contain traces of nuts');
+  });
+  it('"contains" with no colon is a statement only before an allergen', () => {
+    expect(parseIngredients('Oats, sugar, salt contains wheat ingredients may contain soy')).toMatchObject({ containsStatement: 'contains wheat ingredients', mayContainStatement: 'may contain soy' });
+    expect(names('Enriched flour, salt, contains two percent or less of: enzymes, yeast')).toContain('yeast');
+    expect(names('Milk, cream, contains live and active cultures, s.thermophilus')).toContain('s.thermophilus');
+  });
+  it('leaves a statement inside brackets, or one that is whole already, alone', () => {
+    expect(names('Sugar, natural flavor (contains milk), salt')).toEqual(['sugar', 'natural flavor (contains milk)', 'salt']);
+    expect(parseIngredients('Allergen information: contains wheat, soy').containsStatement).toBe('allergen information: contains wheat, soy');
+    expect(parseIngredients('CAUTION: may contain pit fragments').leaves).toEqual([]);
+    expect(parseIngredients('Made in a facility that also contains peanuts').containsStatement).toBe('');
+  });
+});
+
 describe('health score', () => {
   it('slides between the low and high lines', () => {
     expect(slide(5, 5, 22.5, 12)).toBe(12);

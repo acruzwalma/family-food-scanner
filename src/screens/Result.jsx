@@ -486,7 +486,10 @@ export function Result({ code, lead = 'health' }) {
             </span>
           </button>
         )}
-        {health.score === null && <p class="muted small" style={{ margin: '10px 0 0' }}>{health.reason}. A label photo adds what is missing.</p>}
+        {health.score === null && (product.ingredientsText && !analysis.parsed.hasText
+          // There is a list, but the app found no ingredients in it: saying "add a label photo" would send the person in a circle.
+          ? <p class="small" style={{ margin: '10px 0 0' }}><b>The app could not make out the ingredients in the list below.</b> Tap the pencil and check that it starts with the first ingredient, with commas between them.</p>
+          : <p class="muted small" style={{ margin: '10px 0 0' }}>{health.reason}. A label photo adds what is missing.</p>)}
         {health.score !== null && missingParts.length > 0 && (
           <p class="muted small" style={{ margin: '10px 0 0' }}>Scored without {missingParts.join(' and ')} data.</p>
         )}

@@ -21,6 +21,60 @@ function splitSentences(text) {
   return out.map((s) => s.trim()).filter(Boolean);
 }
 
+// Where an allergen or factory statement begins. Labels often run one into the list with no full
+// stop between them, and text copied off a photo loses its full stops more often still.
+// "Contains" with no colon counts only before an allergen: "contains 2% or less of", "contains live
+// and active cultures" and the like go on listing ingredients.
+const ALLERGEN_WORD = '(?:wheat|gluten|milk|dairy|soy|soya|soybeans?|eggs?|peanuts?|tree\\s*nuts?|nuts?|almonds?|cashews?|pecans?|walnuts?|hazelnuts?|pistachios?|coconuts?|fish|shellfish|crustaceans?|anchov\\w+|tuna|shrimp|sesame|sulfites?|sulphites?|mustard|celery|barley|rye|oats?)\\b';
+const STATEMENT_START = new RegExp(`\\b(contains\\s*:|contains\\s+(?=${ALLERGEN_WORD})|allergens?\\s*:|allerg(?:y|en) (?:advice|information|statement|warning)|may (?:also )?contain|(?:manufactured|produced|processed|packaged|packed) (?:in|on)\\b|made (?:in|on) (?:a |shared ))`, 'gi');
+const FACTORY_START = /^(may|manufactured|produced|processed|packaged|packed|made)\b/i;
+// A word that announces a statement and belongs to it: "CAUTION: may contain…".
+const LEAD_IN = /^(caution|warning|attention|note|notice|important|allerg(y|en) (alert|warning))\s*[:!\-–]*\s*$/i;
+// Put where a footnote begins ("*Sustainably sourced"), before the marks themselves are taken out.
+const FOOTNOTE = '\u0001';
+
+/**
+ * Cuts a sentence where a statement begins part-way through it, outside any brackets, so that
+ * "…, sea salt CONTAINS: MILK MANUFACTURED IN A FACILITY THAT…" is a list and two statements. Without
+ * this, one such phrase at the end made the whole list read as a "may contain" notice, with no
+ * ingredients left to score.
+ */
+function splitStatements(sentence) {
+  const cuts = [];
+  const opening = sentence.replace(FOOTNOTE, '');
+  // What the text is at this point: the list, an allergen statement, or a factory statement.
+  let kind = 'list';
+  if (CONTAINS_STATEMENT.test(opening)) kind = 'contains';
+  else if (FACTORY_START.test(opening) && MAY_CONTAIN.test(opening.slice(0, 40))) kind = 'factory';
+  let depth = 0;
+  let at = 0;
+  STATEMENT_START.lastIndex = 0;
+  let m;
+  while ((m = STATEMENT_START.exec(sentence))) {
+    for (; at < m.index; at++) {
+      if ('([{'.includes(sentence[at])) depth++;
+      else if (')]}'.includes(sentence[at])) depth = Math.max(0, depth - 1);
+    }
+    const next = FACTORY_START.test(m[0]) ? 'factory' : 'contains';
+    const before = sentence.slice(cuts.length ? cuts[cuts.length - 1] : 0, m.index).replace(FOOTNOTE, '').trim();
+    // Nothing before it, or only "Caution:": the statement starts where the sentence does.
+    if (depth > 0 || !before || (!cuts.length && LEAD_IN.test(before))) { if (depth === 0 && kind === 'list') kind = next; continue; }
+    // "Allergen information: contains wheat" is one statement, and so is "…a facility that contains peanuts".
+    if (next === 'contains' && kind === 'contains') continue;
+    if (kind === 'factory' && /^contains\s*$/i.test(m[0])) continue;
+    cuts.push(m.index);
+    kind = next;
+  }
+  if (!cuts.length) return [sentence];
+  const parts = [];
+  let from = 0;
+  for (const cut of [...cuts, sentence.length]) {
+    parts.push(sentence.slice(from, cut).replace(/[\s,;:]+$/, '').trim());
+    from = cut;
+  }
+  return parts.filter(Boolean);
+}
+
 // Split on commas and semicolons that are not inside brackets.
 function splitTop(str) {
   const parts = [];
@@ -65,7 +119,8 @@ function walk(item, top, parent, leaves) {
     }
   }
   const text = clean(item);
-  if (text) leaves.push({ text, top, parent });
+  // A stray mark left by a misread is not an ingredient.
+  if (text && /[\p{L}\p{N}]/u.test(text)) leaves.push({ text, top, parent });
 }
 
 /**
@@ -79,6 +134,9 @@ export function parseIngredients(raw) {
   const empty = { leaves: [], topCount: 0, containsStatement: '', mayContainStatement: '', hasText: false };
   if (!raw || !raw.trim()) return empty;
   let text = raw.replace(/\s+/g, ' ').trim();
+  // A mark at the start of a word, after the end of another, begins a footnote: "…lecithin. *Sustainably
+  // sourced palm oil". A mark after a comma ("oats, *almonds") only flags that ingredient.
+  text = text.replace(/(?<=[\w)\]])\.?\s+[*†‡]+(?=[A-Za-z])/g, `. ${FOOTNOTE}`);
   text = text.replace(/[_*†‡]/g, '');
   text = text.replace(/^ingredients?\s*[:\-]?\s*/i, '');
   // "Made from roasted peanuts and sugar, ..." is two ingredients behind a lead-in phrase.
@@ -88,8 +146,11 @@ export function parseIngredients(raw) {
   const listParts = [];
   const contains = [];
   const mayContain = [];
-  for (let sentence of splitSentences(text)) {
-    sentence = sentence.replace(/\.$/, '');
+  for (let sentence of splitSentences(text).flatMap(splitStatements)) {
+    const footnote = sentence.startsWith(FOOTNOTE);
+    sentence = sentence.replace(FOOTNOTE, '').replace(/\.$/, '');
+    // A footnote explains a mark in the list. It is not an ingredient, unless it is a list itself.
+    if (footnote && !MAY_CONTAIN.test(sentence) && !CONTAINS_STATEMENT.test(sentence) && splitTop(sentence).length === 1) continue;
     const minor = sentence.replace(MINOR_PREFIX, ' ').replace(ONE_OR_MORE, ' ').trim();
     const isMinorIntro = minor !== sentence.trim();
     if (MAY_CONTAIN.test(sentence)) mayContain.push(sentence);

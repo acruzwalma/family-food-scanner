@@ -679,10 +679,10 @@ Sources: Wandel 2010, [DOI](https://doi.org/10.1136/bmj.c4675); Clegg 2006, [DOI
 
 **What it is.** A protein sold as powders and capsules for skin, hair and joints.
 
-**The idea, and what testing showed.** Collagen is the protein that gives skin its firmness, and
-supplements are promoted for ageing skin. One proposed explanation is that fragments of swallowed
-collagen act on the skin cells that make collagen. Tested for skin, a benefit appeared only in
-company-funded and low-quality trials, and not in independent or high-quality ones.
+**The idea, and what testing showed.** Collagen supplements are promoted to help ageing skin. One
+proposed explanation is that fragments of swallowed collagen act on the skin cells that make
+collagen. Tested for skin, a benefit appeared only in company-funded and low-quality trials, and not
+in independent or high-quality ones.
 
 - **Not yet clear:** skin. Across 23 trials, a benefit appeared only in company-funded and
   low-quality trials, and not in independent or high-quality ones.

@@ -165,7 +165,9 @@ opened with a tap. It is the same for every product containing that ingredient.
 
 | Part | What it says | Where it comes from |
 |---|---|---|
-| What it is | One or two sentences: what the substance is and what the body uses it for | NIH fact sheets |
+| What it is | One sentence: what the substance is and where it is found | NIH fact sheets |
+| In your body | In plain words, what the body uses it for. Shown for nutrients. Added at the owner's request | NIH fact sheets |
+| The idea, and what testing showed | The scientific reason people expected a benefit, always followed by what happened when it was tested. Added at the owner's request | NIH fact sheets |
 | Proven to help | A use backed by a top-grade recommendation or large trials, always with the group it applies to | Topic 8, graded "proven for a specific group" |
 | May help | A use with some supporting trials, or one a guideline "suggests" | Topic 8, graded "some evidence" |
 | Tested, did not help | A use that large trials or a strong review found no benefit for | Topic 8, graded "good evidence of no benefit" |
@@ -181,6 +183,9 @@ Rules for the wording:
 - It ends: "About the ingredient, not this product. A product may hold a different amount or form
   than the studies used. Not medical advice."
 - A product with several ingredients shows the card for its main ones, three at most.
+- **A reason is never shown without its result.** "The idea" explains why a benefit was expected; it
+  is not a benefit. It appears only in the full write-up, never in the short card on the product
+  page, and only where NIH itself states the reasoning.
 - Amounts are reported as what studies used and what official bodies publish, with the line
   "They are not a dose for you." Where a study's summary does not give the amount, the write-up says
   so and does not guess.

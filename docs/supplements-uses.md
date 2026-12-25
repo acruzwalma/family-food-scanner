@@ -1,6 +1,6 @@
 # Supplements section: "what it is used for" write-ups (step 3 of the plan)
 
-Status: **first draft, for the owner to read.** Amounts were added at the owner's request. Nothing in the app has been built. Written
+Status: **first draft, for the owner to read.** Amounts, "In your body" and "The idea, and what testing showed" were added at the owner's request. Nothing in the app has been built. Written
 25 December 2026.
 
 These are the write-ups behind the "What it is used for" card approved in
@@ -17,6 +17,13 @@ These are the write-ups behind the "What it is used for" card approved in
 - **Worth knowing**: limits, interactions and reports of harm.
 
 A heading is left out when there is nothing to put under it.
+
+**In your body** says in plain words what the body uses the substance for. It is shown for
+nutrients, where NIH describes it.
+
+**The idea, and what testing showed** gives the scientific reason people expected a benefit, always
+followed by what happened when it was tested. A reason is never shown without its result, because a
+good reason is not the same as a proven benefit. It is written only where NIH states the reasoning.
 
 **Amounts** gives two kinds of figure: the amount official bodies recommend each day, where one
 exists, and the amount the studies used for each use. They are not a dose for anyone. "Not stated in
@@ -47,9 +54,16 @@ studies used.
 
 ### Vitamin A
 
-**What it is.** A vitamin needed for normal vision, the immune system, reproduction and growth. It
-comes in two kinds: preformed vitamin A (retinol), and carotenoids such as beta-carotene that the
-body turns into vitamin A.
+**What it is.** A vitamin found in two kinds: preformed vitamin A (retinol) in fish, liver, dairy
+and eggs, and carotenoids such as beta-carotene in colourful fruit and vegetables, which the body
+turns into vitamin A.
+
+**In your body.** It is needed for normal eyesight, for the immune system, for reproduction and for
+growth. It also helps the heart, lungs and other organs work properly.
+
+**The idea, and what testing showed.** People who eat a lot of foods containing vitamin A or beta-
+carotene seem to get some cancers less often, so it was hoped pills would do the same. They did not:
+supplements did not prevent cancer, and high-dose beta-carotene raised lung cancer in smokers.
 
 - **Proven to help:** as part of the eye formula with vitamins C and E, zinc and copper, slowing
   vision loss in people who already have macular degeneration and are at high risk of it worsening.
@@ -65,8 +79,14 @@ Sources: [NIH vitamin A fact sheet](https://ods.od.nih.gov/factsheets/VitaminA-C
 
 ### Vitamin B6
 
-**What it is.** A vitamin the body uses in more than 100 reactions that process food, and in brain
-development and immune function.
+**What it is.** A vitamin found in many foods.
+
+**In your body.** The body uses it in more than 100 chemical reactions that process food. It is also
+involved in brain development before birth and in infancy, and in the immune system.
+
+**The idea, and what testing showed.** B vitamins lower the blood level of homocysteine, a substance
+linked to heart attacks and strokes, so it was hoped they would prevent them. They do lower
+homocysteine, but trials found no fewer heart attacks or strokes.
 
 - **May help:** nausea and vomiting in early pregnancy; US obstetricians recommend it "under a
   doctor's care". Some studies show fewer premenstrual symptoms.
@@ -82,8 +102,15 @@ Sources: [NIH vitamin B6 fact sheet](https://ods.od.nih.gov/factsheets/VitaminB6
 
 ### Vitamin B12
 
-**What it is.** A vitamin that keeps blood and nerve cells healthy and helps make DNA. It prevents a
-kind of anaemia that makes people tired and weak.
+**What it is.** A vitamin found in animal foods and added to some others.
+
+**In your body.** It keeps blood cells and nerve cells healthy and helps make DNA, the genetic
+material in every cell. Without enough, people develop a kind of anaemia that leaves them tired and
+weak.
+
+**The idea, and what testing showed.** Makers often promote vitamin B12 for energy, athletic
+performance and endurance. NIH says it does not provide these in people who already get enough. Like
+vitamin B6, it lowers homocysteine without lowering heart attacks or strokes.
 
 - **Proven to help:** people who do not get enough, which is common among vegans and vegetarians.
 - **Tested, did not help:** energy, athletic performance or endurance in people who already get
@@ -98,8 +125,15 @@ Sources: [NIH vitamin B12 fact sheet](https://ods.od.nih.gov/factsheets/VitaminB
 
 ### Vitamin C
 
-**What it is.** A vitamin that protects cells, is needed to make collagen for wound healing, and
-improves the absorption of iron from plant foods.
+**What it is.** A vitamin found in fruit and vegetables, also called ascorbic acid.
+
+**In your body.** It protects cells from damage, is needed to make collagen, the protein that helps
+wounds heal, and helps the body absorb iron from plant foods. It also helps the immune system work.
+
+**The idea, and what testing showed.** People who eat plenty of fruit and vegetables get less cancer
+and heart disease, and vitamin C's cell-protecting action was thought to be part of the reason.
+Taken as a supplement it did not protect against cancer, and its effect on heart disease is not
+clear.
 
 - **Proven to help:** as part of the eye formula, slowing macular degeneration in people who already
   have it.
@@ -115,8 +149,15 @@ Sources: [NIH vitamin C fact sheet](https://ods.od.nih.gov/factsheets/VitaminC-C
 
 ### Vitamin D
 
-**What it is.** A vitamin the skin makes in sunlight and that a few foods contain. It helps the body
-absorb calcium for strong bones. Muscles, nerves and the immune system use it too.
+**What it is.** A vitamin the skin makes in sunlight and that a few foods contain.
+
+**In your body.** It helps the body absorb calcium, one of the main building blocks of bone. Muscles
+need it to move, nerves need it to carry messages, and the immune system needs it to fight off
+bacteria and viruses.
+
+**The idea, and what testing showed.** Vitamin D is needed by the heart, blood vessels and brain as
+well as by bone, and low blood levels have been linked with several illnesses, so it was hoped
+supplements would prevent cancer and heart disease. In large trials they did not.
 
 - **Proven to help:** preventing rickets (soft bones) in infants and children. Paediatricians advise
   400 IU a day for infants.
@@ -135,8 +176,15 @@ Sources: [NIH vitamin D fact sheet](https://ods.od.nih.gov/factsheets/VitaminD-C
 
 ### Vitamin E
 
-**What it is.** A vitamin that protects cells from damage, supports the immune system and helps keep
-blood from clotting inside blood vessels.
+**What it is.** A vitamin found in many foods, such as nuts, seeds and vegetable oils.
+
+**In your body.** It protects cells from damage, supports the immune system, helps widen blood
+vessels and helps keep blood from clotting inside them.
+
+**The idea, and what testing showed.** Vitamin E protects cells from damage, and some studies linked
+higher intakes with less heart disease. When it was tested properly against a dummy pill, NIH's
+summary is that "the best research finds no benefit" for the heart, and most research shows it does
+not prevent cancer.
 
 - **Proven to help:** as part of the eye formula, slowing macular degeneration in people who already
   have it.
@@ -150,7 +198,13 @@ Sources: [NIH vitamin E fact sheet](https://ods.od.nih.gov/factsheets/VitaminE-C
 
 ### Vitamin K
 
-**What it is.** A vitamin needed for blood clotting and healthy bones.
+**What it is.** A vitamin found in leafy green vegetables and some other foods.
+
+**In your body.** It is needed for blood to clot and for healthy bones.
+
+**The idea, and what testing showed.** Because bone needs vitamin K, and people who eat more of it
+break fewer hips, supplements were tested for bone strength. Some studies found a benefit and others
+did not.
 
 - **Not yet clear:** bone strength and broken bones (some studies found a benefit, others did not);
   heart disease.
@@ -163,8 +217,11 @@ Sources: [NIH vitamin K fact sheet](https://ods.od.nih.gov/factsheets/VitaminK-C
 
 ### Folate and folic acid
 
-**What it is.** A B vitamin the body needs to make DNA and for cells to divide. Folic acid is the
-form used in most supplements and in fortified flour.
+**What it is.** A B vitamin found in many foods. Folic acid is the form used in most supplements and
+in fortified flour.
+
+**In your body.** The body needs it to make DNA and other genetic material, and for cells to divide.
+That is why it matters most when a baby's brain and spine are forming.
 
 - **Proven to help:** preventing neural tube defects, which are major birth defects of the brain and
   spine, when taken before and during early pregnancy. The US task force gives this its top grade:
@@ -181,7 +238,13 @@ Sources: [NIH folate fact sheet](https://ods.od.nih.gov/factsheets/Folate-Consum
 
 ### Niacin (vitamin B3)
 
-**What it is.** A B vitamin that helps turn food into energy and keeps cells working.
+**What it is.** A B vitamin found in many foods.
+
+**In your body.** It helps turn food into energy and keeps the body's cells developing and working.
+
+**The idea, and what testing showed.** Very large doses of one form improve cholesterol numbers:
+lower "bad" cholesterol, higher "good" cholesterol. It was assumed that would mean fewer heart
+attacks. Trials found it did not.
 
 - **Tested, did not help:** heart attacks and strokes. Prescription-strength niacin improves
   cholesterol numbers but does not lower the risk of a heart attack, stroke or sudden death.
@@ -195,7 +258,12 @@ Sources: [NIH folate fact sheet](https://ods.od.nih.gov/factsheets/Folate-Consum
 Sources: [NIH niacin fact sheet](https://ods.od.nih.gov/factsheets/Niacin-Consumer/) (updated 22 Mar 2021); topic 2.
 ### Biotin
 
-**What it is.** A B vitamin that helps turn the carbohydrates, fats and proteins in food into energy.
+**What it is.** A B vitamin found in many foods.
+
+**In your body.** It helps turn the carbohydrates, fats and proteins in food into energy.
+
+**The idea, and what testing showed.** Biotin is widely promoted for hair, skin and nails. NIH says
+"there is little scientific evidence to support these claims".
 
 - **Not yet clear:** hair, skin and nails. NIH says "there is little scientific evidence to support
   these claims"; a few small studies found harder nails in people with thin, brittle nails.
@@ -222,8 +290,16 @@ Sources: NIH fact sheets for [thiamin](https://ods.od.nih.gov/factsheets/Thiamin
 
 ### Calcium
 
-**What it is.** The mineral that gives bones and teeth their hardness. Muscles, nerves and blood
-vessels need it too. Vitamin D helps the body absorb it.
+**What it is.** The most plentiful mineral in the body. Almost all of it is stored in bones and
+teeth.
+
+**In your body.** It gives bones and teeth their structure and hardness. Muscles need it to move,
+nerves need it to carry messages, and blood vessels need it to move blood around the body. Vitamin D
+helps the body absorb it.
+
+**The idea, and what testing showed.** Bones slowly lose calcium from about age 30, so it was hoped
+that extra calcium would keep bones strong and prevent breaks. Some studies found denser bones and
+others did not, and it is not clear whether supplements prevent broken bones.
 
 - **Not yet clear:** bone density in older adults (some studies found a gain, others did not) and
   whether supplements prevent broken bones; cancer of the colon.
@@ -239,8 +315,11 @@ Sources: [NIH calcium fact sheet](https://ods.od.nih.gov/factsheets/Calcium-Cons
 
 ### Iron
 
-**What it is.** A mineral the body uses to make haemoglobin, the protein in red blood cells that
-carries oxygen.
+**What it is.** A mineral found in meat, beans and fortified cereals.
+
+**In your body.** The body uses it to make haemoglobin, the protein in red blood cells that carries
+oxygen from the lungs to the rest of the body, and myoglobin, which supplies oxygen to muscles. It
+is also needed to make some hormones.
 
 - **Proven to help:** preventing iron-deficiency anaemia. In pregnancy, anaemia at term
   was 5.0% with iron against 18.4% without.
@@ -256,8 +335,14 @@ Sources: [NIH iron fact sheet](https://ods.od.nih.gov/factsheets/Iron-Consumer/)
 
 ### Magnesium
 
-**What it is.** A mineral needed for muscle and nerve function, blood sugar and blood pressure, and
-for making protein, bone and DNA.
+**What it is.** A mineral found in many foods.
+
+**In your body.** It helps regulate muscle and nerve function, blood sugar and blood pressure, and
+is needed to make protein, bone and DNA.
+
+**The idea, and what testing showed.** Magnesium helps the body break down sugars, and people who
+eat more of it get type 2 diabetes less often, so supplements are being studied for diabetes. NIH
+says more research is needed.
 
 - **May help:** migraine: several small studies found slightly fewer attacks. Blood pressure: a
   small drop.
@@ -273,8 +358,14 @@ Sources: [NIH magnesium fact sheet](https://ods.od.nih.gov/factsheets/Magnesium-
 
 ### Zinc
 
-**What it is.** A mineral found in cells throughout the body. It helps the immune system, wound
-healing and the sense of taste, and is needed for growth in pregnancy and childhood.
+**What it is.** A mineral found in cells throughout the body.
+
+**In your body.** It helps the immune system fight off bacteria and viruses, helps wounds heal, and
+is needed for the sense of taste. The body uses it to make DNA and proteins, and needs it to grow
+properly in pregnancy and childhood.
+
+**The idea, and what testing showed.** Zinc helps the immune system, and zinc lozenges have been
+tested against the common cold. They did not prevent colds; started early, they may shorten one.
 
 - **Proven to help:** as part of the eye formula, slowing macular degeneration in people who already
   have it. In malnourished children in poorer countries, shortening diarrhoea.
@@ -292,7 +383,14 @@ Sources: [NIH zinc fact sheet](https://ods.od.nih.gov/factsheets/Zinc-Consumer/)
 
 ### Selenium
 
-**What it is.** A mineral the thyroid gland needs to work. It also helps make DNA and protect cells.
+**What it is.** A mineral found in many foods.
+
+**In your body.** The thyroid gland needs it to make its hormones. It is also needed for
+reproduction, to make DNA, to help protect cells from damage and to resist infection.
+
+**The idea, and what testing showed.** Getting enough selenium from food may lower the risk of some
+cancers, so supplements were tested, mostly in men, against prostate cancer. They did not lower the
+risk.
 
 - **Tested, did not help:** prostate cancer in men; heart disease in people who get enough from food.
 - **Not yet clear:** thinking and memory in older age; male fertility.
@@ -305,8 +403,11 @@ Sources: [NIH selenium fact sheet](https://ods.od.nih.gov/factsheets/Selenium-Co
 
 ### Iodine
 
-**What it is.** A mineral the body needs to make thyroid hormones, which control metabolism and are
-needed for a baby's bone and brain development.
+**What it is.** A mineral found in some foods and in iodised salt.
+
+**In your body.** The body needs it to make thyroid hormones, which control how fast the body uses
+energy. Those hormones are also needed for a baby's bones and brain to develop, before birth and in
+infancy.
 
 - **Proven to help:** children who are short of iodine: supplements improve reasoning and
   development.
@@ -320,8 +421,10 @@ needed for a baby's bone and brain development.
 Sources: [NIH iodine fact sheet](https://ods.od.nih.gov/factsheets/Iodine-Consumer/) (updated 1 May 2024); Harding 2017, [DOI](https://doi.org/10.1002/14651858.CD011761.pub2); topic 2.
 ### Copper
 
-**What it is.** A mineral the body uses to make energy, connective tissue and blood vessels, and to
-maintain the nervous and immune systems.
+**What it is.** A mineral found in many foods.
+
+**In your body.** The body uses it to make energy, connective tissue and blood vessels, and to
+maintain the nervous and immune systems. It is also needed for brain development.
 
 - **Not yet clear:** heart disease and Alzheimer's disease: studies point both ways.
 - **Worth knowing:** Europe's upper limit is 5 mg a day and the US one is 10 mg. High-dose zinc
@@ -332,7 +435,14 @@ Sources: [NIH copper fact sheet](https://ods.od.nih.gov/factsheets/Copper-Consum
 
 ### Potassium
 
-**What it is.** A mineral needed for kidney and heart function, muscle contraction and nerve signals.
+**What it is.** A mineral found in many foods, especially fruit and vegetables.
+
+**In your body.** The body needs it for almost everything it does, including kidney and heart
+function, muscle contraction and nerve signals.
+
+**The idea, and what testing showed.** People who get little potassium, especially with a lot of
+salt, have more high blood pressure. Raising potassium in the diet while cutting salt might lower
+blood pressure. The research is about food more than pills.
 
 - **May help:** blood pressure and stroke risk, when more potassium comes with less salt. The
   research is mostly about potassium in food.
@@ -344,8 +454,14 @@ Sources: [NIH potassium fact sheet](https://ods.od.nih.gov/factsheets/Potassium-
 
 ### Chromium
 
-**What it is.** A mineral found in many foods. NIH says researchers "do not fully understand what
-chromium does" in the body; it might help it use carbohydrates, fats and proteins.
+**What it is.** A mineral found in many foods.
+
+**In your body.** NIH says researchers "do not fully understand what chromium does" in the body. It
+might help the body use carbohydrates, fats and proteins.
+
+**The idea, and what testing showed.** Chromium might help the body use carbohydrates, and it is
+often promoted for blood sugar control in type 2 diabetes. Studies gave mixed results, and the
+American Diabetes Association does not recommend it.
 
 - **Tested, did not help:** metabolic syndrome. The American Diabetes Association does not recommend
   chromium for people with diabetes because it has no clear benefit.
@@ -360,8 +476,14 @@ Sources: [NIH chromium fact sheet](https://ods.od.nih.gov/factsheets/Chromium-Co
 
 ### Choline
 
-**What it is.** A nutrient the brain and nervous system need for memory, mood and muscle control, and
-that every cell needs for its outer membrane.
+**What it is.** A nutrient found in many foods. The liver makes a little, but most comes from food.
+
+**In your body.** The brain and nervous system need it to regulate memory, mood and muscle control.
+Every cell needs it to form its outer membrane.
+
+**The idea, and what testing showed.** The brain uses choline for memory, and some studies linked
+higher intakes with better memory. When supplements were tested, they did not improve thinking in
+healthy adults or in people with dementia.
 
 - **Tested, did not help:** thinking and memory in healthy adults or in people with dementia.
 - **Not yet clear:** heart disease (studies point both ways); fatty liver disease.
@@ -386,8 +508,16 @@ Sources: [NIH multivitamin fact sheet](https://ods.od.nih.gov/factsheets/MVMS-Co
 
 ### Fish oil and omega-3
 
-**What it is.** Omega-3 fats. EPA and DHA come from fish and other seafood; ALA comes from plant oils
-such as flaxseed. The body can turn only a little ALA into EPA and DHA.
+**What it is.** Omega-3 fats. EPA and DHA come from fish and other seafood; ALA comes from plant
+oils such as flaxseed.
+
+**In your body.** The body cannot make ALA, so it must come from food, and it can turn only a little
+ALA into EPA and DHA.
+
+**The idea, and what testing showed.** People who eat fish and other seafood have a lower risk of
+several long-term diseases, so it was hoped fish oil pills would protect the heart. NIH notes it is
+not clear whether the benefit comes from the omega-3s or simply from eating those foods. In large
+trials of the general public, the pills did not prevent heart attacks or strokes.
 
 - **Proven to help:** lowering blood triglycerides, by about 15%. That is a blood measure, not a
   count of heart attacks.
@@ -405,8 +535,11 @@ Sources: [NIH omega-3 fact sheet](https://ods.od.nih.gov/factsheets/Omega3FattyA
 
 ### Probiotics
 
-**What they are.** Live microorganisms, mostly bacteria and yeasts, that act mainly in the gut. Each
-is named by genus, species and strain, and a result for one strain does not carry over to another.
+**What it is.** Live microorganisms, mostly bacteria and yeasts, found in some fermented foods and
+sold as supplements. Each is named by genus, species and strain.
+
+**In your body.** They are not something the body needs in the way it needs a vitamin. They act
+mainly in the gut, and a result for one strain does not carry over to another.
 
 - **May help:** diarrhoea in children taking antibiotics: 8% against 19%. Products with 5 billion
   live bacteria a day or more worked better.

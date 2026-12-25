@@ -170,6 +170,56 @@ A first draft of 42 write-ups, covering about 46 ingredients, is in `docs/supple
 owner to read. The vitamin and mineral ones rest on NIH's fact sheets for the public; the herbal ones
 rest on the studies in the evidence file.
 
+## Keeping it current (proposed, waiting for the owner)
+
+The app has no server and never rewrites its own health information. Three kinds of information
+age at three different speeds:
+
+| What | Where it lives | How it stays current |
+|---|---|---|
+| A product's label | Fetched from the NIH database at each scan | By itself: the app always shows NIH's newest version, with its year. A label the person photographed stays as saved, with its date |
+| The rules: upper limits, the list of ingredients FDA has acted on, the scoring rules | Files inside the app, each with its source and the date it was checked | Edited by hand and published. Phones pick up a new version by themselves, as they do today |
+| The "what it is used for" write-ups | Files inside the app, each with its sources and the date it was checked | The same |
+
+**How a change is noticed.** Two options were put to the owner:
+
+1. *A free monthly watch.* A small script, run automatically by GitHub once a month, looks at the
+   sources the app relies on and reports which have changed: the "updated" date on each NIH fact
+   sheet, the date and the list of entries in FDA's ingredient directory, and PubMed for a
+   retraction or correction of any study the app cites and for new top-level reviews of each
+   ingredient. It changes nothing in the app. It only produces a list, and a person then reads the
+   changed sources and rewrites what needs rewriting. Both NIH and FDA pages carry a date the script
+   can read (confirmed on 25 December 2026). That GitHub runs scheduled scripts free for a public
+   repository is from memory and needs confirming.
+2. *No automation.* The same script run by hand every six months, or whenever the owner asks.
+
+Either way:
+
+- **Every write-up and every flag shows the date it was last checked.** After a year the date turns
+  amber and the page says "Last checked over a year ago. Research may have moved on."
+- **A page in Settings, "How current is this?"**, lists each part with its date and a short log of
+  what changed.
+- **Health wording is never changed by a script.** A source that changes produces a task for a
+  person, not an edit.
+- **A study the app cites that is retracted** is removed at the next check. One such study was
+  already caught in step 1.
+
+## Screens: first mock-ups (shown to the owner on 25 December 2026)
+
+Step 4 covers screens in full. These were drawn early because the owner asked how the new
+information would be displayed. They reuse the food page's parts: the score ring, the "why" list,
+the amount scales and the folded sections.
+
+- **Order of the page:** a caution banner if there is one, the score, the "What it is used for" card,
+  why this score, amounts against the limits, then notes.
+- **The card on the product page** is short: one line on what the ingredient is, up to three
+  findings, the date checked, and "Read more".
+- **The full write-up** opens on its own page with a source under each line and the list of sources
+  at the foot.
+- **A product with many ingredients** shows one card for the kind of product (a multivitamin), with
+  each vitamin and mineral one tap away. A product with several main ingredients shows the card for
+  its first, and says how many of the others have a write-up.
+
 ## Still to do in this step
 
 - Coverage measured on the family's own products, once the owner supplies the list.

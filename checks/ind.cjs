@@ -1,0 +1,33 @@
+const { chromium, devices } = require('playwright'); const path = require('node:path');
+let pass = 0, fail = 0; const ok = (n, g, note = '') => { console.log(`${g ? 'PASS' : 'FAIL'}  ${n}${note ? `  — ${note}` : ''}`); g ? pass++ : fail++; };
+(async () => {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  await context.addInitScript(() => { try { if (!localStorage.getItem('family-food-scanner.v1')) localStorage.setItem('family-food-scanner.v1', JSON.stringify({ settings: { setupDone: true, allergies: {}, penalties: {}, gut: { enabled: false, triggers: [] }, theme: { mode: 'dark', accent: 'blue' } } })); } catch (e) {} });
+  const page = await context.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  const BASE = process.env.BASE || 'http://localhost:4173/';
+  const open = async (code) => { await page.goto(`${BASE}#/product/${code}`); await page.locator('details.part').first().waitFor({ timeout: 40000 }); await page.waitForTimeout(600); };
+  // A product with industrial ingredients (a protein bar), and one with none (plain oats).
+  await open('0850065948317');
+  const why = page.locator('.card.why').first();
+  ok('with industrial ingredients: the "why" line carries a "?"', /industrial ingredient/.test(await why.innerText()) && await why.getByRole('button', { name: 'What is an industrial ingredient?' }).count() === 1, (await why.innerText()).replace(/\n+/g, ' | ').slice(0, 140));
+  ok('the explanation is out of sight until asked for', await page.locator('.help-note').count() === 0);
+  await why.getByRole('button', { name: 'What is an industrial ingredient?' }).click();
+  const note = await page.locator('.help-note').innerText();
+  ok('"?" explains it, with what each costs', /would not use in a home kitchen/.test(note) && /takes 8 points off Processing/.test(note) && /take 4\./.test(note) && /Preservatives are not counted/.test(note), note.replace(/\n+/g, ' ').slice(0, 120));
+  await page.screenshot({ path: path.join(__dirname, 'shots', 'ind-1.png') });
+  const proc = page.locator('details.part', { hasText: 'Processing' });
+  await proc.locator('summary').click();
+  ok('opening the "?" in a line did not open or close anything else', await page.locator('.help-note').count() === 0 && await proc.evaluate((d) => d.open));
+  ok('the Processing breakdown has the same "?" under its rows', await proc.getByRole('button', { name: 'What is an industrial ingredient?' }).count() === 1);
+  await proc.getByRole('button', { name: 'What is an industrial ingredient?' }).click();
+  ok('and it opens there too, leaving the breakdown open', /home kitchen/.test(await proc.locator('.help-note').innerText()) && await proc.evaluate((d) => d.open));
+  await proc.scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(__dirname, 'shots', 'ind-2.png') });
+  await open('0016000275287');
+  const why2 = page.locator('.card.why').first();
+  console.log('   oats why:', (await why2.innerText()).replace(/\n+/g, ' | ').slice(0, 200));
+  ok('with none: "No industrial ingredients" carries the "?" as well', /No industrial ingredients/.test(await why2.innerText()) && await why2.getByRole('button', { name: 'What is an industrial ingredient?' }).count() === 1);
+  ok('other lines have no "?"', await why2.locator('.help').count() === 1);
+  ok('no errors on the page', errors.length === 0, errors.join(' | '));
+  console.log(`\n${pass} passed, ${fail} failed`); await browser.close(); process.exit(fail ? 1 : 0);
+})().catch((e) => { console.error('CRASH', e.message.slice(0, 500)); process.exit(1); });

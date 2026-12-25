@@ -469,3 +469,7 @@ details.fold > .fold-body { padding: 0 12px 12px; }
 .btn.healthier { margin: 0 0 12px; }
 .editor > .helped:first-child { align-items: flex-start; }
 .editor > .helped:first-child > .help { margin-top: 4px; }
+.card.why .why-text { flex: 1; min-width: 0; }
+.card.why .why-text.helped { gap: 4px 8px; }
+.card.why .why-text.helped > span:first-child { flex: 1; min-width: 0; }
+.part-help { justify-content: flex-end; padding: 4px 14px 12px; }

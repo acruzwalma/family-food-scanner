@@ -8,3 +8,6 @@ public/ocr
 .env.*
 !.env.example
 .wrangler
+checks/shots
+checks/photos
+checks/out-*.txt

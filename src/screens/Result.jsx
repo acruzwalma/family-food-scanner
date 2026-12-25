@@ -4,7 +4,7 @@ import { useStore, go, remember, recall } from '../store.jsx';
 import { lookup, sourceName } from '../lib/sources.js';
 import { analyze } from '../lib/analyze.js';
 import { similarTo } from '../lib/categories.js';
-import { ALLERGENS } from '../lib/rules.js';
+import { ALLERGENS, PROCESSING } from '../lib/rules.js';
 import { ScoreRing, TopBar, Spinner, EditCorner, EditButton, Help } from '../ui.jsx';
 import { ProductPhoto, OwnPhotos, useSavedPhotos } from '../photo.jsx';
 import { savePhoto, shrink, thumbnail } from '../lib/photos.js';
@@ -142,6 +142,17 @@ function Head({ row }) {
 }
 
 /** The rows of one part. What the rules are is explained once, on the "How the scores work" page. */
+/** What the app means by an industrial ingredient, for whoever wants to know. */
+function IndustrialHelp() {
+  return (
+    <Help label="What is an industrial ingredient?">
+      <p><b>An industrial ingredient</b> is one you would not use in a home kitchen: flavorings (natural ones too), colors, sweeteners, emulsifiers, gums, modified starches, protein isolates, phosphates and the like.</p>
+      <p>Each takes {PROCESSING.perIndustrial} points off Processing. Parts simply taken out of an ordinary food, such as whey, gluten, added fiber, pectin or gelatin, take {PROCESSING.perMild}.</p>
+      <p>Preservatives are not counted here. The ones with known risks are under Additives.</p>
+    </Help>
+  );
+}
+
 function PartRows({ rows }) {
   const draw = { scale: Scale, line: Line, ledger: Ledger, steps: Steps, item: Flag, head: Head };
   return (
@@ -152,7 +163,7 @@ function PartRows({ rows }) {
 }
 
 /** One part of a score: its name, points, a one-line verdict and a bar, with the detail behind a tap. */
-function Part({ title, part }) {
+function Part({ title, part, help = null }) {
   const scored = part.available !== false;
   const verdict = !scored ? null : part.verdict || grade(part.max ? part.points / part.max : 0);
   return (
@@ -164,6 +175,7 @@ function Part({ title, part }) {
         {scored && <span class="part-meter" aria-hidden="true"><i class={`tone-${verdict.tone}`} style={{ width: `${(part.points / part.max) * 100}%` }} /></span>}
       </summary>
       {part.rows ? <PartRows rows={part.rows} /> : <ul>{part.details.map((d) => <li>{d}</li>)}</ul>}
+      {scored && help}
     </details>
   );
 }
@@ -201,7 +213,10 @@ function Why({ id, title, reasons }) {
         {reasons.map((r) => (
           <li>
             <span class={`sign ${r.sign === '+' ? 'plus' : 'minus'}`} aria-hidden="true">{r.sign === '+' ? '+' : '−'}</span>
-            <span><span class="sr-only">{r.sign === '+' ? 'In its favor: ' : 'Against it: '}</span><b>{r.text}</b>{r.detail && <span class="muted"> {r.detail}</span>}</span>
+            <span class={/industrial ingredient/i.test(r.text) ? 'helped why-text' : 'why-text'}>
+              <span><span class="sr-only">{r.sign === '+' ? 'In its favor: ' : 'Against it: '}</span><b>{r.text}</b>{r.detail && <span class="muted"> {r.detail}</span>}</span>
+              {/industrial ingredient/i.test(r.text) && <IndustrialHelp />}
+            </span>
           </li>
         ))}
       </ul>
@@ -510,7 +525,7 @@ export function Result({ code, lead = 'health' }) {
       {health.score !== null && (
         <div class="card flush">
           <Part title="Nutrition" part={health.parts.nutrition} />
-          <Part title="Processing" part={health.parts.processing} />
+          <Part title="Processing" part={health.parts.processing} help={<div class="helped part-help"><span class="muted small">What is an industrial ingredient?</span><IndustrialHelp /></div>} />
           <Part title="Additives" part={health.parts.additives} />
           {health.optional.map((o) => (
             <details class="part"><summary>{o.label} <span class="tag-precaution">precautionary</span><span class="pts">−{o.points}</span></summary><ul><li>{o.hits.join(', ')}</li></ul></details>

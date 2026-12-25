@@ -1,0 +1,39 @@
+# Notes for working on this project
+
+A private food-scanner web app for one family, built for a non-developer owner who tests on a real
+iPhone. It is live on GitHub Pages and in daily use.
+
+## Standing rules
+
+- **Costs nothing.** No paid services, no accounts, no server.
+- **Push straight to `main`.** No pull requests. A push deploys the site.
+- **The repository is public.** Never commit personal details: names, email addresses, places,
+  photos of people, screenshots from the owner's phone. Never send them to outside services either.
+- **An original app.** Do not copy another scanner app's name, branding or look.
+- **The food database's search needs a signed-in user for some routes.** Do not work around that.
+- **Health claims need sources.** A statement about nutrition, health or ingredient safety goes into
+  the app or a proposal only with a source retrieved at the time. Anything from memory alone is
+  marked as unverified.
+- **Design questions are proposed first.** When the owner asks for thoughts, a redesign, or says not
+  to change anything yet: explain and show mock-ups, and build only after they approve. A plain
+  request for a fix or a small feature is built straight away.
+- **Write for a non-developer.** Plain words, what changed and what to try on the phone.
+
+## The food side is settled
+
+Food scoring and food screens work well and the owner does not want them changed while other work
+goes on. Change them only when asked to. Any change elsewhere must leave them behaving the same:
+run `npm test` and the browser checks in `checks/` before pushing.
+
+## Working on it
+
+- `npm test` runs the unit tests. `npm run build` builds into `dist/`.
+- `npx vite preview --port 4173 --strictPort` serves the build for the browser checks.
+- `checks/` holds the browser checks, run in a simulated iPhone. See `checks/README.md`.
+- The live site: the GitHub Pages address for this repository. A push to `main` publishes in about
+  a minute; the Actions run shows when.
+- New work on the phone cannot be tested from here: say so, and say what to try first.
+
+## What is next
+
+`docs/beauty-plan.md`: a beauty section, worked through step by step. Read it before starting.

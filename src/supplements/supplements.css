@@ -1,0 +1,65 @@
+/* The supplements section. Every class starts with "s-", so nothing here can restyle a food or beauty screen. */
+.s-cap { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; margin: 0; }
+.s-block { display: block; }
+.s-promise { text-align: center; margin: 14px 0 0; }
+.s-rates { margin: 10px 0 0; }
+.s-seal { margin-top: 2px; }
+.s-after { margin: 10px 0 0; }
+
+/* The "what it is used for" card and the full write-up */
+.s-use { border-left: 4px solid var(--accent); }
+.s-use-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.s-checked { font-size: 0.75rem; font-weight: 700; color: var(--muted); background: var(--note-bg); border-radius: 20px; padding: 2px 9px; white-space: nowrap; }
+.s-checked.s-stale { background: var(--warn); color: var(--warn-text); }
+.s-what { margin: 0 0 8px; line-height: 1.35; }
+.s-finds { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 7px; }
+.s-find { display: flex; gap: 9px; align-items: baseline; line-height: 1.3; font-size: 0.95rem; }
+.s-find b { font-weight: 600; }
+.s-mark { flex: none; width: 19px; height: 19px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 0.78rem; font-weight: 800; line-height: 1; color: #fff; transform: translateY(2px); }
+.s-proven .s-mark { background: var(--excellent); }
+.s-may .s-mark { background: var(--poor); }
+.s-not .s-mark { background: var(--muted); }
+.s-unclear .s-mark { background: none; color: var(--muted); box-shadow: inset 0 0 0 1.5px var(--muted); }
+.s-more { border: 0; background: none; padding: 4px 0 0; font: inherit; font-weight: 600; color: var(--accent); text-align: left; cursor: pointer; }
+.s-also .s-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.s-chips button { border: 1px solid var(--border); background: var(--surface); color: var(--accent); font: inherit; font-size: 0.9rem; font-weight: 600; border-radius: 20px; padding: 7px 12px; min-height: 36px; cursor: pointer; }
+.s-page p { margin: 0 0 6px; line-height: 1.45; }
+.s-page h2.s-cap { margin: 16px 0 6px; }
+.s-page .s-full { gap: 11px; }
+.s-page .s-rule { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 12px; }
+.s-sources { line-height: 1.6; overflow-wrap: anywhere; }
+.s-sources a, .s-page a { color: var(--accent); }
+.s-row { min-height: 48px; }
+
+/* How this amount compares */
+.s-amount { padding: 12px 0 2px; border-top: 1px solid var(--border); }
+.helped + .s-amount { border-top: 0; padding-top: 8px; }
+.s-amount-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.s-amount-head span { color: var(--muted); font-size: 0.92rem; text-align: right; }
+.s-scale { margin: 12px 6px 2px; }
+.s-track { position: relative; height: 6px; border-radius: 6px; background: var(--note-bg); }
+.s-track i { position: absolute; top: 0; height: 100%; display: block; }
+.s-safe { left: 0; border-radius: 6px 0 0 6px; background: color-mix(in srgb, var(--excellent) 45%, transparent); }
+.s-between { background: color-mix(in srgb, var(--poor) 50%, transparent); }
+.s-beyond { right: 0; border-radius: 0 6px 6px 0; background: color-mix(in srgb, var(--bad) 45%, transparent); }
+.s-track .s-tick { top: -3px; height: 12px; width: 2px; margin-left: -1px; background: var(--muted); border-radius: 1px; }
+.s-track .s-tick.s-limit { top: -5px; height: 16px; background: var(--text); }
+.s-track .s-dot { top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--text); border: 2px solid var(--surface); box-sizing: border-box; }
+.s-ends { position: relative; height: 16px; margin-top: 5px; font-size: 0.72rem; color: var(--muted); }
+.s-ends span { position: absolute; top: 0; }
+.s-ends span + span { transform: translateX(-50%); }
+.s-line { display: flex; gap: 7px; align-items: baseline; margin: 6px 0 8px; color: var(--muted); }
+.s-led { flex: none; width: 9px; height: 9px; border-radius: 50%; display: inline-block; background: var(--excellent); }
+.s-tone-eu .s-led { background: var(--poor); }
+.s-tone-over .s-led { background: var(--bad); }
+.s-fold { border-top: 1px solid var(--border); margin-top: 4px; }
+.s-fold summary { padding: 12px 0 4px; font-weight: 600; cursor: pointer; color: var(--accent); }
+.s-fold[open] summary { padding-bottom: 10px; }
+
+/* Notes and the label */
+.s-notes ul { margin: 8px 0 0; padding-left: 18px; font-size: 0.93rem; display: grid; gap: 6px; }
+.s-facts { list-style: none; margin: 0; padding: 0 14px 12px !important; font-size: 0.9rem; }
+.s-facts li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-top: 1px solid var(--border); color: var(--text); }
+.s-facts li.s-nested { padding-left: 14px; border-top: 0; padding-top: 0; color: var(--muted); }
+.s-facts .s-qty { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.s-inside { margin: 0; padding: 0 14px 12px; font-size: 0.9rem; }

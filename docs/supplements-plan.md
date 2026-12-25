@@ -4,14 +4,22 @@ A section of the app for vitamins, minerals, herbal products, fish oil, probioti
 supplements. It is worked through in the steps below, in order. Each step ends with the owner's
 approval before the next begins.
 
-Status: **steps 1 to 4 are done; step 5 (build) is under way.** Built so far, in `src/supplements/`:
-slice 1, the scoring module, its rules and reference tables, and the reader for an NIH label
-record, with tests taken from the 73 products scored by hand. Nothing in the app uses these files
-yet, so nothing shows on anyone's phone. Slice 2 (lookup and the product page, behind a preview
-switch) is next. The evidence is in `docs/supplements-evidence.md`, the scoring rules in
-`docs/supplements-rubric.md`, the data findings in `docs/supplements-data.md`, the "what it is used
-for" write-ups in `docs/supplements-uses.md` and the approved screens in
-`docs/supplements-screens.md`.
+Status: **steps 1 to 4 are done; step 5 (build) is under way.** The section is hidden: on one
+phone the address ending `#/preview/supplements` turns it on, and `#/preview/supplements-off` (or
+`#/preview/off`, which also turns beauty off) turns it off. Built so far, in `src/supplements/`:
+
+- slice 1, the scoring module, its rules and reference tables, and the reader for an NIH label
+  record, with tests taken from the 73 products scored by hand;
+- slice 2, the lookup by barcode in the NIH database, the product page, the "what it is used for"
+  cards and write-up pages, the amount scales, a first Supplements home screen, and the third entry
+  in the home screen switch and in where a scan goes.
+
+Still to build: the label editor for a Supplement Facts panel (so a product NIH does not hold can
+be scored from a photo), lists by kind of product and "better options", the Supplements settings
+and personal banners, "How current is this?" and the monthly watch. The evidence is in
+`docs/supplements-evidence.md`, the scoring rules in `docs/supplements-rubric.md`, the data findings
+in `docs/supplements-data.md`, the "what it is used for" write-ups in `docs/supplements-uses.md` and
+the approved screens in `docs/supplements-screens.md`.
 
 This plan is separate from `docs/beauty-plan.md`. The two can be researched at the same time, in
 separate conversations. See "Two plans at once" at the end.

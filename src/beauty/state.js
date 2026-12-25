@@ -1,15 +1,25 @@
 // What the beauty section remembers on this phone. It is kept apart from the food app's own
 // storage, so nothing here can disturb it.
 import { useEffect, useState } from 'preact/hooks';
+import { supplementsOn } from '../supplements/state.js';
 
 const KEY = 'family-food-scanner.beauty.v1';
 const CHANGED = 'beauty-state-changed';
 
 // The sections of the home screen switch, in order. Another section is added by adding a line.
+// `on` says whether the section is switched on for this phone; Food always is.
 export const SECTIONS = [
   { value: 'food', label: 'Food' },
-  { value: 'beauty', label: 'Beauty' },
+  { value: 'beauty', label: 'Beauty', on: () => loadBeauty().on },
+  { value: 'supplements', label: 'Supplements', on: supplementsOn },
 ];
+/** The sections this phone shows. With only Food, there is no switch at all. */
+export const sectionsOn = () => SECTIONS.filter((s) => !s.on || s.on());
+/** The section the switch is on, or Food when that section has since been turned off. */
+export const sectionNow = () => {
+  const { section } = loadBeauty();
+  return sectionsOn().some((s) => s.value === section) ? section : 'food';
+};
 
 const blank = () => ({
   // Off until the owner approves the section: the family's phones do not show it.
@@ -49,13 +59,16 @@ export function useBeauty() {
   useEffect(() => {
     const refresh = () => setState(loadBeauty());
     window.addEventListener(CHANGED, refresh);
+    // A change made before this listener was attached, as when the app is opened straight at a
+    // preview address, would otherwise be missed.
+    refresh();
     return () => window.removeEventListener(CHANGED, refresh);
   }, []);
   return state;
 }
 
-/** Where a scanned barcode goes. With the section off, exactly where it always went. */
-export const scanTarget = (code) => (loadBeauty().on ? `/find/${code}` : `/product/${code}`);
+/** Where a scanned barcode goes. With every other section off, exactly where it always went. */
+export const scanTarget = (code) => (sectionsOn().length > 1 ? `/find/${code}` : `/product/${code}`);
 
 // A product found while deciding which section a barcode belongs to, kept so its page opens at once.
 const memory = new Map();

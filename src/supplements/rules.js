@@ -162,8 +162,8 @@ export const SEALS = [
 ];
 
 export const COLOURS = [
-  { label: 'titanium dioxide', pattern: /titanium dioxide/i },
-  { label: 'Red No. 3', pattern: /red\s*(?:no\.?\s*)?3\b|erythrosine/i },
+  { label: 'Titanium dioxide', why: 'a white colour the EU withdrew from food in 2022', pattern: /titanium dioxide/i },
+  { label: 'Red No. 3', why: 'a colour FDA is withdrawing from food', pattern: /red\s*(?:no\.?\s*)?3\b|erythrosine/i },
 ];
 
 export const PROBIOTIC = /lactobacill|lacticaseibacill|lactiplantibacill|limosilactobacill|bifidobacter|streptococcus|saccharomyces|bacillus|lactococcus|enterococcus/i;

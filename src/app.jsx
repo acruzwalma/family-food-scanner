@@ -7,17 +7,24 @@ import { Search } from './screens/Search.jsx';
 import { Label } from './screens/Label.jsx';
 import { History } from './screens/History.jsx';
 import { Settings, About } from './screens/Settings.jsx';
-import { useBeauty } from './beauty/state.js';
+import { useBeauty, sectionNow } from './beauty/state.js';
 import { SectionSwitch, BeautyHome, Preview } from './beauty/Home.jsx';
 import { BeautyResult } from './beauty/Result.jsx';
 import { Find } from './beauty/Find.jsx';
 import { BeautyLabel } from './beauty/Label.jsx';
 import { BeautyList } from './beauty/List.jsx';
+import { useSupplements } from './supplements/state.js';
+import { SupplementsHome, SupplementsPreview } from './supplements/Home.jsx';
+import { SupplementResult } from './supplements/Result.jsx';
+import { UsePage, UseList } from './supplements/Uses.jsx';
 
 function Screens() {
   const { settings } = useStore();
   // The beauty section is off until the owner turns it on for a phone, with the address #/preview/beauty.
   const beauty = useBeauty();
+  // The supplements section is off in the same way, until the address #/preview/supplements.
+  const supplements = useSupplements();
+  const sections = beauty.on || supplements.on;
   const route = useRoute();
   const [path, queryString = ''] = route.split('?');
   const params = new URLSearchParams(queryString);
@@ -30,11 +37,21 @@ function Screens() {
   const label = path.match(/^\/label\/([\w-]+)$/);
   const beautyProduct = beauty.on && path.match(/^\/beauty\/([\w-]+)$/);
   const beautyLabel = beauty.on && path.match(/^\/beauty-label\/([\w-]+)$/);
-  const find = beauty.on && path.match(/^\/find\/(\d+)$/);
+  const find = sections && path.match(/^\/find\/(\d+)$/);
   const beautyList = beauty.on && path.match(/^\/beauty-list\/([\w-]+)$/);
   const beautySearch = beauty.on && path === '/beauty-search' && (params.get('q') || '').trim();
+  const supplement = supplements.on && path.match(/^\/supplement\/([\w-]+)$/);
+  const supplementUse = supplements.on && path.match(/^\/supplement-use\/([\w-]+)$/);
   const preview = path.match(/^\/preview\/(beauty|off)$/);
-  if (preview) { screen = <Preview key={preview[1]} on={preview[1] === 'beauty'} />; nav = false; }
+  const supplementsPreview = path.match(/^\/preview\/(supplements|supplements-off|off)$/);
+  if (preview || supplementsPreview) {
+    // "off" turns both hidden sections off; each also has an address of its own.
+    screen = <>{preview && <Preview key={preview[1]} on={preview[1] === 'beauty'} />}{supplementsPreview && <SupplementsPreview key={supplementsPreview[1]} on={supplementsPreview[1] === 'supplements'} />}</>;
+    nav = false;
+  }
+  else if (supplement) screen = <SupplementResult key={supplement[1]} code={supplement[1]} />;
+  else if (supplementUse) { screen = <UsePage key={supplementUse[1]} id={supplementUse[1]} />; nav = false; }
+  else if (supplements.on && path === '/supplement-uses') { screen = <UseList />; nav = false; }
   else if (beautyProduct) screen = <BeautyResult key={beautyProduct[1]} code={beautyProduct[1]} />;
   else if (beautyLabel) { screen = <BeautyLabel key={beautyLabel[1]} code={beautyLabel[1]} focus={params.get('focus') || ''} />; nav = false; }
   else if (find) { screen = <Find key={find[1]} code={find[1]} />; nav = false; }
@@ -50,14 +67,15 @@ function Screens() {
   // about using it, only come up when the Scan tab is chosen.
   else {
     const search = <Search key={queryString} query={params.get('q') || ''} cat={params.get('cat') || ''} like={params.get('like') || ''} />;
-    // With the beauty section on, a switch sits above the home screen. The food screen under it is unchanged.
-    screen = !beauty.on ? search : <><SectionSwitch section={beauty.section} />{beauty.section === 'beauty' ? <BeautyHome /> : search}</>;
+    // With the beauty or supplements section on, a switch sits above the home screen. The food screen under it is unchanged.
+    const section = sectionNow();
+    screen = !sections ? search : <><SectionSwitch section={section} />{section === 'beauty' ? <BeautyHome /> : section === 'supplements' ? <SupplementsHome /> : search}</>;
   }
 
   return (
     <>
       {screen}
-      {nav && <Nav path={['/scan', '/history', '/settings'].includes(path) || path.startsWith('/product/') || path.startsWith('/beauty/') ? path : '/search'} />}
+      {nav && <Nav path={['/scan', '/history', '/settings'].includes(path) || path.startsWith('/product/') || path.startsWith('/beauty/') || path.startsWith('/supplement/') ? path : '/search'} />}
     </>
   );
 }

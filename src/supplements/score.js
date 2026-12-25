@@ -212,7 +212,7 @@ export function scoreSupplement(product) {
 
   // ---- 8. Other ingredients ----
   for (const colour of COLOURS) {
-    if (colour.pattern.test(String(product.other || ''))) off('other', POINTS.colour, colour.label);
+    if (colour.pattern.test(String(product.other || ''))) off('other', POINTS.colour, colour.label, colour.why);
   }
 
   // ---- The eye formula: the tested doses are above the limits on purpose ----

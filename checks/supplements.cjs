@@ -1,0 +1,243 @@
+// The supplements section: hidden until switched on for a phone, the third entry in the home
+// screen switch, which section a scanned barcode goes to, the product page and the write-ups.
+// The NIH label database, the food database and the beauty database are all played by canned
+// answers, so nothing checked here depends on what those hold today.
+const { chromium, devices } = require('playwright');
+const path = require('node:path');
+
+const qty = (quantity, unit) => [{ servingSizeOrder: 1, servingSizeQuantity: 1, quantity, unit }];
+const label = (id, upcSku, fullName, ingredientRows, more = {}) => ({
+  id, upcSku, fullName, brandName: 'Example brand', entryDate: '2025-04-01', offMarket: 0,
+  servingSizes: [{ order: 1, minQuantity: 1, maxQuantity: 1, minDailyServings: 1, maxDailyServings: 1, unit: 'Softgel(s)' }],
+  targetGroups: ['Adult (18 - 50 Years)'], statements: [], otheringredients: { ingredients: [{ name: 'Gelatin' }, { name: 'Glycerin' }] }, ingredientRows, ...more,
+});
+// What the NIH database holds, by label id. Barcodes here are made up.
+const LABELS = {
+  101: label(101, '0 00000 00101 1', 'Vitamin D3 250 mcg (10,000 IU)', [{ name: 'Vitamin D', ingredientGroup: 'Vitamin D', forms: [{ name: 'Cholecalciferol' }], quantity: qty(250, 'mcg') }]),
+  // An older version of the same product, no longer sold: the newer one must win.
+  100: label(100, '000000001011', 'Vitamin D3 OLD VERSION', [{ name: 'Vitamin D', quantity: qty(25, 'mcg') }], { entryDate: '2015-01-01', offMarket: 1 }),
+  102: label(102, '000000001028', 'Pre-Workout Powder Cherry', [
+    { name: 'Vitamin B6', ingredientGroup: 'Vitamin B6', quantity: qty(2, 'mg') },
+    { name: 'Energy Blend', quantity: qty(1.5, 'Gram(s)'), nestedRows: [{ name: 'Caffeine Anhydrous', quantity: qty(0, 'NP') }, { name: 'Taurine', quantity: qty(0, 'NP') }, { name: 'Creatine Monohydrate', quantity: qty(0, 'NP') }] },
+  ], { statements: [{ type: 'General Statements: All Other Content', notes: 'Explosive pre-workout energy' }] }),
+  103: label(103, '000000001035', 'Daily Multivitamin', [
+    ['Vitamin A', 900, 'mcg'], ['Vitamin C', 90, 'mg'], ['Vitamin D', 25, 'mcg'], ['Vitamin E', 15, 'mg'], ['Vitamin K', 30, 'mcg'], ['Thiamin', 1.2, 'mg'],
+    ['Vitamin B6', 2, 'mg'], ['Vitamin B12', 6, 'mcg'], ['Calcium', 200, 'mg'], ['Iron', 18, 'mg'], ['Zinc', 30, 'mg'], ['Selenium', 55, 'mcg'],
+  ].map(([name, amount, unit]) => ({ name, ingredientGroup: name, forms: name === 'Vitamin A' ? [{ name: 'Retinyl Palmitate' }] : [], quantity: qty(amount, unit) })),
+  { statements: [{ type: 'Seals/Symbols', notes: 'USP Dietary Supplement Verified' }], otheringredients: { ingredients: [{ name: 'Cellulose' }, { name: 'Titanium Dioxide' }] } }),
+};
+const BY_BARCODE = { '000000001011': ['100', '101'], '000000001028': ['102'], '000000001035': ['103'] };
+
+// What the food database holds: a vitamin NIH also has, a vitamin NIH does not have, and a food.
+const FOOD = {
+  '0000000001011': { product_name: 'Vitamin D3 10,000 IU', brands: 'Example brand', categories_tags: ['en:dietary-supplements', 'en:vitamins'] },
+  '0000000001042': { product_name: 'Melatonin 5 mg Tablets', brands: 'Example brand', categories_tags: ['en:dietary-supplements'], ingredients_text: 'Melatonin, cellulose, magnesium stearate.' },
+  '0000000001059': { product_name: 'Creamy Peanut Butter', brands: 'Example brand', categories_tags: ['en:spreads', 'en:peanut-butters'], ingredients_text: 'Roasted peanuts, salt.', nutriments: { 'energy-kcal_100g': 590, sugars_100g: 6, 'saturated-fat_100g': 10, proteins_100g: 25, fiber_100g: 6, sodium_100g: 0.4 } },
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  let failed = 0;
+  const ok = (name, pass, extra = '') => { if (!pass) failed += 1; console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`); };
+  const BASE = process.env.BASE || 'http://localhost:4173/';
+  const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  await context.addInitScript(() => {
+    try { if (!localStorage.getItem('family-food-scanner.v1')) localStorage.setItem('family-food-scanner.v1', JSON.stringify({ settings: { setupDone: true, allergies: {}, penalties: {}, gut: { enabled: false, triggers: [] }, theme: { mode: 'light', accent: 'blue' } } })); } catch (e) {}
+  });
+  const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+  const asked = { nih: [], food: [], beauty: [] };
+  let nihDown = false;
+  await context.route('https://api.ods.od.nih.gov/**', (route) => {
+    const url = decodeURIComponent(route.request().url());
+    asked.nih.push(url);
+    if (nihDown) return route.abort();
+    if (url.includes('search-filter')) {
+      const digits = (url.match(/q="(\d+)"/) || [])[1];
+      return json(route, 200, { hits: (BY_BARCODE[digits] || []).map((id) => ({ _id: id, _source: { entryDate: LABELS[id].entryDate, offMarket: LABELS[id].offMarket } })) });
+    }
+    const found = LABELS[(url.match(/label\/(\d+)/) || [])[1]];
+    return found ? json(route, 200, found) : json(route, 404, {});
+  });
+  await context.route('https://world.openfoodfacts.org/api/v2/product/**', (route) => {
+    const code = (route.request().url().match(/product\/(\d+)/) || [])[1];
+    asked.food.push(code);
+    const product = FOOD[code];
+    return product ? json(route, 200, { status: 1, code, product }) : json(route, 404, { status: 0 });
+  });
+  await context.route('https://world.openbeautyfacts.org/**', (route) => { asked.beauty.push(route.request().url()); return json(route, 404, { status: 0 }); });
+
+  let page = await context.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
+  const text = () => page.locator('.screen').innerText();
+  const shot = (name) => page.screenshot({ path: path.join(__dirname, 'shots', `supplements-${name}.png`), fullPage: true });
+  // A product page is ready once its score and its write-up card are both up: the write-ups are
+  // fetched the first time they are needed.
+  const scored = async () => { await page.locator('.score-ring').waitFor({ timeout: 15000 }); await page.locator('.s-use').first().waitFor({ timeout: 8000 }); };
+  const pressed = () => page.locator('.b-switch button[aria-pressed="true"]').innerText();
+  const switchWords = async () => (await page.locator('.b-switch button').allInnerTexts()).join(' | ');
+
+  // ---- Off: the app is exactly the food app ----
+  await page.goto(BASE);
+  await page.locator('.cat-tile').first().waitFor({ timeout: 15000 });
+  ok('off: no section switch on the home screen', (await page.locator('.b-switch').count()) === 0);
+  await page.goto(BASE + '#/supplement/0000000001011');
+  await page.waitForTimeout(600);
+  ok('off: a supplement address falls back to the search screen', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1 && asked.nih.length === 0);
+  await page.goto(BASE + '#/supplement-uses');
+  await page.waitForTimeout(400);
+  ok('off: the write-ups address falls back too', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
+  await page.goto(BASE + '#/scan');
+  await page.getByPlaceholder('Numbers under the bars').fill('0000000001042');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await page.waitForTimeout(1500);
+  ok('off: a typed barcode goes to the food page as before, and NIH is not asked', page.url().endsWith('#/product/0000000001042') && asked.nih.length === 0);
+
+  // ---- Beauty on, supplements off: the switch has two entries, as before ----
+  await page.goto(BASE + '#/preview/beauty');
+  await page.locator('.b-switch').waitFor({ timeout: 8000 });
+  ok('beauty only: the switch is Food | Beauty', (await switchWords()) === 'Food | Beauty');
+  await page.goto(BASE + '#/find/0000000001059');
+  await page.waitForURL(/#\/product\/0000000001059$/, { timeout: 15000 });
+  ok('beauty only: a food still opens as a food, and NIH is not asked', asked.nih.length === 0);
+  await page.goto(BASE + '#/preview/off');
+  await page.locator('.cat-tile').first().waitFor({ timeout: 8000 });
+
+  // ---- On, opened straight at the preview address in a new tab ----
+  await page.close();
+  page = await context.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  await page.goto(BASE + '#/preview/supplements');
+  await page.locator('.b-switch').waitFor({ timeout: 8000 });
+  ok('on: the switch appears as Food | Supplements, on Supplements', (await switchWords()) === 'Food | Supplements' && (await pressed()) === 'Supplements');
+  ok('on: the supplements home says what the section does', /Scan a vitamin/.test(await text()) && /not medical advice/i.test(await text()));
+  await shot('home');
+  await page.locator('.b-switch button', { hasText: 'Food' }).click();
+  await page.locator('.cat-tile').first().waitFor({ timeout: 8000 });
+  ok('on: Food under the switch is the food home, unchanged', (await page.locator('.cat-tile').count()) === 32 && (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
+  await page.locator('.b-switch button', { hasText: 'Supplements' }).click();
+  await page.getByText('Scan a vitamin').waitFor({ timeout: 8000 });
+
+  // ---- A supplement scanned in Supplements ----
+  await page.goto(BASE + '#/scan');
+  await page.getByPlaceholder('Numbers under the bars').fill('0000000001011');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await page.waitForURL(/#\/supplement\/0000000001011$/, { timeout: 15000 });
+  await scored();
+  let t = await text();
+  ok('in Supplements: the barcode is asked of NIH as one phrase, without the extra zero', asked.nih.some((u) => u.includes('q="000000001011"')));
+  ok('the newest label still on sale is used', /Vitamin D3 250 mcg/.test(t) && !/OLD VERSION/.test(t));
+  ok('the score and its word are shown', (await page.locator('.score-ring .value').innerText()) === '49' && /Poor/.test(t), (await page.locator('.score-ring .value').innerText()));
+  ok('it says what the score rates', /Rates the product in the bottle, not whether you need it/.test(t));
+  ok('the "what it is used for" card is under the score, with its date', /WHAT IT IS USED FOR/i.test(t) && /Checked Dec 2026/.test(t) && /Proven to help: preventing rickets/.test(t));
+  ok('the card never shows "the idea"', !/it was hoped/.test(t));
+  ok('why: the amount over the limit is named', /Vitamin D at 2\.5 times the US limit/.test(t) && /holds the score at 49/.test(t));
+  ok('the amount is set beside the Daily Value and the limit', /250 mcg \(10,000 IU\) a day/.test(t) && /1,250% of the Daily Value/.test(t) && /At or above the US upper limit of 100 mcg/.test(t) && (await page.locator('.s-scale').count()) === 1);
+  ok('it says where the label came from', /NIH Dietary Supplement Label Database, entered Apr 2025/.test(t) && /Not medical advice/.test(t));
+  await shot('product');
+
+  // ---- The write-up ----
+  await page.getByRole('button', { name: /Read more about vitamin D/ }).click();
+  await page.getByRole('heading', { name: 'About vitamin D' }).waitFor({ timeout: 8000 });
+  t = await text();
+  ok('write-up: what it is, in your body, the idea with its result, findings, amounts', /IN YOUR BODY/i.test(t) && /it was hoped supplements would prevent cancer and heart disease\. In large trials they did not/.test(t) && /Tested, did not help/.test(t) && /HOW MUCH/i.test(t) && /not a dose for you/.test(t));
+  ok('write-up: the sources are links that open outside the app', (await page.locator('.s-sources a[target="_blank"]').count()) >= 4 && /ods\.od\.nih\.gov/.test(await page.locator('.s-sources a').first().getAttribute('href')));
+  await shot('write-up');
+  await page.goBack();
+  await page.locator('.score-ring').waitFor({ timeout: 8000 });
+  ok('back from the write-up returns to the product, without asking NIH again', asked.nih.filter((u) => u.includes('search-filter')).length === 1);
+
+  // ---- A risky kind with a hidden blend ----
+  await page.goto(BASE + '#/find/0000000001028');
+  await page.waitForURL(/#\/supplement\/0000000001028$/, { timeout: 15000 });
+  await scored();
+  t = await text();
+  ok('risky kind: the caution is above the score', /A risky kind of product/.test(t) && /Pre-workout products have the worst record/.test(t) && t.indexOf('A risky kind') < t.indexOf('Supplement score'));
+  ok('risky kind: capped at Poor for the blend hiding caffeine', (await page.locator('.score-ring .value').innerText()) === '49' && /Blend hiding a stimulant/.test(t) && /3 ingredients with no amounts/.test(t));
+  ok('risky kind: caffeine and creatine have cards', /Caffeine\./.test(t) && /Creatine\./.test(t));
+  await page.locator('details.part summary', { hasText: 'Supplement Facts' }).click();
+  ok('the label rows can be opened, with the blend shown as it is', /Energy Blend/.test(await text()) && /Caffeine Anhydrous/.test(await text()));
+  await shot('risky');
+
+  // ---- A multivitamin with a testing seal ----
+  await page.goto(BASE + '#/find/0000000001035');
+  await page.waitForURL(/#\/supplement\/0000000001035$/, { timeout: 15000 });
+  await scored();
+  t = await text();
+  ok('multivitamin: one card for the kind, each vitamin and mineral a tap away', /Multivitamins\./.test(t) && (await page.locator('.s-use').count()) === 1 && (await page.locator('.s-chips button').count()) >= 10);
+  ok('multivitamin: the seal, the colour and the EU-only amount are shown', /USP Verified seal/.test(t) && /Titanium dioxide/.test(t) && /Zinc above the EU limit/.test(t) && (await page.locator('.score-ring .value').innerText()) === '92', (await page.locator('.score-ring .value').innerText()));
+  ok('multivitamin: amounts over a limit are open, the rest folded', /Above the EU limit of 25 mg, within the US limit of 40 mg/.test(t) && /11 more within the limits/.test(t));
+  ok('notes for everyone are listed', /Iron pills are a leading cause/.test(t) && /Vitamin K works against/.test(t));
+  await shot('multivitamin');
+
+  // ---- Which section a barcode goes to ----
+  await page.goto(BASE + '#/search');
+  await page.locator('.b-switch button', { hasText: 'Food' }).click();
+  await page.locator('.cat-tile').first().waitFor({ timeout: 8000 });
+  const before = asked.nih.length;
+  await page.goto(BASE + '#/find/0000000001059');
+  await page.waitForURL(/#\/product\/0000000001059$/, { timeout: 15000 });
+  ok('in Food: a food opens as a food, and NIH is not asked', asked.nih.length === before);
+  await page.goto(BASE + '#/find/0000000001011');
+  await page.waitForURL(/#\/supplement\/0000000001011$/, { timeout: 15000 });
+  await page.locator('.score-ring').waitFor({ timeout: 15000 });
+  ok('in Food: a vitamin opens in Supplements, with its score', (await page.locator('.score-ring .value').innerText()) === '49');
+  await page.goto(BASE + '#/find/0000000001042');
+  await page.waitForURL(/#\/supplement\/0000000001042$/, { timeout: 15000 });
+  await page.getByText('Not scored yet').waitFor({ timeout: 15000 });
+  t = await text();
+  ok('not at NIH: the name and ingredients come from the food database, with no score', /Melatonin 5 mg Tablets/.test(t) && /Melatonin, cellulose/.test(t) && (await page.locator('.score-ring').count()) === 0);
+  ok('not at NIH: the write-up card still shows', /WHAT IT IS USED FOR/i.test(t) && /Melatonin\./.test(t));
+  await shot('not-on-file');
+
+  // ---- The NIH database not answering ----
+  nihDown = true;
+  await page.goto(BASE + '#/find/0000000009993');
+  await page.getByRole('heading', { name: 'Not in the database' }).waitFor({ timeout: 15000 });
+  ok('NIH down, in Food: an unknown barcode still ends at the food page', page.url().endsWith('#/product/0000000009993'));
+  await page.goto(BASE + '#/supplement/0000000001028');
+  // Opened afresh, so that the page has to ask the database again.
+  await page.reload();
+  await page.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 15000 });
+  ok('NIH down: the page says so and offers to try again', /supplement database could not be reached/.test(await text()));
+  nihDown = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.locator('.score-ring').waitFor({ timeout: 15000 });
+  ok('trying again works once it answers', (await page.locator('.score-ring .value').innerText()) === '49');
+
+  // ---- Home: recently opened, and the list of write-ups ----
+  await page.goto(BASE + '#/search');
+  await page.locator('.b-switch button', { hasText: 'Supplements' }).click();
+  await page.getByText('Recently opened').waitFor({ timeout: 8000 });
+  const recent = await page.locator('.list-item .product-name').allInnerTexts();
+  ok('home: products opened are listed, newest first, each once', recent[0] === 'Pre-Workout Powder Cherry' && recent.length === 3, recent.join(' > '));
+  await page.getByRole('button', { name: /What each ingredient is used for/ }).click();
+  await page.getByRole('heading', { name: 'Ingredients', exact: true }).waitFor({ timeout: 8000 });
+  // The heading is up while the write-ups are still being fetched, so wait for the rows themselves.
+  await page.locator('.s-row').first().waitFor({ timeout: 8000 });
+  ok('the list of write-ups has all 57', (await page.locator('.s-row').count()) === 57);
+  await page.locator('.s-row', { hasText: 'Beta-alanine' }).click();
+  await page.getByRole('heading', { name: 'About beta-alanine' }).waitFor({ timeout: 8000 });
+  ok('a one-line NIH summary gives the idea together with what testing showed', /THE IDEA/i.test(await text()) && /WHAT TESTING SHOWED/i.test(await text()));
+
+  // ---- All three sections ----
+  await page.goto(BASE + '#/preview/beauty');
+  await page.locator('.b-switch').waitFor({ timeout: 8000 });
+  ok('with beauty on too: Food | Beauty | Supplements', (await switchWords()) === 'Food | Beauty | Supplements');
+  await shot('three-sections');
+
+  // ---- Off again ----
+  await page.goto(BASE + '#/preview/supplements-off');
+  await page.locator('.b-switch').waitFor({ timeout: 8000 });
+  ok('supplements off alone: Food | Beauty remains', (await switchWords()) === 'Food | Beauty');
+  await page.goto(BASE + '#/preview/supplements');
+  await page.getByText('Scan a vitamin').waitFor({ timeout: 8000 });
+  await page.goto(BASE + '#/preview/off');
+  await page.locator('.cat-tile').first().waitFor({ timeout: 8000 });
+  ok('off: the switch is gone and the food home is back', (await page.locator('.b-switch').count()) === 0 && (await page.locator('.cat-tile').count()) === 32);
+  await page.goto(BASE + '#/supplement/0000000001011');
+  await page.waitForTimeout(500);
+  ok('off: supplement addresses fall back to the search screen again', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
+  ok('no page errors', errors.length === 0, errors.join(' | ').slice(0, 300));
+  console.log(`\n${failed ? failed + ' FAILED' : 'all passed'}`);
+  await browser.close();
+})();

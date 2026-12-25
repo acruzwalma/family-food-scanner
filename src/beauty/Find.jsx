@@ -1,22 +1,27 @@
-// A scanned barcode could be a food or a cosmetic. This looks in the section the person is in
-// first and then in the other, and hands over to the page that has the product.
+// A scanned barcode could be a food, a cosmetic or a supplement. This looks in the section the
+// person is in first and then in the others, and hands over to the page that has the product.
 import { useEffect } from 'preact/hooks';
 import { remember } from '../store.jsx';
 import { TopBar, Spinner } from '../ui.jsx';
 import { fetchProduct } from '../lib/off.js';
 import { fetchBeautyProduct } from './obf.js';
-import { loadBeauty, rememberBeauty } from './state.js';
+import { sectionsOn, sectionNow, rememberBeauty } from './state.js';
+import { fetchSupplement } from '../supplements/dsld.js';
+import { rememberSupplement } from '../supplements/state.js';
+import { belongsToSupplements } from '../supplements/belongs.js';
 
 const LOOKUPS = {
   food: { page: (code) => `/product/${code}`, fetch: fetchProduct, keep: remember },
   beauty: { page: (code) => `/beauty/${code}`, fetch: fetchBeautyProduct, keep: rememberBeauty },
+  supplements: { page: (code) => `/supplement/${code}`, fetch: fetchSupplement, keep: rememberSupplement },
 };
 
 export function Find({ code }) {
   useEffect(() => {
     const controller = new AbortController();
-    const first = loadBeauty().section === 'beauty' ? 'beauty' : 'food';
-    const order = [first, first === 'beauty' ? 'food' : 'beauty'];
+    const first = sectionNow();
+    const on = sectionsOn().map((s) => s.value);
+    const order = [first, ...on.filter((section) => section !== first)];
     // Replaces this address, so that Back from the product goes to the scanner and not here.
     const open = (section) => window.location.replace(`#${LOOKUPS[section].page(code)}`);
     (async () => {
@@ -25,10 +30,15 @@ export function Find({ code }) {
           const product = await LOOKUPS[section].fetch(code, controller.signal);
           if (product) {
             LOOKUPS[section].keep(product);
+            // The food database also holds vitamins. Those open in Supplements, which looks the
+            // barcode up in the supplement database and falls back on what was found here.
+            if (section === 'food' && on.includes('supplements') && belongsToSupplements(product)) return open('supplements');
             return open(section);
           }
         } catch (e) {
           if (e.name === 'AbortError') return undefined;
+          // The supplement database failing must not stop a food or a cosmetic from being found.
+          if (section === 'supplements' && section !== first) continue;
           // Its own page says what went wrong and offers to try again.
           return open(section);
         }

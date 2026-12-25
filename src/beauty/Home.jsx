@@ -3,14 +3,14 @@ import { useEffect, useState } from 'preact/hooks';
 import { Segmented, Pencil, Help } from '../ui.jsx';
 import { KINDS } from './kinds.js';
 import { go } from '../store.jsx';
-import { SECTIONS, saveBeauty } from './state.js';
+import { sectionsOn, saveBeauty } from './state.js';
 import './beauty.css';
 
-/** Food | Beauty. It remembers where it was left. */
+/** Food | Beauty | Supplements, showing the sections switched on for this phone. It remembers where it was left. */
 export function SectionSwitch({ section }) {
   return (
     <div class="b-switch">
-      <Segmented label="Section" value={section} options={SECTIONS} onChange={(value) => saveBeauty({ section: value })} />
+      <Segmented label="Section" value={section} options={sectionsOn()} onChange={(value) => saveBeauty({ section: value })} />
     </div>
   );
 }

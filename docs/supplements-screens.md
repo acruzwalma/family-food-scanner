@@ -100,3 +100,33 @@ leaves them alone. This is what it needs from each.
    person can change the tick. It does not try to recognise a logo that has no words.
 5. **The order of lookup** is approved: a saved label, then the NIH database, then the open food
    database with a prompt to photograph the panel.
+
+## What is built, and where it differs from the mock-ups
+
+Built on 25 December 2026, behind the preview address: the product page (A, B, C, G), the write-up
+page (D, H, I) with its over-a-year notice (E), the page for a product NIH does not hold (K), and a
+first home screen (J). Where the built screens differ from the mock-ups:
+
+- **The short mark on the amount scale is the Daily Value**, the figure behind the "% Daily Value"
+  on a US label, read from FDA's table for the age group the label is for. The mock-up called it
+  "Daily need" and used NIH's recommended amount. The two are close but not always the same
+  (vitamin D: 20 mcg against 15 mcg). The Daily Value was chosen because FDA publishes one for every
+  nutrient and every age group in one table. The recommended amounts are in the write-up.
+- **The three-row table under the scale is one line**: the percent of the Daily Value, and where
+  the amount sits against the US and EU limits.
+- **The findings on the card are the first sentence of each finding in the approved write-up**, not
+  a shorter rewording. A health statement is not reworded without the owner seeing it.
+- **No product photo.** The NIH database has none, so a pill symbol stands in.
+- **The home screen has no tiles yet.** Tiles lead to lists by kind, which come with the lists.
+  It has the scan button, "Recently opened" and a way to browse all the write-ups.
+- **The page for a product NIH does not hold has no photograph button yet.** It says the photo
+  reader is the next piece.
+- **When a label does not say which form of niacin it holds**, the page says so and shows the
+  stricter limits. Most multivitamins use niacinamide, which the stricter limits do not apply to.
+
+How the shared pieces were extended, with the owner's go-ahead: `SECTIONS` in `src/beauty/state.js`
+has a third line, and each line can say whether its section is on for this phone; `Find.jsx` has a
+third place to look; `app.jsx` has the supplement addresses. With supplements off, all three behave
+as before. One fix reaches the beauty side: a preview address opened in a fresh tab now shows the
+switch at once. Before, it appeared only after the app was reopened.
+

@@ -76,6 +76,45 @@ than in the general public.
   review, [DOI](https://doi.org/10.1016/j.jaad.2022.11.039) [Read]); the US asks for more data.
 - Triclosan: the US removed it from consumer antiseptic washes in 2016; the EU still allows limited use. [Summary]
 
+## Topic 1b. Korea and Japan (added at the owner's request)
+
+The owner wants the yardstick to include countries known for skin care, such as Korea, next to the
+US and the EU. Retrieved 25 December 2026. Korea's ministry website refused the connection, so the
+Korean detail below is from summaries, apart from Korea's Cosmetics Act, which was read in its
+official English translation (the 2018 version; later amendments are not in it).
+
+| Finding | Source | Strength | Checked |
+|---|---|---|---|
+| Korea: the ministry publishes a list of ingredients that may not be used, and preservatives, colours and sun filters may only be used if they are on an approved list with set limits. | [Korea Cosmetics Act, Article 8](https://elaw.klri.re.kr/eng_service/lawViewContent.do?hseq=50282) | Strong | [Read] |
+| Korea: "functional cosmetics" (whitening, anti-wrinkle, sun protection, hair colour, and products for dry or damaged skin and hair) must be examined by the ministry before sale and are marked as functional on the pack. Sunscreens are cosmetics there, not drugs as in the US. | Same Act, Articles 2, 4 and 10 | Strong | [Read] |
+| Korea: packs must list "all ingredients used", a use-by date or period after opening, and cautions for use. | Same Act, Article 10 | Strong | [Read] |
+| Korea: 25 fragrance allergens must be named on the pack above 0.001% in leave-on and 0.01% in rinse-off products, since 1 January 2020. These are the same thresholds as the EU. | [ChemLinked](https://cosmetic.chemlinked.com/news/cosmetic-news/south-korea-requires-enterprises-label-fragrance-allergens-cosmetics); [Korean ministry page](https://www.mfds.go.kr/eng/brd/m_75/view.do?seq=13) | Moderate | [Summary] |
+| Korea: the banned list has roughly 1,300 entries (a commercial database's count, February 2024), and the approved sun-filter list has 30 to 38 entries depending on the source. | [ChemRadar](https://globalcosing.chemradar.com/en/pedia/emmjpugvxzb4) | Weak (counts disagree) | [Summary] |
+| Korea: the isothiazolinone preservative mixture is limited to 0.0015% in rinse-off products, as in Europe. Oxybenzone was cut from 5% to 2.4%, except in face, hand and lip products. | [Risk-assessment paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC6467361); [Freyr](https://www.freyrsolutions.com/consumer-industry-news/south-korea-revises-cosmetic-safety-standards-under-mfds-announcement-no-2025-63) | Moderate | [Summary] |
+| Korea: extra rules for products for babies (under 3) and children (to 13): preservatives must be shown with their amounts, some ingredients are barred, and certain parabens need a nappy-area warning. Exact ingredient lists not confirmed. | [ChemLinked](https://cosmetic.chemlinked.com/news/cosmetic-news/south-korea-releases-guidance-on-the-proper-usage-and-precautions-of-infant-and-toddler-cosmetics); [Seoul city report](https://www.asiae.co.kr/en/article/2023121407522741242) | Weak to moderate | [Summary] |
+| Japan: the banned list is short, 30 entries, including formalin (formaldehyde solution), mercury compounds, chloroform and hormones. | [Japan Standards for Cosmetics, Appendix 1](https://www.mhlw.go.jp/file/06-Seisakujouhou-11120000-Iyakushokuhinkyoku/0000032704.pdf) (official provisional translation; its amendment date is not stated) | Strong | [Read] |
+| Japan: preservatives and sun filters must come from approved lists, with limits that differ for washed-off products, left-on products, and products used on lips or other moist surfaces. | Same document, Appendices 3 and 4 | Strong | [Read] |
+| Japan is looser than the EU in places: methylisothiazolinone is allowed in left-on products at 0.01% (banned there in the EU), zinc pyrithione is allowed (banned in the EU), and parabens are allowed up to 1.0% in total (0.8% in the EU). | Same document, Appendix 3 | Strong | [Read] |
+
+**What this means for the app.** A product sold in the US was never required to meet Korean, Japanese
+or EU rules, and the app sees only the ingredient list. So "meets Korea's rules" can be checked only
+in part:
+
+- **Outright bans** can be checked: "contains X, which is banned in the EU and Korea."
+- **Rules by product type** can be checked once the app knows what the product is: "this preservative
+  is not allowed in leave-on products in the EU and Korea."
+- **Limits on amounts** cannot be checked, because amounts are not printed. The app can only say
+  "limited to 2.2% in the EU; the amount in this product is not known."
+
+A country being famous for skin care does not make its rules the strictest: Japan's are looser than
+the EU's on several preservatives. Korea's rules follow the EU's closely.
+
+**Proposal.** Check each product against four rule books: the US, the EU, Korea and Japan. Show the
+result by country on the product page ("Banned in: EU, Korea"). A ban anywhere is a firm flag that
+names the country. A limit on amounts is shown as a note with no effect on the score. Building the
+Korean list will take the most work: the official list is in Korean and its website could not be
+opened from here.
+
 ## Topic 2. Contact allergens and sensitizers
 
 | Finding | Source | Strength | Checked |
@@ -183,6 +222,8 @@ preservatives so that less-studied or more allergenic ones look better.
   hair-smoothing ban (law-firm and news summaries only).
 - **Guideline wording** on fragrance-free products for eczema (UK health service guidance, US
   dermatology academy, eczema charity): summaries only.
+- **Korea's ingredient rules at the source.** The ministry's website refused the connection. The
+  banned-list count, sun-filter count, preservative limits and children's rules are from summaries.
 - **Rating systems' own method pages**; two other apps had only conflicting third-party descriptions
   and are left out.
 - **A study of children's "hypoallergenic" products** often quoted as "89% contain an allergen"
@@ -202,8 +243,10 @@ preservatives so that less-studied or more allergenic ones look better.
    Recommended: a note, no score penalty.
 2. **Fragrance:** a small minus for everyone on leave-on products, or only a personal flag for people
    who switch it on? Recommended: a personal flag, plus a small general minus on leave-on products.
-3. **Which rule book is the yardstick:** the EU's (stricter and specific) or the US's (short)?
-   Recommended: the EU's, with "banned in the EU" as the firmest flag.
+3. **Which rule books are the yardstick.** Answered by the owner: the US, the EU, and countries known
+   for skin care such as Korea. Still open: add Japan as well? And does a ban in one country alone
+   count as a firm flag, or only when two agree? Recommended: add Japan; one country is enough for a
+   flag that names the country.
 4. **Leave-on against rinse-off:** agree that the same ingredient counts much more in a lotion than in
    a shampoo? Recommended: yes.
 5. **Personal settings to offer:** fragrance sensitivity, a known contact allergy (chosen from a

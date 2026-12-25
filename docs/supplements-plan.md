@@ -4,11 +4,12 @@ A section of the app for vitamins, minerals, herbal products, fish oil, probioti
 supplements. It is worked through in the steps below, in order. Each step ends with the owner's
 approval before the next begins.
 
-Status: **steps 1 and 2 are done; step 3 (data) is in progress.** The evidence is in
-`docs/supplements-evidence.md`, the owner's decisions are recorded under step 1 below, the approved
-scoring rules are in `docs/supplements-rubric.md`, the data findings so far are in
-`docs/supplements-data.md`, and a first draft of the "what it is used for" write-ups is in
-`docs/supplements-uses.md`. Nothing has been built.
+Status: **steps 1 and 2 are done; steps 3 (data) and 4 (screens) are written up and waiting for the
+owner's approval.** The evidence is in `docs/supplements-evidence.md`, the owner's decisions are
+recorded under step 1 below, the approved scoring rules are in `docs/supplements-rubric.md`, the
+data findings are in `docs/supplements-data.md`, the "what it is used for" write-ups are in
+`docs/supplements-uses.md`, and the proposed screens, with what this section needs from the shared
+pieces, are in `docs/supplements-screens.md`. Nothing has been built.
 
 This plan is separate from `docs/beauty-plan.md`. The two can be researched at the same time, in
 separate conversations. See "Two plans at once" at the end.

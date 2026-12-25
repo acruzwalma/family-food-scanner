@@ -4,8 +4,9 @@ A section of the app for vitamins, minerals, herbal products, fish oil, probioti
 supplements. It is worked through in the steps below, in order. Each step ends with the owner's
 approval before the next begins.
 
-Status: **step 1 researched.** The evidence is in `docs/supplements-evidence.md`. Step 2 waits for the
-owner's decisions, listed at the end of that file.
+Status: **step 1 is done.** The evidence is in `docs/supplements-evidence.md` and the owner's
+decisions are recorded under step 1 below. Nothing has been built. Step 2 (the rubric, on paper) is
+next.
 
 This plan is separate from `docs/beauty-plan.md`. The two can be researched at the same time, in
 separate conversations. See "Two plans at once" at the end.
@@ -73,6 +74,27 @@ trials found through PubMed.
 Output of this step: an evidence table (topic, finding, source, strength of evidence, how sure we
 are), and a short list of decisions for the owner.
 
+**Done.** The evidence table is `docs/supplements-evidence.md`. The owner's decisions, made on
+25 December 2026:
+
+1. **What the number means:** how well made and sensibly dosed the product is. Evidence that an
+   ingredient does anything is shown beside the score, not inside it.
+2. **Upper limits:** both Europe's and the US's are shown where they differ. Passing the stricter
+   European limit earns a note; passing the US one earns a stronger flag.
+3. **Personal settings:** age group, and "pregnant or could become pregnant", kept on the phone.
+   Medicine interactions are shown to everyone as a short note; nobody's medicines are stored.
+4. **Risky categories:** weight-loss, sexual-enhancement, bodybuilding and pre-workout products carry
+   a standing caution whatever the label says.
+5. **Testing seals:** a plus for having one, no penalty for lacking one.
+6. **Proprietary blends:** treated as "amounts unknown", which keeps the product out of the top band.
+7. **Ingredients regulators have acted on:** a firm flag that overrides the score.
+8. **Herbs with rare liver injury:** an information note, not a lower score, except where a regulator
+   has set a limit (concentrated green tea extract, red yeast rice).
+9. **Form of the ingredient:** a small part of the score, only for the few forms where the evidence
+   shows a difference.
+10. **Order of building:** ordinary vitamins and minerals first, then fish oil and probiotics, then
+    herbal and sports products.
+
 ## Step 2. The rubric, on paper
 
 Built the way the food score was: proposals, then tested on real products before any code.
@@ -98,8 +120,8 @@ Built the way the food score was: proposals, then tested on real products before
   ingredient with an amount and a percent of daily value, then "other ingredients". That is unlike a
   food label and unlike a cosmetic's list. Find out which free sources hold this for US products and
   measure how many of the family's actual products are in them. The US National Institutes of Health
-  publishes a label database for supplements (from memory, unverified: to be confirmed, along with
-  whether it can be reached from the app at no cost).
+  publishes a label database for supplements. It answered a test request at no cost and without an
+  account on 25 December 2026; whether the app can reach it from a phone is still to be confirmed.
 - **The label editor carries more weight here.** The photo reader has to learn the Supplement Facts
   panel: ingredient, amount, unit (mg, mcg, IU, CFU), percent of daily value. This is the largest
   piece of new reading work.

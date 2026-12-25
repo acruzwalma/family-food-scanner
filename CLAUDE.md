@@ -36,4 +36,10 @@ run `npm test` and the browser checks in `checks/` before pushing.
 
 ## What is next
 
-`docs/beauty-plan.md`: a beauty section, worked through step by step. Read it before starting.
+Two sections are planned, each worked through step by step. Read the plan before starting on one.
+
+- `docs/beauty-plan.md`: lotions, make-up, shampoos and similar.
+- `docs/supplements-plan.md`: vitamins, minerals, herbal products and similar.
+
+They may be worked on in separate conversations at the same time. Fetch the latest `main` before
+starting a piece of work and before pushing, and see "Two plans at once" in the supplements plan.

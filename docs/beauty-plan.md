@@ -115,5 +115,7 @@ back as feedback, and the rubric or the reader is adjusted.
 
 ## Later, not part of this plan
 
-Supplements (noted as an idea), a shared family database with sign-in, and the other Version 2 items
-in the README.
+A shared family database with sign-in, and the other Version 2 items in the README.
+
+Supplements have their own plan, `docs/supplements-plan.md`, which may run in another conversation at
+the same time. Read "Two plans at once" there before building.

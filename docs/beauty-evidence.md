@@ -236,23 +236,21 @@ preservatives so that less-studied or more allergenic ones look better.
   were not individually re-opened. Four other helper-reported papers were re-opened as a spot check
   and matched exactly; those are marked [Read].
 
-## Decisions for the owner
+## Decisions made by the owner (25 December 2026)
 
-1. **Debated ingredients** (parabens, chemical sunscreen filters, aluminium): follow the official
-   reviews and show a neutral "debated, no harm shown" note, or lower the score as a precaution?
-   Recommended: a note, no score penalty.
-2. **Fragrance:** a small minus for everyone on leave-on products, or only a personal flag for people
-   who switch it on? Recommended: a personal flag, plus a small general minus on leave-on products.
-3. **Which rule books are the yardstick.** Answered by the owner: the US, the EU, and countries known
-   for skin care such as Korea. Still open: add Japan as well? And does a ban in one country alone
-   count as a firm flag, or only when two agree? Recommended: add Japan; one country is enough for a
-   flag that names the country.
-4. **Leave-on against rinse-off:** agree that the same ingredient counts much more in a lotion than in
-   a shampoo? Recommended: yes.
-5. **Personal settings to offer:** fragrance sensitivity, a known contact allergy (chosen from a
-   list), sensitive or eczema-prone skin, a baby or young child, pregnancy. Which of these does the
-   family want?
-6. **Sunscreens in the first version?** Recommended: yes, shown with the type of filter as
-   information, and never scored in a way that discourages using sunscreen.
-7. **Hair dye, hair straighteners and nail gels in the first version?** Their main risks are strong
-   allergens and fumes rather than everyday ingredients. Recommended: later, or flag-only.
+1. **Debated ingredients** (parabens, chemical sunscreen filters, aluminium): a slightly lower
+   score, with a note saying the concern is debated and no harm has been shown in people.
+2. **Fragrance:** a personal setting, plus a small minus for everyone on leave-on products.
+3. **Rule books:** the US, the EU, Korea and Japan. A ban in any one of them is a firm flag that
+   names the country. Rules by product type are flagged. Limits on amounts are shown as a note,
+   because amounts are not printed.
+4. **Leave-on against rinse-off:** the same ingredient counts much more in a leave-on product.
+5. **Personal settings:** all five. Fragrance sensitivity, a known contact allergy (chosen from a
+   list), sensitive or eczema-prone skin, a baby or young child, pregnancy.
+6. **Sunscreens:** in the first version, with the type of filter shown as information, and never
+   scored in a way that discourages using sunscreen.
+7. **Hair dye, hair straighteners and nail gels:** later, not in the first version.
+
+To settle in step 2: how large "slightly lower" is for a debated ingredient, so that it stays well
+below the effect of a proven allergen or a ban, and so that it cannot make a sunscreen look like
+something to avoid (decision 6).

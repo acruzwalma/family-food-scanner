@@ -3,8 +3,8 @@
 A second section of the app for lotions, make-up, shampoos and similar products. It is worked through
 in the steps below, in order. Each step ends with the owner's approval before the next begins.
 
-Status: **step 1 (research) is done.** The evidence and the owner's decisions are in
-`docs/beauty-evidence.md`. Nothing has been built. Step 2 is next.
+Status: **step 1 (research) is done; step 2 (the scoring rules) is proposed in
+`docs/beauty-rubric.md` and waits for the owner's approval.** Nothing has been built.
 
 ## Ground rule: the food side does not change
 

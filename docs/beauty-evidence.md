@@ -247,10 +247,8 @@ preservatives so that less-studied or more allergenic ones look better.
 4. **Leave-on against rinse-off:** the same ingredient counts much more in a leave-on product.
 5. **Personal settings:** all five. Fragrance sensitivity, a known contact allergy (chosen from a
    list), sensitive or eczema-prone skin, a baby or young child, pregnancy.
-6. **Sunscreens:** in the first version, with the type of filter shown as information, and never
-   scored in a way that discourages using sunscreen.
+6. **Sunscreens:** in the first version, scored by the same rules as every other product, with no
+   special treatment.
 7. **Hair dye, hair straighteners and nail gels:** later, not in the first version.
 
-To settle in step 2: how large "slightly lower" is for a debated ingredient, so that it stays well
-below the effect of a proven allergen or a ban, and so that it cannot make a sunscreen look like
-something to avoid (decision 6).
+The scoring rules built on these decisions are in `docs/beauty-rubric.md`.

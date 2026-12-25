@@ -41,5 +41,13 @@ Two sections are planned, each worked through step by step. Read the plan before
 - `docs/beauty-plan.md`: lotions, make-up, shampoos and similar.
 - `docs/supplements-plan.md`: vitamins, minerals, herbal products and similar.
 
+The owner decided on 25 December 2026 that the beauty conversation builds the three shared pieces
+(the home screen switch, the label editor and Settings), with room left for Supplements. A
+supplements conversation leaves those three alone and says what it needs from them. To add a
+section to the switch, add a line to `SECTIONS` in `src/beauty/state.js`.
+
+The beauty section is hidden until the owner approves it. On one phone, the address ending
+`#/preview/beauty` turns it on and `#/preview/off` turns it off.
+
 They may be worked on in separate conversations at the same time. Fetch the latest `main` before
 starting a piece of work and before pushing, and see "Two plans at once" in the supplements plan.

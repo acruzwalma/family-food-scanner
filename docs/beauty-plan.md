@@ -3,9 +3,11 @@
 A second section of the app for lotions, make-up, shampoos and similar products. It is worked through
 in the steps below, in order. Each step ends with the owner's approval before the next begins.
 
-Status: **steps 1 to 4 are done; step 5 (build) has begun.** Slice 1, the scoring module, is built
-in `src/beauty/` with its tests and is not yet connected to any screen. The evidence is in
-`docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`, the data findings in
+Status: **steps 1 to 4 are done; step 5 (build) is under way.** Built so far, in `src/beauty/`:
+slice 1, the scoring module with its tests; slice 2, the lookup in the beauty database, the home
+screen switch and the product page. The section is hidden: `#/preview/beauty` turns it on for one
+phone, `#/preview/off` turns it off. Slice 3 (the label editor for beauty) is next. The evidence
+is in `docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`, the data findings in
 `docs/beauty-data.md` and the approved screens in `docs/beauty-screens.md`.
 
 ## Ground rule: the food side does not change

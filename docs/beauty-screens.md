@@ -60,5 +60,6 @@ food does.
 
 ## Shared with the supplements plan
 
-The home screen switch, the label editor and Settings are shared pieces. One conversation changes
-them, agreed with the owner first. Not yet decided which.
+The home screen switch, the label editor and Settings are shared pieces. The owner decided that
+the beauty conversation builds all three, with room left for Supplements: a section is added to
+the switch by adding a line to `SECTIONS` in `src/beauty/state.js`.

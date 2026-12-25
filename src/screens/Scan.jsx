@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { go } from '../store.jsx';
 import { Pencil } from '../ui.jsx';
+import { scanTarget } from '../beauty/state.js';
 
 export function Scan() {
   const videoRef = useRef(null);
@@ -23,7 +24,7 @@ export function Scan() {
         if (cancelled) return;
         scanner = await startScanner(videoRef.current, (code) => {
           if (navigator.vibrate) navigator.vibrate(60);
-          go(`/product/${code}`);
+          go(scanTarget(code));
         });
         if (cancelled) return scanner.stop();
         setTorch(() => scanner.torch);
@@ -57,7 +58,7 @@ export function Scan() {
   const submitManual = (e) => {
     e.preventDefault();
     const code = manual.replace(/\D/g, '');
-    if (code.length >= 8 && code.length <= 14) go(`/product/${code}`);
+    if (code.length >= 8 && code.length <= 14) go(scanTarget(code));
   };
   const validManual = /^\d{8,14}$/.test(manual.replace(/\D/g, ''));
 

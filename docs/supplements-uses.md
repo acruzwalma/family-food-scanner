@@ -1,6 +1,6 @@
 # Supplements section: "what it is used for" write-ups (step 3 of the plan)
 
-Status: **first draft, for the owner to read.** Nothing in the app has been built. Written
+Status: **first draft, for the owner to read.** Amounts were added at the owner's request. Nothing in the app has been built. Written
 25 December 2026.
 
 These are the write-ups behind the "What it is used for" card approved in
@@ -17,6 +17,10 @@ These are the write-ups behind the "What it is used for" card approved in
 - **Worth knowing**: limits, interactions and reports of harm.
 
 A heading is left out when there is nothing to put under it.
+
+**Amounts** gives two kinds of figure: the amount official bodies recommend each day, where one
+exists, and the amount the studies used for each use. They are not a dose for anyone. "Not stated in
+what was read" means the published summary of the study did not give it.
 
 They describe what research found about the ingredient in a named group of people. They are not
 advice, and they do not rate any product: a product may hold a different amount or form than the
@@ -53,6 +57,9 @@ body turns into vitamin A.
   lower the chance of getting or dying of cancer.
 - **Worth knowing:** high-dose beta-carotene raised lung cancer in people who smoke or used to. The
   upper limit for preformed vitamin A is 3,000 mcg (10,000 IU) a day, set because of birth defects.
+- **Amounts:** recommended each day: 900 mcg for men, 700 mcg for women, 770 mcg in pregnancy. In
+  the studies: the original eye formula held 15 mg of beta-carotene (7,500 mcg of vitamin A
+  activity).
 
 Sources: [NIH vitamin A fact sheet](https://ods.od.nih.gov/factsheets/VitaminA-Consumer/) (updated 10 Mar 2025); topics 1, 6 and 8.
 
@@ -67,6 +74,9 @@ development and immune function.
   people or people with dementia.
 - **Worth knowing:** too much causes nerve damage. Europe's upper limit is 12 mg a day and the US
   one is 100 mg.
+- **Amounts:** recommended each day: 1.3 mg for adults up to 50, then 1.7 mg for men and 1.5 mg for
+  women; 1.9 mg in pregnancy. In the studies: for nausea in pregnancy, trials used 30 to 75 mg a
+  day, and US obstetricians recommend 10 to 25 mg three or four times a day.
 
 Sources: [NIH vitamin B6 fact sheet](https://ods.od.nih.gov/factsheets/VitaminB6-Consumer/) (updated 16 Jun 2023); topic 1.
 
@@ -81,6 +91,8 @@ kind of anaemia that makes people tired and weak.
   6,276 people).
 - **Not yet clear:** dementia and thinking in older adults.
 - **Worth knowing:** no upper limit has been set.
+- **Amounts:** recommended each day: 2.4 mcg for adults, 2.6 mcg in pregnancy. In the studies: 1,000
+  to 2,000 mcg a day by mouth to correct a deficiency.
 
 Sources: [NIH vitamin B12 fact sheet](https://ods.od.nih.gov/factsheets/VitaminB12-Consumer/) (updated 15 Dec 2023); topic 8.
 
@@ -95,6 +107,9 @@ improves the absorption of iron from plant foods.
 - **Tested, did not help:** preventing colds in the general public; preventing cancer.
 - **Not yet clear:** heart disease.
 - **Worth knowing:** above 2,000 mg a day it can cause diarrhoea and stomach upset.
+- **Amounts:** recommended each day: 90 mg for men, 75 mg for women, 85 mg in pregnancy. In the
+  studies: at least 200 mg a day for colds; in children, 1 to 2 g a day shortened colds by 18%. The
+  eye formula holds 500 mg.
 
 Sources: [NIH vitamin C fact sheet](https://ods.od.nih.gov/factsheets/VitaminC-Consumer/) (updated 22 Mar 2021); Hemilä 2013, [DOI](https://doi.org/10.1002/14651858.CD000980.pub4).
 
@@ -112,6 +127,9 @@ absorb calcium for strong bones. Muscles, nerves and the immune system use it to
 - **Not yet clear:** depression.
 - **Worth knowing:** the upper limit for adults is 100 mcg (4,000 IU) a day. Harm was seen at
   250 mcg (10,000 IU).
+- **Amounts:** recommended each day: 600 IU (15 mcg) from age 1 to 70, 800 IU (20 mcg) over 70. In
+  the studies: 400 IU a day for infants; 2,000 IU a day for five years in the large trial of healthy
+  adults.
 
 Sources: [NIH vitamin D fact sheet](https://ods.od.nih.gov/factsheets/VitaminD-Consumer/) (updated 8 Nov 2022); Manson 2019, [DOI](https://doi.org/10.1056/NEJMoa1809944); LeBoff 2022, [DOI](https://doi.org/10.1056/NEJMoa2202106); Demay 2024, [DOI](https://doi.org/10.1210/clinem/dgae290); Wagner 2008, [DOI](https://doi.org/10.1542/peds.2008-1862).
 
@@ -125,6 +143,8 @@ blood from clotting inside blood vessels.
 - **Tested, did not help:** preventing heart disease; preventing cancer.
 - **Worth knowing:** 400 IU a day for several years raised prostate cancer in men in a large trial.
   The US preventive task force recommends against taking it to prevent heart disease or cancer.
+- **Amounts:** recommended each day: 15 mg for adults. In the studies: the eye formula holds 400 IU
+  (180 mg); the trial that found more prostate cancer also used 400 IU a day.
 
 Sources: [NIH vitamin E fact sheet](https://ods.od.nih.gov/factsheets/VitaminE-Consumer/) (updated 22 Mar 2021); USPSTF 2022, [DOI](https://doi.org/10.1001/jama.2022.8970); Klein 2011, [DOI](https://doi.org/10.1001/jama.2011.1437).
 
@@ -136,6 +156,8 @@ Sources: [NIH vitamin E fact sheet](https://ods.od.nih.gov/factsheets/VitaminE-C
   heart disease.
 - **Worth knowing:** it works against warfarin-type blood thinners; people taking them are told to
   keep their vitamin K intake steady. No upper limit has been set.
+- **Amounts:** adequate each day: 120 mcg for men, 90 mcg for women. In the studies: one bone trial
+  used 180 mcg a day of the MK-7 form for three years.
 
 Sources: [NIH vitamin K fact sheet](https://ods.od.nih.gov/factsheets/VitaminK-Consumer/) (updated 22 Mar 2021).
 
@@ -152,6 +174,8 @@ form used in most supplements and in fortified flour.
   it up.
 - **Worth knowing:** the upper limit is 1,000 mcg a day of folic acid from supplements and fortified
   food, because more can hide a vitamin B12 deficiency.
+- **Amounts:** recommended each day: 400 mcg of folate equivalents for adults, 600 mcg in pregnancy.
+  In the studies: 400 to 800 mcg of folic acid a day for preventing neural tube defects.
 
 Sources: [NIH folate fact sheet](https://ods.od.nih.gov/factsheets/Folate-Consumer/) (updated 1 Nov 2022); USPSTF 2023, [DOI](https://doi.org/10.1001/jama.2023.12876).
 
@@ -164,6 +188,9 @@ Sources: [NIH folate fact sheet](https://ods.od.nih.gov/factsheets/Folate-Consum
 - **Worth knowing:** the US upper limit of 35 mg a day from supplements was set to avoid the
   flushing the nicotinic acid form causes. Slow-release niacin at drug-size doses has caused liver
   damage.
+- **Amounts:** recommended each day: 16 mg for men, 14 mg for women, 18 mg in pregnancy. In the
+  studies: the heart trials used 2,000 to 3,000 mg a day of nicotinic acid, a prescription-strength
+  dose.
 
 Sources: [NIH niacin fact sheet](https://ods.od.nih.gov/factsheets/Niacin-Consumer/) (updated 22 Mar 2021); topic 2.
 ### Biotin
@@ -174,6 +201,8 @@ Sources: [NIH niacin fact sheet](https://ods.od.nih.gov/factsheets/Niacin-Consum
   these claims"; a few small studies found harder nails in people with thin, brittle nails.
 - **Worth knowing:** high doses can make some blood tests read wrongly, including a test used to
   detect a heart attack. No upper limit has been set.
+- **Amounts:** adequate each day: 30 mcg for adults. In the studies: amounts for nails were not
+  stated in what was read.
 
 Sources: [NIH biotin fact sheet](https://ods.od.nih.gov/factsheets/Biotin-Consumer/) (updated 15 Jan 2021); topic 6.
 
@@ -184,6 +213,8 @@ Sources: [NIH biotin fact sheet](https://ods.od.nih.gov/factsheets/Biotin-Consum
 - **Not yet clear:** thiamin for blood sugar in type 2 diabetes, heart failure and Alzheimer's
   disease is still being studied.
 - **Worth knowing:** no upper limit has been set for either.
+
+- **Amounts:** the daily value on US labels is 1.2 mg for thiamin and 1.3 mg for riboflavin.
 
 Sources: NIH fact sheets for [thiamin](https://ods.od.nih.gov/factsheets/Thiamin-Consumer/) (updated 22 Mar 2021) and [riboflavin](https://ods.od.nih.gov/factsheets/Riboflavin-Consumer/) (updated 11 May 2022).
 
@@ -200,6 +231,9 @@ vessels need it too. Vitamin D helps the body absorb it.
   menopause: the US task force recommends against that use. Heart disease: no effect overall.
 - **Worth knowing:** calcium with vitamin D raised kidney stones by 17% in a large trial. Taken at
   the same time, it can block thyroid medicine and some antibiotics.
+- **Amounts:** recommended each day: 1,000 mg for most adults; 1,200 mg for women over 50 and
+  everyone over 70. In the studies: 500 to 1,200 mg a day with 400 to 800 IU of vitamin D in the
+  fracture trials; 1,000 mg with 400 IU in the trial that found more kidney stones.
 
 Sources: [NIH calcium fact sheet](https://ods.od.nih.gov/factsheets/Calcium-Consumer/) (updated 14 Sep 2023); USPSTF 2018, [DOI](https://doi.org/10.1001/jama.2018.3185); Jackson 2006, [DOI](https://doi.org/10.1056/NEJMoa055218).
 
@@ -214,6 +248,9 @@ carries oxygen.
   arthritis, which extra iron usually does not correct.
 - **Worth knowing:** iron pills are a leading cause of fatal poisoning in children under 6. Iron
   commonly upsets the stomach, and can block thyroid medicine if taken at the same time.
+- **Amounts:** recommended each day: 8 mg for men and for women over 50, 18 mg for women aged 19 to
+  50, 27 mg in pregnancy. In the studies: the amount used in the pregnancy trials was not stated in
+  what was read.
 
 Sources: [NIH iron fact sheet](https://ods.od.nih.gov/factsheets/Iron-Consumer/) (updated 17 Aug 2023); Finkelstein 2024, [DOI](https://doi.org/10.1002/14651858.CD004736.pub6).
 
@@ -228,6 +265,9 @@ for making protein, bone and DNA.
 - **Not yet clear:** sleep (three small, low-quality trials); type 2 diabetes; bone density.
 - **Worth knowing:** more than 350 mg a day from supplements can cause diarrhoea. The oxide form is
   absorbed least. Taken at the same time, it can block some antibiotics.
+- **Amounts:** recommended each day: 400 to 420 mg for men, 310 to 320 mg for women, 350 to 360 mg
+  in pregnancy. In the studies: up to 600 mg a day for migraine; 320 to 729 mg a day for sleep; the
+  amount in the cramp trials was not stated in what was read.
 
 Sources: [NIH magnesium fact sheet](https://ods.od.nih.gov/factsheets/Magnesium-Consumer/) (updated 22 Mar 2021); Garrison 2020, [DOI](https://doi.org/10.1002/14651858.CD009402.pub3); Mah 2021, [DOI](https://doi.org/10.1186/s12906-021-03297-z).
 
@@ -243,6 +283,10 @@ healing and the sense of taste, and is needed for growth in pregnancy and childh
 - **Tested, did not help:** preventing colds.
 - **Worth knowing:** long-term high doses cause copper deficiency. Europe's upper limit is 25 mg a
   day and the US one is 40 mg.
+- **Amounts:** recommended each day: 11 mg for men, 8 mg for women, 11 mg in pregnancy. In the
+  studies: for colds, zinc gluconate lozenges adding up to 45 to 276 mg a day for 5 to 21 days
+  (whether that counts the zinc alone is not clear). The eye formula holds 80 mg; a version with 25
+  mg worked as well.
 
 Sources: [NIH zinc fact sheet](https://ods.od.nih.gov/factsheets/Zinc-Consumer/) (updated 4 Oct 2022); Nault 2024, [DOI](https://doi.org/10.1002/14651858.CD014914.pub2).
 
@@ -254,6 +298,8 @@ Sources: [NIH zinc fact sheet](https://ods.od.nih.gov/factsheets/Zinc-Consumer/)
 - **Not yet clear:** thinking and memory in older age; male fertility.
 - **Worth knowing:** too much causes hair loss and brittle nails. Europe's upper limit is 255 mcg a
   day and the US one is 400 mcg. One trial linked 200 mcg a day to more type 2 diabetes.
+- **Amounts:** recommended each day: 55 mcg for adults, 60 mcg in pregnancy. In the studies: 200 mcg
+  a day in the large prostate-cancer trial.
 
 Sources: [NIH selenium fact sheet](https://ods.od.nih.gov/factsheets/Selenium-Consumer/) (updated 18 Jun 2025); topic 1.
 
@@ -268,6 +314,8 @@ needed for a baby's bone and brain development.
   day. A review of trials found too little data to judge routine use.
 - **Worth knowing:** kelp and seaweed supplements vary enormously in how much they contain. Europe's
   upper limit is 600 mcg a day and the US one is 1,100 mcg.
+- **Amounts:** recommended each day: 150 mcg for adults, 220 mcg in pregnancy. In the studies: US
+  thyroid doctors recommend a supplement with 150 mcg, as potassium iodide, in pregnancy.
 
 Sources: [NIH iodine fact sheet](https://ods.od.nih.gov/factsheets/Iodine-Consumer/) (updated 1 May 2024); Harding 2017, [DOI](https://doi.org/10.1002/14651858.CD011761.pub2); topic 2.
 ### Copper
@@ -278,6 +326,7 @@ maintain the nervous and immune systems.
 - **Not yet clear:** heart disease and Alzheimer's disease: studies point both ways.
 - **Worth knowing:** Europe's upper limit is 5 mg a day and the US one is 10 mg. High-dose zinc
   lowers copper.
+- **Amounts:** recommended each day: 0.9 mg for adults, 1 mg in pregnancy.
 
 Sources: [NIH copper fact sheet](https://ods.od.nih.gov/factsheets/Copper-Consumer/) (updated 18 Oct 2022).
 
@@ -288,6 +337,8 @@ Sources: [NIH copper fact sheet](https://ods.od.nih.gov/factsheets/Copper-Consum
 - **May help:** blood pressure and stroke risk, when more potassium comes with less salt. The
   research is mostly about potassium in food.
 - **Not yet clear:** kidney stones, bone strength and blood sugar.
+- **Amounts:** the daily value on US labels is 4,700 mg. NIH's recommended amounts by age were not
+  retrieved.
 
 Sources: [NIH potassium fact sheet](https://ods.od.nih.gov/factsheets/Potassium-Consumer/) (updated 22 Mar 2021).
 
@@ -300,6 +351,8 @@ chromium does" in the body; it might help it use carbohydrates, fats and protein
   chromium for people with diabetes because it has no clear benefit.
 - **Not yet clear:** blood sugar in type 2 diabetes and polycystic ovary syndrome: mixed results,
   with any benefit "very small".
+- **Amounts:** the daily value on US labels is 35 mcg. Amounts used in the studies were not stated
+  in what was read.
 
 Sources: [NIH chromium fact sheet](https://ods.od.nih.gov/factsheets/Chromium-Consumer/) (updated 22 Mar 2021).
 
@@ -312,6 +365,7 @@ that every cell needs for its outer membrane.
 
 - **Tested, did not help:** thinking and memory in healthy adults or in people with dementia.
 - **Not yet clear:** heart disease (studies point both ways); fatty liver disease.
+- **Amounts:** the daily value on US labels is 550 mg.
 
 Sources: [NIH choline fact sheet](https://ods.od.nih.gov/factsheets/Choline-Consumer/) (updated 2 Jun 2022).
 
@@ -343,6 +397,9 @@ such as flaxseed. The body can turn only a little ALA into EPA and DHA.
   who are not at high risk.
 - **Worth knowing:** an irregular heartbeat was more common in trials, especially above 1 g a day.
   The one clearly positive heart trial used a 4 g prescription product, not a supplement.
+- **Amounts:** no official daily amount. In the studies: 1 g of fish oil a day, holding 840 mg of
+  omega-3 (460 mg EPA and 380 mg DHA), in the large trial of healthy adults; trials ranged from 0.5
+  g to more than 5 g a day; the prescription product that helped high-risk patients was 4 g a day.
 
 Sources: [NIH omega-3 fact sheet](https://ods.od.nih.gov/factsheets/Omega3FattyAcids-Consumer/) (updated 18 Jul 2022); Abdelhamid 2020, [DOI](https://doi.org/10.1002/14651858.CD003177.pub5); Middleton 2018, [DOI](https://doi.org/10.1002/14651858.CD003402.pub3); Gencer 2021, [DOI](https://doi.org/10.1161/CIRCULATIONAHA.121.055654).
 
@@ -356,6 +413,8 @@ is named by genus, species and strain, and a result for one strain does not carr
 - **Not yet clear:** general "gut health" in healthy people: no good evidence was found.
 - **Worth knowing:** rare bloodstream infections have been reported in people with cancer. Tests
   found many products did not contain the strains on the label.
+- **Amounts:** no official amount. In the studies: 5 billion live bacteria (CFU) a day or more
+  worked better than less.
 
 Sources: [NIH probiotics fact sheet](https://ods.od.nih.gov/factsheets/Probiotics-Consumer/) (updated 17 Nov 2025); Guo 2019, [DOI](https://doi.org/10.1002/14651858.CD004827.pub5); McFarland 2018, [DOI](https://doi.org/10.3389/fmed.2018.00124).
 
@@ -366,6 +425,8 @@ Sources: [NIH probiotics fact sheet](https://ods.od.nih.gov/factsheets/Probiotic
 - **Tested, did not help:** preventing cancer or heart disease.
 - **Worth knowing:** supplements of 20 mg a day or more raised lung cancer in people who smoke. The
   US preventive task force recommends against taking it to prevent heart disease or cancer.
+- **Amounts:** no recommended amount of its own. In the studies: 20 mg a day, and 30 mg a day with
+  vitamin A, in the two trials that found more lung cancer in smokers.
 
 Sources: [NIH vitamin A fact sheet](https://ods.od.nih.gov/factsheets/VitaminA-Consumer/); USPSTF 2022, [DOI](https://doi.org/10.1001/jama.2022.8970); ATBC 1994, [DOI](https://doi.org/10.1056/NEJM199404143301501).
 
@@ -379,6 +440,8 @@ Sources: [NIH vitamin A fact sheet](https://ods.od.nih.gov/factsheets/VitaminA-C
 - **Not yet clear:** people with only the early stage: about 4 fewer cases per 1,000. The trials
   were not about people without the disease.
 - **Worth knowing:** its zinc (80 mg) is twice the general upper limit, and its vitamin E is 400 IU.
+- **Amounts:** the tested formula each day: 500 mg vitamin C, 400 IU vitamin E, 80 mg zinc, 2 mg
+  copper, 10 mg lutein and 2 mg zeaxanthin. A version with 25 mg of zinc worked as well.
 
 Sources: Evans 2023, [DOI](https://doi.org/10.1002/14651858.CD000254.pub5); AREDS2 2013, [DOI](https://doi.org/10.1001/jama.2013.4997).
 ## Herbs and other ingredients
@@ -393,6 +456,8 @@ root, or root and leaves.
 - **Worth knowing:** rare liver injury has been reported. NIH says it may affect the thyroid and
   interact with thyroid, diabetes and blood-pressure medicines and sedatives, and "may not be safe"
   in pregnancy or breastfeeding. Studies lasted about three months; longer use is untested.
+- **Amounts:** no official amount. In the studies: 500 to 600 mg a day of extract for stress; 600 mg
+  a day or more for at least eight weeks for sleep.
 
 Sources: [NIH ashwagandha fact sheet](https://ods.od.nih.gov/factsheets/Ashwagandha-Consumer/); Akhgarjand 2022, [DOI](https://doi.org/10.1002/ptr.7598); Björnsson 2020, [DOI](https://doi.org/10.1111/liv.14393).
 
@@ -407,6 +472,8 @@ synthetic.
   insomnia in adults.
 - **Worth knowing:** tests found the amount in the bottle ranged from 83% below to 478% above the
   label. Children swallowing it by accident is a common poison-centre call.
+- **Amounts:** no official amount. In the studies: 0.1 mg to 5 mg, most often 2 mg or 5 mg, for
+  between one week and six months.
 
 Sources: Lelak 2022 (CDC), [DOI](https://doi.org/10.15585/mmwr.mm7122a1); Ferracioli-Oda 2013, [DOI](https://doi.org/10.1371/journal.pone.0063773); Sateia 2017, [DOI](https://doi.org/10.5664/jcsm.6470); Erland 2017, [DOI](https://doi.org/10.5664/jcsm.6462).
 
@@ -416,6 +483,8 @@ Sources: Lelak 2022 (CDC), [DOI](https://doi.org/10.15585/mmwr.mm7122a1); Ferrac
 
 - **Tested, did not help:** pain from knee or hip arthritis. Across 10 trials and 3,803 people the
   difference from a dummy pill was 0.4 cm on a 10 cm pain scale, less than people can feel.
+- **Amounts:** no official amount. In the studies: 1,500 mg of glucosamine and 800 to 1,200 mg of
+  chondroitin a day.
 
 Sources: Wandel 2010, [DOI](https://doi.org/10.1136/bmj.c4675); Clegg 2006, [DOI](https://doi.org/10.1056/NEJMoa052771).
 
@@ -425,6 +494,7 @@ Sources: Wandel 2010, [DOI](https://doi.org/10.1136/bmj.c4675); Clegg 2006, [DOI
 
 - **Not yet clear:** skin. Across 23 trials, a benefit appeared only in company-funded and
   low-quality trials, and not in independent or high-quality ones.
+- **Amounts:** amounts used in the studies were not stated in what was read.
 
 Sources: Myung 2025, [DOI](https://doi.org/10.1016/j.amjmed.2025.04.034).
 
@@ -434,6 +504,8 @@ Sources: Myung 2025, [DOI](https://doi.org/10.1016/j.amjmed.2025.04.034).
 
 - **May help:** high-intensity exercise performance in people who train. The source is a position
   statement from a sports-nutrition society, not an independent review.
+- **Amounts:** no official amount. In the studies: 3 to 5 g a day, sometimes after a loading week of
+  5 g four times a day.
 
 Sources: Kreider 2017, [DOI](https://doi.org/10.1186/s12970-017-0173-z).
 
@@ -444,6 +516,8 @@ Sources: Kreider 2017, [DOI](https://doi.org/10.1186/s12970-017-0173-z).
 - **May help:** exercise performance at 3 to 6 mg per kg of body weight, in people who train.
 - **Worth knowing:** FDA cites 400 mg a day as an amount "not generally associated with negative
   effects" for most adults. Many labels do not say how much is in the product.
+- **Amounts:** in the studies: 3 to 6 mg per kg of body weight, taken about an hour before exercise.
+  That is 210 to 420 mg for a person of 70 kg.
 
 Sources: Guest 2021, [DOI](https://doi.org/10.1186/s12970-020-00383-4); [FDA on caffeine](https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much) (28 Aug 2024).
 
@@ -456,6 +530,8 @@ extract to raise absorption.
   "relatively poor".
 - **Worth knowing:** rare cases of serious liver injury have been reported, more with
   absorption-boosted forms.
+- **Amounts:** no official amount. In the studies: anywhere from 50 mg to 6,000 mg of curcumin,
+  which is part of why the results are hard to compare.
 
 Sources: Xu 2025, [DOI](https://doi.org/10.3389/fphar.2025.1601204); Halegoua-DeMarzio 2023, [DOI](https://doi.org/10.1016/j.amjmed.2022.09.026).
 
@@ -467,6 +543,8 @@ Sources: Xu 2025, [DOI](https://doi.org/10.3389/fphar.2025.1601204); Halegoua-De
   as standard antidepressants in trials.
 - **Worth knowing:** it changes how many medicines work, including birth-control pills, blood
   thinners, antidepressants and transplant medicines.
+- **Amounts:** amounts used in the studies were not stated in what was read. Trials lasted 4 to 12
+  weeks.
 
 Sources: Linde 2008, [DOI](https://doi.org/10.1002/14651858.CD000448.pub3); Izzo 2009, [DOI](https://doi.org/10.2165/11317010-000000000-00000).
 
@@ -477,6 +555,7 @@ Sources: Linde 2008, [DOI](https://doi.org/10.1002/14651858.CD000448.pub3); Izzo
 - **Tested, did not help:** preventing dementia in older adults, in a large trial.
 - **Worth knowing:** often listed as adding to the effect of blood thinners; the trial evidence for
   that is weak.
+- **Amounts:** in the study: 120 mg of extract twice a day, for about six years.
 
 Sources: DeKosky 2008, [DOI](https://doi.org/10.1001/jama.2008.683); Kellermann 2011, [DOI](https://doi.org/10.1592/phco.31.5.490).
 
@@ -487,6 +566,7 @@ Sources: DeKosky 2008, [DOI](https://doi.org/10.1001/jama.2008.683); Kellermann 
 - **Tested, did not help:** echinacea was "not shown to provide benefits for treating colds", and
   none of 12 prevention comparisons showed a clear effect.
 - **Not yet clear:** elderberry: five trials, "evidence is uncertain".
+- **Amounts:** amounts used in the studies were not stated in what was read.
 
 Sources: Karsch-Völk 2014, [DOI](https://doi.org/10.1002/14651858.CD000530.pub3); Wieland 2021, [DOI](https://doi.org/10.1186/s12906-021-03283-5).
 
@@ -497,6 +577,7 @@ Sources: Karsch-Völk 2014, [DOI](https://doi.org/10.1002/14651858.CD000530.pub3
 - **May help:** preventing urinary infections in women who get them repeatedly, and in children.
 - **Tested, did not help:** preventing them in elderly people in care or in pregnancy.
 - **Not yet clear:** treating an infection once it has started: no trials.
+- **Amounts:** the review says there is "no established regimen" for the dose.
 
 Sources: Williams 2023, [DOI](https://doi.org/10.1002/14651858.CD001321.pub7).
 
@@ -506,6 +587,7 @@ Sources: Williams 2023, [DOI](https://doi.org/10.1002/14651858.CD001321.pub7).
 
 - **May help:** about 10 g a day lowers LDL cholesterol by 0.33 mmol/L. That is a blood measure, not
   a count of heart attacks.
+- **Amounts:** in the studies: about 10 g a day.
 
 Sources: Jovanovski 2018, [DOI](https://doi.org/10.1093/ajcn/nqy115).
 
@@ -515,6 +597,7 @@ Sources: Jovanovski 2018, [DOI](https://doi.org/10.1093/ajcn/nqy115).
 
 - **Tested, did not help:** urinary symptoms from an enlarged prostate: "little to no" benefit, with
   high certainty (27 studies, 4,656 men).
+- **Amounts:** amounts used in the studies were not stated in what was read.
 
 Sources: Franco 2023, [DOI](https://doi.org/10.1002/14651858.CD001423.pub4).
 
@@ -524,6 +607,8 @@ Sources: Franco 2023, [DOI](https://doi.org/10.1002/14651858.CD001423.pub4).
 
 - **Not yet clear:** heart failure: "no convincing evidence to support or refute". Nothing was found
   for healthy people.
+- **Amounts:** amounts used in the studies were not stated in what was read; the review notes they
+  differed widely.
 
 Sources: Al Saadi 2021, [DOI](https://doi.org/10.1002/14651858.CD008684.pub3).
 
@@ -548,5 +633,6 @@ loss.
 - **Worth knowing:** green tea extract giving 800 mg or more of EGCG a day raised liver enzymes in
   trials, and the EU caps it below that. Rare serious liver injury has been reported with green tea
   extract and with garcinia. Brewed green tea is considered generally safe.
+- **Amounts:** in the studies: liver enzymes rose at 800 mg or more of EGCG a day.
 
 Sources: Batsis 2021, [DOI](https://doi.org/10.1002/oby.23110); EFSA 2018, [DOI](https://doi.org/10.2903/j.efsa.2018.5239); [EU Regulation 2022/2340](https://eur-lex.europa.eu/eli/reg/2022/2340/oj/eng).

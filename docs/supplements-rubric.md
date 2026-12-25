@@ -171,6 +171,7 @@ opened with a tap. It is the same for every product containing that ingredient.
 | Tested, did not help | A use that large trials or a strong review found no benefit for | Topic 8, graded "good evidence of no benefit" |
 | Not yet clear | A popular use with only small or low-quality studies | Topic 8, graded "mixed or weak" |
 | Worth knowing | The upper limit, and any note from the table below | Topics 1, 5 and 6 |
+| Amounts | The amount official bodies recommend each day, and the amount the studies used for each use. Added at the owner's request | NIH fact sheets; the studies themselves |
 
 Rules for the wording:
 
@@ -180,6 +181,14 @@ Rules for the wording:
 - It ends: "About the ingredient, not this product. A product may hold a different amount or form
   than the studies used. Not medical advice."
 - A product with several ingredients shows the card for its main ones, three at most.
+- Amounts are reported as what studies used and what official bodies publish, with the line
+  "They are not a dose for you." Where a study's summary does not give the amount, the write-up says
+  so and does not guess.
+- On the product page, the product's own daily amount is shown against the recommended daily amount
+  and the upper limit, on one scale.
+- The card sits directly under the score (the owner's choice).
+- Every write-up and flag shows the date it was last checked. After one year the date turns amber
+  (the owner's choice).
 
 Writing these is step 3 work: about 40 ingredients for the first version, vitamins and minerals
 first (decision 10). A mock-up was shown to the owner on 25 December 2026. The owner chose to

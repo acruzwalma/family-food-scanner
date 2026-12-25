@@ -1,5 +1,5 @@
 // The beauty section: hidden until switched on for a phone, the home screen switch, which section
-// a scanned barcode goes to, the product page and the label editor. The beauty database is played by canned
+// a scanned barcode goes to, the product page, the label editor, and the lists. The beauty database is played by canned
 // answers, so the scores checked here do not depend on what volunteers have typed in.
 const { chromium, devices } = require('playwright');
 const path = require('node:path');
@@ -12,6 +12,16 @@ const BEAUTY = {
   '0000000000048': { product_name: 'Sport Sunscreen Lotion SPF 50', brands: 'Example brand', ingredients_text: `${FILLER}, fragrance.` },
 };
 
+// What a search of the beauty database brings back, whatever the words: products of several kinds.
+const SEARCH = {
+  ...BEAUTY,
+  '0000000000062': { product_name: 'Fragrance-Free Daily Lotion', brands: 'Brand A', ingredients_text: `${FILLER}.` },
+  '0000000000079': { product_name: 'Shea Body Cream', brands: 'Brand B', ingredients_text: `${FILLER}, fragrance.` },
+  '0000000000086': { product_name: 'Wool Wax Hand Cream', brands: 'Brand C', ingredients_text: `${FILLER}, lanolin.` },
+  '0000000000093': { product_name: 'Sunscreen Lotion SPF 30', brands: 'Brand D', ingredients_text: `Active ingredients: Zinc Oxide 20%. Inactive ingredients: ${FILLER}.` },
+  '0000000000109': { product_name: 'Night Lotion', brands: 'Brand E', ingredients_text: '' },
+};
+
 (async () => {
   const browser = await chromium.launch();
   const ok = (name, pass, extra = '') => console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
@@ -20,9 +30,14 @@ const BEAUTY = {
   await context.addInitScript(() => {
     try { if (!localStorage.getItem('family-food-scanner.v1')) localStorage.setItem('family-food-scanner.v1', JSON.stringify({ settings: { setupDone: true, allergies: {}, penalties: {}, gut: { enabled: false, triggers: [] }, theme: { mode: 'light', accent: 'blue' } } })); } catch (e) {}
   });
-  const asked = { beauty: [], food: [] };
+  const asked = { beauty: [], food: [], searches: [] };
   await context.route('https://world.openbeautyfacts.org/**', (route) => {
-    const code = (route.request().url().match(/product\/(\d+)/) || [])[1];
+    const url = route.request().url();
+    if (url.includes('search.pl')) {
+      asked.searches.push(new URL(url).searchParams.get('search_terms'));
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ products: Object.entries(SEARCH).map(([code, p]) => ({ code, ...p })) }) });
+    }
+    const code = (url.match(/product\/(\d+)/) || [])[1];
     asked.beauty.push(code);
     const product = BEAUTY[code];
     route.fulfill({ status: product ? 200 : 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(product ? { status: 1, code, product: { code, ...product } } : { status: 0, code }) });
@@ -45,6 +60,9 @@ const BEAUTY = {
   await page.goto(BASE + '#/beauty/0000000000017');
   await page.waitForTimeout(600);
   ok('off: a beauty address falls back to the search screen', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1 && asked.beauty.length === 0);
+  await page.goto(BASE + '#/beauty-list/lotions');
+  await page.waitForTimeout(400);
+  ok('off: a beauty list address falls back to the search screen', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1 && (await page.locator('.cat-tile').count()) === 32);
   await page.goto(BASE + '#/beauty-label/0000000000017');
   await page.waitForTimeout(400);
   ok('off: the beauty editor address falls back too', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
@@ -62,8 +80,8 @@ const BEAUTY = {
   ok('on: the food home screen under it is unchanged', (await page.locator('.cat-tile').count()) === 32 && (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
   await shot('home-food');
   await page.locator('.b-switch button', { hasText: 'Beauty' }).click();
-  await page.getByRole('heading', { name: 'Beauty', level: 1 }).waitFor();
-  ok('on: Beauty shows the beauty home', (await pressed()) === 'Beauty' && (await page.locator('.cat-tile').count()) === 0);
+  await page.getByRole('heading', { name: 'Beauty', level: 2 }).waitFor();
+  ok('on: Beauty shows the beauty home, with its ten kinds of product', (await pressed()) === 'Beauty' && (await page.locator('.b-tile').count()) === 10 && (await page.locator('.cat-tile', { hasText: /^Yogurt$/ }).count()) === 0);
   await page.reload();
   await page.locator('.b-switch').waitFor();
   ok('on: the switch remembers where it was left', (await pressed()) === 'Beauty');
@@ -175,6 +193,47 @@ const BEAUTY = {
   await page.getByRole('button', { name: 'Save and score' }).click();
   await page.getByText('Safety score').waitFor({ timeout: 8000 });
   ok('a product with no barcode is saved and scored', /#\/beauty\/new-\d+$/.test(page.url()) && /\b95\b/.test(await text()));
+
+  // ---- Lists by kind of product, and better options ----
+  const names = () => page.locator('.list-item .product-name').allInnerTexts();
+  await page.goto(BASE);
+  await page.locator('.b-tile', { hasText: 'Body lotions and creams' }).click();
+  await page.locator('.list-item').first().waitFor({ timeout: 15000 });
+  const lotions = await names();
+  ok('a kind of product: searched for by its words', asked.searches.includes('lotion') && asked.searches.includes('body cream'), asked.searches.join(', '));
+  ok('a kind of product: best first, with the person\'s own product among them', lotions.join(' > ') === 'Fragrance-Free Daily Lotion > Daily Hand Cream > Wool Wax Hand Cream > Shea Body Cream > Daily Moisture Body Lotion', lotions.join(' > '));
+  const listText = await text();
+  ok('a kind of product: other kinds are kept out, and what cannot be ranked is counted', !/Sunscreen Lotion/.test(listText) && !/Night Lotion/.test(listText) && /1 had none/.test(listText));
+  ok('a kind of product: a rule-book flag shows in the list', /Flag: EU/.test(await page.locator('.list-item').last().innerText()));
+  await shot('list');
+  asked.beauty.length = 0;
+  await page.locator('.list-item').first().click();
+  await page.getByText('Safety score').waitFor({ timeout: 8000 });
+  ok('opening a product from the list does not ask the database again', asked.beauty.length === 0 && /Fragrance-Free Daily Lotion/.test(await text()) && /\b100\b/.test(await text()));
+  await page.goBack();
+  await page.locator('.list-item').first().waitFor({ timeout: 8000 });
+
+  await page.evaluate(() => { const k = 'family-food-scanner.beauty.v1'; const s = JSON.parse(localStorage.getItem(k)); s.settings = { ...s.settings, allergies: ['lanolin'] }; localStorage.setItem(k, JSON.stringify(s)); });
+  await page.reload();
+  await page.locator('.list-item').first().waitFor({ timeout: 15000 });
+  const kept = await page.locator('.card.flush').first().locator('.product-name').allInnerTexts();
+  ok('with a known allergy: products that list it are left out, counted and still there to look through', !kept.includes('Wool Wax Hand Cream') && /1 left out for your allergies/.test(await text()) && (await page.locator('.left-out .list-item').count()) === 1);
+
+  await lookUp('0000000000017');
+  await page.getByText('Safety score').waitFor({ timeout: 15000 });
+  await page.getByRole('button', { name: /See better options/ }).click();
+  await page.getByRole('heading', { name: 'Better options' }).waitFor({ timeout: 8000 });
+  await page.locator('.list-item').first().waitFor({ timeout: 15000 });
+  const better = await text();
+  ok('better options: the same kind of product, best first, saying where this one stands', /Body lotions and creams/.test(better) && /number 4 of 4/.test(better) && (await names())[0] === 'Fragrance-Free Daily Lotion', (better.match(/number \d+ of \d+/) || [''])[0]);
+  await shot('better');
+
+  await page.goto(BASE);
+  await page.getByLabel('Beauty product to search for').fill('sunscreen');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.locator('.list-item').first().waitFor({ timeout: 15000 });
+  ok('searching for words lists what was found, of any kind, best first', asked.searches.includes('sunscreen') && /Results for "sunscreen"/.test(await text()) && (await names()).includes('Sunscreen Lotion SPF 30'));
+  await page.evaluate(() => { const k = 'family-food-scanner.beauty.v1'; const s = JSON.parse(localStorage.getItem(k)); s.settings = { ...s.settings, allergies: [] }; localStorage.setItem(k, JSON.stringify(s)); });
 
   // ---- A scan in the Food section still finds a cosmetic ----
   await page.goto(BASE);

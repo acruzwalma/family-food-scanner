@@ -43,3 +43,25 @@ export async function fetchBeautyProduct(barcode, signal) {
   if (found || code.length !== 12) return found;
   return tryCode(`0${code}`); // US 12-digit codes are sometimes stored with a leading zero
 }
+
+const SEARCH_FIELDS = ['code', 'product_name', 'product_name_en', 'brands', 'quantity', 'image_front_small_url', 'ingredients_text', 'ingredients_text_en'].join(',');
+// How many products one search brings back. The most-scanned come first.
+export const SEARCH_SIZE = 100;
+
+/** US products matching the words typed, the most-scanned first. Products without a name are dropped. */
+export async function searchBeauty(words, signal) {
+  const params = new URLSearchParams({
+    search_terms: words, tagtype_0: 'countries', tag_contains_0: 'contains', tag_0: 'united-states',
+    action: 'process', json: '1', page_size: String(SEARCH_SIZE), sort_by: 'unique_scans_n', fields: SEARCH_FIELDS,
+  });
+  const data = await getJson(`${BASE}/cgi/search.pl?${params}`, signal);
+  return ((data && data.products) || []).filter((p) => p.code && (p.product_name || p.product_name_en)).map(normalizeBeauty);
+}
+
+/** Several searches as one list, each product once. One search failing does not lose the others. */
+export async function searchBeautyAll(terms, signal) {
+  const results = await Promise.allSettled(terms.map((t) => searchBeauty(t, signal)));
+  if (results.every((r) => r.status === 'rejected')) throw results[0].reason;
+  const seen = new Set();
+  return results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).filter((p) => !seen.has(p.code) && seen.add(p.code));
+}

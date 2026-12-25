@@ -116,7 +116,7 @@ export const USE_WORDS = [
   { use: 'leaveOn', pattern: /leave[- ]in/ },
   { use: 'sprayPowder', pattern: /\b(spray|mist|aerosol)\b|\bloose powder\b|\bbaby powder\b|\bbody powder\b|\bdry shampoo\b/ },
   { use: 'rinseOff', pattern: /shampoo|conditioner|body ?wash|face ?wash|hand ?wash|\bwash\b|cleanser|cleansing|\bsoap\b|shower|bubble bath|\bscrub\b|shav(e|ing) (cream|gel|foam)|rinse/ },
-  { use: 'leaveOn', pattern: /lotion|cream|moisturi[sz]er|sunscreen|sunblock|\bspf\b|serum|deodorant|antiperspirant|ointment|\bbalm\b|\bbutter\b|foundation|mascara|primer|concealer|toner|essence|wipes?\b|diaper|nappy|\bpaste\b|\bgel\b|\boil\b/ },
+  { use: 'leaveOn', pattern: /lotion|cream|moisturi[sz]er|sunscreen|sunblock|\bspf\b|serum|deodorant|antiperspirant|ointment|\bbalm\b|\bbutter\b|foundation|mascara|primer|concealer|eye ?liner|eye ?shadow|\bblush\b|bronzer|highlighter|toner|essence|wipes?\b|diaper|nappy|\bpaste\b|\bgel\b|\boil\b/ },
 ];
 // Products that carry a "Drug Facts" panel, and the active ingredient that panel must name.
 export const NEEDS_ACTIVE = [

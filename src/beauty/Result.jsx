@@ -7,6 +7,7 @@ import { scoreBeauty, beautyBanners } from './score.js';
 import { USES } from './rules.js';
 import { useBeauty, saveBeauty, recallBeauty, rememberBeauty } from './state.js';
 import { activesToText } from './actives.js';
+import { kindOf } from './kinds.js';
 import './beauty.css';
 
 const USE_CHOICES = [
@@ -149,6 +150,7 @@ export function BeautyResult({ code }) {
   }
 
   const { score, band, rows, flags, notes, parts } = result;
+  const kind = kindOf(product.name);
   const unsure = result.state !== 'ok';
   return (
     <div class="screen">
@@ -184,6 +186,8 @@ export function BeautyResult({ code }) {
         <span><span class="muted small">How it is used</span><b>{USES[result.use].label}</b></span>
         <button class="btn quiet" onClick={() => setAsking(true)}>Change</button>
       </div>
+
+      {kind && <button class="btn primary block healthier" onClick={() => go(`/beauty-list/${kind.id}?from=${code}`)}>See better options ›</button>}
 
       <div class="card why" id="why-safety">
         <h2>Why it scores {score}</h2>

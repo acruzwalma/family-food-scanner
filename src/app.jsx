@@ -12,6 +12,7 @@ import { SectionSwitch, BeautyHome, Preview } from './beauty/Home.jsx';
 import { BeautyResult } from './beauty/Result.jsx';
 import { Find } from './beauty/Find.jsx';
 import { BeautyLabel } from './beauty/Label.jsx';
+import { BeautyList } from './beauty/List.jsx';
 
 function Screens() {
   const { settings } = useStore();
@@ -30,11 +31,15 @@ function Screens() {
   const beautyProduct = beauty.on && path.match(/^\/beauty\/([\w-]+)$/);
   const beautyLabel = beauty.on && path.match(/^\/beauty-label\/([\w-]+)$/);
   const find = beauty.on && path.match(/^\/find\/(\d+)$/);
+  const beautyList = beauty.on && path.match(/^\/beauty-list\/([\w-]+)$/);
+  const beautySearch = beauty.on && path === '/beauty-search' && (params.get('q') || '').trim();
   const preview = path.match(/^\/preview\/(beauty|off)$/);
   if (preview) { screen = <Preview key={preview[1]} on={preview[1] === 'beauty'} />; nav = false; }
   else if (beautyProduct) screen = <BeautyResult key={beautyProduct[1]} code={beautyProduct[1]} />;
   else if (beautyLabel) { screen = <BeautyLabel key={beautyLabel[1]} code={beautyLabel[1]} focus={params.get('focus') || ''} />; nav = false; }
   else if (find) { screen = <Find key={find[1]} code={find[1]} />; nav = false; }
+  else if (beautyList) screen = <BeautyList key={beautyList[1]} kindId={beautyList[1]} from={params.get('from') || ''} />;
+  else if (beautySearch) screen = <BeautyList key={beautySearch} query={beautySearch} />;
   else if (product) screen = <Result key={product[1]} code={product[1]} lead={params.get('lead') === 'protein' ? 'protein' : 'health'} />;
   else if (label) { screen = <Label key={label[1]} code={label[1]} />; nav = false; }
   else if (path === '/scan') screen = <Scan />;

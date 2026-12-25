@@ -31,7 +31,7 @@ Set `BASE` to check the live site instead of the local build (every script but `
 | `repeats.cjs` | Repeats of one product folded together in a list | |
 | `similar.cjs` | "See healthier options" | product codes, below |
 | `treenut.cjs` | The tree-nut allergen | product codes, below |
-| `beauty.cjs` | The beauty section: hidden until switched on, the home screen switch, which section a barcode goes to, the product page, the label editor | `beauty-label.png`, a drawn label kept beside it |
+| `beauty.cjs` | The beauty section: hidden until switched on, the home screen switch, which section a barcode goes to, the product page, the label editor, the lists and better options | `beauty-label.png`, a drawn label kept beside it |
 
 ```bash
 EXTRUDED=0016000275263 RICE=0017400106959 HUMMUS=0040822020114 BAR=0722252660046 OATS=0003000001020 SPORTS=0052000135176 node checks/similar.cjs

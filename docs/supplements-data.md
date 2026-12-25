@@ -138,10 +138,10 @@ data files in step 5, each with its source and date.
 
 | Table | State |
 |---|---|
-| Daily values, current | Read at FDA |
-| Daily values, older set | Inferred from labels; to be read at source |
+| Daily values, current: adults and children 4 and over, children 1 to 3, infants, pregnancy | Read at FDA |
+| Daily values, older set | Inferred from labels; to be read in the 2016 federal rule that replaced them |
 | US upper limits: adults, children by age band, infants, pregnancy | Read at NIH |
-| EU upper limits: adults and children | Mostly read in the EU opinions; zinc, iodine, magnesium and niacin only as quoted by reviews; children's zinc, copper and niacin missing |
+| EU upper limits: adults and children | Read in the EU opinions and in the agency's own summary (version 11, August 2025) |
 | Unit conversions (IU to micrograms, folate equivalents, vitamin A activity, vitamin E forms) | Read at NIH |
 | Flagged ingredients with all their names | FDA's directory read; the full table is to be built |
 | Evidence grades and "what it is used for" write-ups | A first draft of 45 write-ups is in `docs/supplements-uses.md` |
@@ -176,4 +176,4 @@ public; the herbal ones rest on NIH's topic fact sheets and on the studies in th
 
 - Coverage measured on the family's own products, once the owner supplies the list.
 - The owner's read of the write-ups.
-- The older daily values and the remaining EU limits, read at source.
+- The older daily values, read at source.

@@ -78,6 +78,7 @@ Three different numbers get confused:
 | Finding | Source | Strength | Checked |
 |---|---|---|---|
 | US Daily Values, read from FDA's page: vitamin A 900 mcg RAE; C 90 mg; D 20 mcg; E 15 mg; K 120 mcg; thiamin 1.2 mg; riboflavin 1.3 mg; niacin 16 mg NE; B6 1.7 mg; folate 400 mcg DFE; B12 2.4 mcg; biotin 30 mcg; pantothenic acid 5 mg; choline 550 mg; calcium 1,300 mg; iron 18 mg; magnesium 420 mg; zinc 11 mg; iodine 150 mcg; selenium 55 mcg; copper 0.9 mg; manganese 2.3 mg; chromium 35 mcg; molybdenum 45 mcg; potassium 4,700 mg. | [FDA, Daily Value on the Nutrition and Supplement Facts Labels](https://www.fda.gov/food/nutrition-facts-label/daily-value-nutrition-and-supplement-facts-labels) (page dated 5 Mar 2024) | Strong | [Page] |
+| FDA also sets daily values for three other groups, used on products made for them. A few examples, in the order infants / children 1 to 3 / pregnancy and breastfeeding: vitamin A 500 / 300 / 1,300 mcg; vitamin D 10 / 15 / 15 mcg; iron 11 / 7 / 27 mg; zinc 3 / 3 / 13 mg; iodine 130 / 90 / 290 mcg; folate 80 / 150 / 600 mcg DFE. | [FDA, questions and answers for industry on the label rule](https://www.fda.gov/media/99069/download) | Strong | [Page] |
 | US law sets **no maximum** dose: "there are no laws or regulations that limit the serving size of a dietary supplement or the amount of a dietary ingredient that can be in a serving". | [FDA, Questions and Answers on Dietary Supplements](https://www.fda.gov/food/information-consumers-using-dietary-supplements/questions-and-answers-dietary-supplements) (27 Aug 2026) | Strong | [Page] |
 | EU law says maximum amounts for vitamins and minerals in supplements "shall be set", taking account of upper safe levels and intake from other foods. The directive as consolidated to November 2025 still contains no such figures; countries set their own. | [EU Directive 2002/46/EC](https://eur-lex.europa.eu/eli/dir/2002/46/2025-11-26/eng), Article 5 | Strong | [Page] |
 | **Going over 100% of the Daily Value is normal, not a warning sign.** In 288 US multivitamins for ages 1 to 3, the share above 100% DV was 99% for biotin and B12, 94% for vitamin E, 93% for folic acid, 83% for vitamin C. For 12 of 18 nutrients, most adult multivitamins are labelled at or above the recommended intake. | Children: [DOI](https://doi.org/10.1016/j.jand.2021.10.019); adults: Andrews 2017, [DOI](https://doi.org/10.3945/ajcn.116.134544) | Strong | [Full text] / [Abstract] |
@@ -90,8 +91,8 @@ Three different numbers get confused:
 
 ### Upper limits for adults: Europe and the US disagree
 
-EU values were read in the European Food Safety Authority's own opinions, or (where marked) as quoted
-by a published review. US values were read on the NIH Office of Dietary Supplements fact sheets,
+EU values were read in the European Food Safety Authority's own opinions and in its summary of all
+its upper limits ([version 11, August 2025](https://www.efsa.europa.eu/sites/default/files/2024-05/ul-summary-report.pdf)). US values were read on the NIH Office of Dietary Supplements fact sheets,
 which reproduce the limits set by the US National Academies; the Academies' original reports were
 not opened.
 
@@ -107,13 +108,13 @@ not opened.
 | Iron | No limit; "safe level" 40 mg (2024) | 45 mg | Total | Stomach and gut effects | EU [Full text]; US [Page] |
 | Manganese | No limit; "safe level" 8 mg (2023) | 11 mg | Total | Nerve toxicity | EU [Full text]; US [Page] |
 | Calcium | 2,500 mg (2012) | 2,500 mg (2,000 mg from age 51) | Total | Kidney stones, high blood calcium | EU [Abstract]; US [Page] |
-| Zinc | 25 mg | 40 mg | Total | Copper deficiency | EU quoted by a review; US [Page] |
+| Zinc | 25 mg | 40 mg | Total | Copper deficiency | [Page] |
 | Copper | 5 mg | 10 mg | Total | Liver | EU [Full text]; US [Page] |
-| Iodine | 600 mcg | 1,100 mcg | Total | Thyroid changes | EU quoted by a review; US [Page] |
-| Magnesium | 250 mg | 350 mg | Supplements and medicines only, not food | Diarrhoea | EU quoted by a review; US [Page] |
-| Niacin | Nicotinic acid 10 mg; nicotinamide 900 mg | 35 mg | US: supplements only | Flushing | EU quoted by a review; US [Page] |
-| Vitamin C | No limit | 2,000 mg | Total | Diarrhoea, stomach upset | EU [Summary]; US [Page] |
-| Vitamin K, B12, biotin | No limit | No limit ("low potential for toxicity") | — | No harm defined | EU [Summary]; US [Page] |
+| Iodine | 600 mcg | 1,100 mcg | Total | Thyroid changes | [Page] |
+| Magnesium | 250 mg | 350 mg | Supplements and medicines only, not food | Diarrhoea | [Page] |
+| Niacin | Nicotinic acid 10 mg; nicotinamide 900 mg | 35 mg | US: supplements only | Flushing | [Page] |
+| Vitamin C | No limit | 2,000 mg | Total | Diarrhoea, stomach upset | [Page] |
+| Vitamin K, B12, biotin | No limit | No limit ("low potential for toxicity") | — | No harm defined | [Page] |
 
 In pregnancy the US limits are the same as for other adults of the same age. US advice on vitamin A:
 women "who are or might be pregnant" should not take "more than 3,000 mcg RAE [10,000 IU] daily" from
@@ -158,17 +159,17 @@ US values are from the NIH fact sheets above, [Page].
 | Vitamin A, preformed (mcg) | 800 / 1,100 / 1,500 / 2,000 / 2,600 | 600 / 900 / 1,700 / 2,800 | [Full text] |
 | Vitamin D (mcg) | 50 for ages 1–10; 100 for 11–17 | 63 / 75 / 100 / 100 | [Full text] |
 | Vitamin E (mg) | 100 / 120 / 160 / 220 / 260 | 200 / 300 / 600 / 800 | [Abstract] |
-| Vitamin C (mg) | none | 400 / 650 / 1,200 / 1,800 | [Summary] |
+| Vitamin C (mg) | none | 400 / 650 / 1,200 / 1,800 | [Page] |
 | Vitamin B6 (mg) | 3.2 / 4.5 / 6.1 / 8.6 / 10.7 | 30 / 40 / 60 / 80 | [Full text] |
-| Niacin (mg) | not retrieved | 10 / 15 / 20 / 30 (supplements only) | — |
+| Niacin (mg) | nicotinic acid 2 / 3 / 4 / 6 / 8; nicotinamide 150 / 220 / 350 / 500 / 700 | 10 / 15 / 20 / 30 (supplements only) | [Page] |
 | Folic acid (mcg) | 200 / 300 / 400 / 600 / 800 | 300 / 400 / 600 / 800 | [Full text] |
 | Calcium (mg) | none set for children | 2,500 / 2,500 / 3,000 / 3,000 | [Abstract] |
 | Iron (mg) | "safe levels" 10 / 15 / 20 / 30 / 35 | 40 / 40 / 40 / 45 | [Full text] |
-| Zinc (mg) | not retrieved | 7 / 12 / 23 / 34 | — |
+| Zinc (mg) | 7 / 10 / 13 / 18 / 22 | 7 / 12 / 23 / 34 | [Page] |
 | Selenium (mcg) | 70 / 95 / 130 / 180 / 230 | 90 / 150 / 280 / 400 | [Full text] |
-| Iodine (mcg) | 200 / 250 / 300 / 450 / 500 | 200 / 300 / 600 / 900 | Quoted by a review |
-| Magnesium, from supplements (mg) | 250 from age 4 ([Summary]) | 65 / 110 / 350 / 350 | [Summary] |
-| Copper (mg) | not retrieved | 1 / 3 / 5 / 8 | — |
+| Iodine (mcg) | 200 / 250 / 300 / 450 / 500 | 200 / 300 / 600 / 900 | [Page] |
+| Magnesium, from supplements (mg) | none at 1–3; 250 from age 4 | 65 / 110 / 350 / 350 | [Page] |
+| Copper (mg) | 1 / 2 / 3 / 4 / 4 | 1 / 3 / 5 / 8 | [Page] |
 | Manganese (mg) | "safe levels" 4 at 1–2, 5 at 3–6, 6 at 7–13, 7 at 14–17 | 2 / 3 / 6 / 9 | [Full text] |
 
 ### Where high doses have caused harm
@@ -489,8 +490,6 @@ system, or an independent testing seal, is real extra information; "made in a GM
   Topic 5 rest on the published reports of the US liver-injury registry instead.
 - **The US National Academies' original reports** that set the US limits were not opened. The US
   figures were read on the NIH fact sheets, which reproduce them.
-- **EU limits for zinc, iodine, magnesium and niacin** are quoted from published reviews, not read
-  in the original EU opinions. EU children's limits for zinc, copper and niacin were not retrieved.
 - **What each testing seal checks** comes from search summaries of the programs' own pages, not from
   their published standards. The number of banned substances NSF screens for is quoted differently
   on different pages.

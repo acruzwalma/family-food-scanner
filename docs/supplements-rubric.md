@@ -158,6 +158,33 @@ The five grades: **proven for a specific group**, **some evidence**, **mixed or 
 evidence of no benefit**, **evidence of harm**. An ingredient not yet looked at says "not graded".
 The line grades the ingredient, never the product, and tapping it shows who the evidence is about.
 
+### The "what it is used for" card (asked for by the owner, proposed)
+
+The one-line evidence grade above becomes the summary of a short write-up for each ingredient,
+opened with a tap. It is the same for every product containing that ingredient.
+
+| Part | What it says | Where it comes from |
+|---|---|---|
+| What it is | One or two sentences: what the substance is and what the body uses it for | NIH fact sheets |
+| People take it for | What labels commonly claim. Marked as claims, not findings | The labels themselves |
+| Proven to help | A use backed by a top-grade recommendation or large trials, always with the group it applies to | Topic 8, graded "proven for a specific group" |
+| May help | A use with some supporting trials, or one a guideline "suggests" | Topic 8, graded "some evidence" |
+| Tested, did not help | A use that large trials or a strong review found no benefit for | Topic 8, graded "good evidence of no benefit" |
+| Not yet clear | A popular use with only small or low-quality studies | Topic 8, graded "mixed or weak" |
+| Worth knowing | The upper limit, and any note from the table below | Topics 1, 5 and 6 |
+
+Rules for the wording:
+
+- It describes what studies found in a named group of people. It never says "you should" or "take".
+- Every line carries its source and the write-up carries a date.
+- A use with no retrieved source is not written. An ingredient not yet covered says so.
+- It ends: "About the ingredient, not this product. A product may hold a different amount or form
+  than the studies used. Not medical advice."
+- A product with several ingredients shows the card for its main ones, three at most.
+
+Writing these is step 3 work: about 40 ingredients for the first version, vitamins and minerals
+first (decision 10). A mock-up was shown to the owner on 25 December 2026.
+
 ### Notes shown to everyone (decisions 3 and 8)
 
 These inform; none tells anyone what to do. Each one is a statement of fact with its source one tap
@@ -408,3 +435,7 @@ hand from each label.
    *Suggested: approve it.*
 8. **Personal settings as banners** that do not change the number, as for food allergens and beauty.
    *Suggested: approve it.*
+9. **The "what it is used for" card.** *Suggested: add it as described above, with the heading
+   "What it is used for" and the four findings "Proven to help", "May help", "Tested, did not help"
+   and "Not yet clear". Whether to include the "People take it for" row, which repeats label claims,
+   is the owner's call.*

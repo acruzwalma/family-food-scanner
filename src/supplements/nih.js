@@ -20,6 +20,15 @@ export function audienceOf(label) {
   return 'adult';
 }
 
+/**
+ * Is this a children's product? NIH names children for many products made for adults and children
+ * alike. One sold for children names no adults, or names children under 4.
+ */
+export function isForChildren(label) {
+  const groups = (label.targetGroups || []).join(' | ');
+  return /infant|less than 4/i.test(groups) || (/children/i.test(groups) && !/adult|senior|women|\bmen\b/i.test(groups));
+}
+
 /** The serving the panel is written for: the fullest one, and how many times a day at most. */
 function servingOf(label) {
   const sizes = label.servingSizes || [];
@@ -41,6 +50,9 @@ function rowOf(row, serving) {
   // "NP" is the database's mark for "not present on the label": the amount is not given.
   const given = pick && pick.unit !== 'NP' && pick.quantity !== null && pick.quantity !== undefined;
   const out = { name: squash(row.name), amount: given ? pick.quantity : null, unit: given ? (UNITS[pick.unit] || pick.unit || '') : '' };
+  // The percent of the Daily Value printed beside the amount, kept so the two can be checked against each other.
+  const percent = given && pick.dailyValueTargetGroup && pick.dailyValueTargetGroup[0] ? pick.dailyValueTargetGroup[0].percent : null;
+  if (typeof percent === 'number' && percent > 0) out.percent = percent;
   if (row.ingredientGroup && row.ingredientGroup !== row.name) out.group = row.ingredientGroup;
   const forms = (row.forms || []).map((f) => squash(f.name)).filter(Boolean);
   if (forms.length) out.forms = forms;
@@ -75,6 +87,7 @@ export function fromNihLabel(label) {
     offMarket: Boolean(label.offMarket),
     form: (label.physicalState || {}).langualCodeDescription || '',
     audience: audienceOf(label),
+    forChildren: isForChildren(label),
     serving: serving.quantity ? `${serving.quantity} ${squash(serving.unit)}` : '',
     perDay: serving.perDay,
     facts: (label.ingredientRows || []).filter((row) => !PANEL_LINES.test(squash(row.name))).map((row) => rowOf(row, serving)),

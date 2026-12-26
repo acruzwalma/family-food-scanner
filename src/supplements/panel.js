@@ -323,6 +323,20 @@ function inDailyValueUnit(row, key) {
 }
 
 /**
+ * What a row's amount works out to as a percent of today's Daily Value, with the figures behind it,
+ * or null when the row is not a vitamin or mineral with a Daily Value.
+ */
+export function worksOut(row, audience = 'adult') {
+  const group = audience in DAILY_VALUES.zinc ? audience : 'adult';
+  const fact = { name: String(row.name || '').replace(/\([^)]*\)?/g, ' ').trim(), group: row.group, amount: row.amount, unit: row.unit };
+  const key = dailyValueKey(fact);
+  if (!key || row.amount === null || row.amount === undefined || row.amount === '') return null;
+  const value = inDailyValueUnit({ ...row, name: String(row.name || '') }, key);
+  const dailyValue = DAILY_VALUES[key][group];
+  return value === null || !dailyValue ? null : { key, value, dailyValue, unit: DAILY_VALUES[key].unit, percent: (value / dailyValue) * 100 };
+}
+
+/**
  * Looks each row over and returns the same rows with a `check` on those worth a second look:
  * a percent that does not go with the amount, a vitamin with no unit, an amount far over the limit.
  * Nothing is changed: the person decides.

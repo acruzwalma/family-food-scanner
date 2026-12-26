@@ -1,6 +1,7 @@
 // The supplements side of the home screen, and the address that turns the section on for a phone.
-import { useEffect } from 'preact/hooks';
-import { ScoreChip, Pencil } from '../ui.jsx';
+import { useEffect, useState } from 'preact/hooks';
+import { ScoreChip, Pencil, Help } from '../ui.jsx';
+import { KINDS } from './kinds.js';
 import { go } from '../store.jsx';
 import { saveBeauty, loadBeauty } from '../beauty/state.js';
 import { useSupplements, saveSupplements } from './state.js';
@@ -9,6 +10,11 @@ import './supplements.css';
 
 export function SupplementsHome() {
   const { recent } = useSupplements();
+  const [text, setText] = useState('');
+  const search = (e) => {
+    e.preventDefault();
+    if (text.trim().length > 1) go(`/supplement-search?q=${encodeURIComponent(text.trim())}`);
+  };
   return (
     <div class="screen">
       <button class="btn primary block scan-big" onClick={() => go('/scan')}>
@@ -16,6 +22,17 @@ export function SupplementsHome() {
         Scan a barcode
       </button>
       <p class="muted" style={{ margin: '4px 0 14px' }}>Scan a vitamin, mineral, fish oil, probiotic or herbal product. The score comes from its Supplement Facts label.</p>
+      <div class="helped"><h1>Search</h1>
+        <Help label="How supplement search works"><p>Type a product or a brand, or tap a tile. Lists are in order of score, highest first.</p><p>A tile shows well-known products the NIH label database holds. A search looks through the whole of that database, for products still on sale.</p><p>A higher score means less of concern was found on the label. It does not mean the product works better.</p></Help>
+      </div>
+      <form class="row" style={{ margin: '8px 0 12px' }} onSubmit={search}>
+        <input type="search" placeholder="Vitamin D, a brand…" enterkeyhint="search" aria-label="Supplement to search for" value={text} onInput={(e) => setText(e.currentTarget.value)} />
+        <button class="btn primary">Search</button>
+      </form>
+      <h2 style={{ margin: '14px 0 8px' }}>Supplements</h2>
+      <div class="cat-grid">
+        {KINDS.map((k) => <button class="cat-tile s-tile" onClick={() => go(`/supplement-list/${k.id}`)}>{k.label}</button>)}
+      </div>
       {recent.length > 0 && (
         <>
           <h2 style={{ margin: '14px 0 8px' }}>Recently opened</h2>

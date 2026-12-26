@@ -18,8 +18,12 @@ phone the address ending `#/preview/supplements` turns it on, and `#/preview/sup
   rows, or typed by hand, with cross-checks that send the person back to the bottle. A product NIH
   does not hold can now be scored, a record can be corrected, and a product with no barcode added.
 
-Still to build: lists by kind of product and "better options", the Supplements settings and
-personal banners, "How current is this?" and the monthly watch. The evidence is in
+- slice 4, the lists: twelve kinds of product on the home screen, each with a list in order of
+  score; "better options" from a product page; a search of the NIH database by name; and a guard
+  that leaves a database record unscored when one of its figures cannot be right.
+
+Still to build: the Supplements settings and personal banners, "How current is this?" and the
+monthly watch, which should also refresh the catalogue behind the lists. The evidence is in
 `docs/supplements-evidence.md`, the scoring rules in `docs/supplements-rubric.md`, the data findings
 in `docs/supplements-data.md`, the "what it is used for" write-ups in `docs/supplements-uses.md` and
 the approved screens in `docs/supplements-screens.md`.

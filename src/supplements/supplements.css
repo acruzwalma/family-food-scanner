@@ -86,3 +86,9 @@
 .s-seals { display: grid; gap: 2px; margin-top: 2px; }
 .s-read-note { margin: 0; font-size: 0.92rem; background: var(--note-bg); border-left: 4px solid var(--accent); }
 .s-row-edit .field-doubt { margin-top: 8px; }
+
+/* Lists */
+.s-tile { text-align: left; }
+.s-stands { margin: 0 0 10px; background: var(--note-bg); border-left: 4px solid var(--accent); font-size: 0.95rem; }
+.list-item.s-mine { background: var(--accent-soft); }
+.s-suspect { margin: 0; padding-left: 18px; display: grid; gap: 6px; }

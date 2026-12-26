@@ -5,6 +5,7 @@
 // It rates the product in the bottle. It never says whether anyone should take it, and 100 never
 // means "safe": it means nothing of concern was found on the label.
 import { dailyAmounts, namedAmount, hiddenBlends, everyRow, wordsOf, toMcg } from './facts.js';
+import { suspectFigures } from './suspect.js';
 import {
   BANDS, POINTS, CEILINGS, LASTING, COMFORT, NICOTINAMIDE_EU, RULED_AGAINST, WARNED, RED_YEAST_RICE, GREEN_TEA_EXTRACT, EGCG, EGCG_LIMIT,
   GREEN_TEA_MAIN, CAFFEINE, CAFFEINE_A_DAY, HARMFUL_STIMULANTS, RISKY_KINDS, LABEL_RECORD_KINDS, SEALS, COLOURS, SLOW_RELEASE,
@@ -54,7 +55,8 @@ function isEyeFormula(amounts, product) {
 
 /**
  * Scores one product. Returns:
- *   state   'scored', or 'none' when there is no Supplement Facts panel to go on
+ *   state   'scored'; 'none' when there is no Supplement Facts panel to go on; or 'suspect' when a
+ *           database record holds a figure that cannot be right (see suspect.js), listed in `suspect`
  *   score   0 to 100, with its band
  *   rows    what took points off: { part, label, detail, points }
  *   flags   what a regulator has acted on, to show at the top of the page
@@ -242,6 +244,13 @@ export function scoreSupplement(product) {
   if (amounts.biotin && amounts.biotin.amount >= BIOTIN_NOTE.firm) notes.add('biotinHigh');
   else if (amounts.biotin && amounts.biotin.amount >= BIOTIN_NOTE.soft) notes.add('biotin');
   if (epaDha.stated && epaDha.mg > FISH_OIL_NOTE) notes.add('fishOil');
+
+  // A database record with a figure that cannot be right is not scored. What the person entered
+  // from the bottle is taken as they gave it: the editor has already asked them to check.
+  const suspect = product.source === 'label' ? [] : suspectFigures(product, amounts);
+  if (suspect.length) {
+    return { state: 'suspect', score: null, band: null, fixed: false, suspect, seal, kind, rows: [], flags, notes: ['notAdvice'], ceiling: null, eyeFormula: false, amounts, doubts };
+  }
 
   const total = rows.reduce((sum, row) => sum + row.points, 0);
   const score = Math.max(0, Math.min(ceiling, 100 - total));

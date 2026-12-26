@@ -111,7 +111,8 @@ export function usesFor(product, result = {}) {
   // Among the herbs and the like, those with a full write-up come before NIH's one-line summaries.
   const named = usesInName(product.name, Infinity);
   const rank = (id) => (named.includes(id) ? 0 : VITAMINS_AND_MINERALS.has(id) ? 3 : BRIEF.has(id) ? 2 : 1);
-  const ids = all.map((id, i) => [id, i]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(([id]) => id);
+  const place = (id, i) => (named.includes(id) ? named.indexOf(id) : i);
+  const ids = all.map((id, i) => [id, place(id, i)]).sort((x, y) => rank(x[0]) - rank(y[0]) || x[1] - y[1]).map(([id]) => id);
   const nutrients = all.filter((id) => VITAMINS_AND_MINERALS.has(id));
   const minerals = nutrients.filter((id) => MINERALS.has(id));
   const multi = MULTI_NAME.test(product.name || '') || (!ids.some((id) => named.includes(id)) && nutrients.length >= MULTI_FROM && minerals.length >= 2);
@@ -125,7 +126,10 @@ export function usesInName(name, most = 3) {
   const text = String(name || '');
   if (most === 3 && MULTI_NAME.test(text)) return ['multivitamins'];
   const loose = (pattern) => new RegExp(pattern.source.replace(/\^/g, '\\b'), 'i');
-  return [...NUTRIENTS.map(([id, p]) => [id, loose(p)]), ...OTHERS].filter(([, pattern]) => pattern.test(text)).map(([id]) => id).slice(0, most);
+  // In the order the name gives them: "Calcium 600 mg with Vitamin D3" is a calcium product first.
+  return [...NUTRIENTS.map(([id, p]) => [id, loose(p)]), ...OTHERS]
+    .map(([id, pattern]) => [id, text.search(pattern)]).filter(([, at]) => at >= 0)
+    .sort((a, b) => a[1] - b[1]).map(([id]) => id).slice(0, most);
 }
 
 /** A write-up's title without its brackets: "Niacin (vitamin B3)" is "Niacin". */

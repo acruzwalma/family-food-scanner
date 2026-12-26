@@ -53,7 +53,9 @@ The supplements section is hidden in the same way: `#/preview/supplements` turns
 `#/preview/supplements-off` turns it off, and `#/preview/off` turns both off. The owner decided on
 25 December 2026 that the supplements conversation adds its own entries to the switch, the scan
 routing and the app's addresses. The "what it is used for" write-ups are kept in
-`docs/supplements-uses.md`; after changing them run `node scripts/build-supplement-uses.mjs`.
+`docs/supplements-uses.md`; after changing them run `node scripts/build-supplement-uses.mjs`. The
+lists by kind come from a catalogue kept in the app, gathered from the two public databases by
+`node scripts/build-supplement-catalogue.mjs` (a few hundred requests; run it only to refresh).
 
 They may be worked on in separate conversations at the same time. Fetch the latest `main` before
 starting a piece of work and before pushing, and see "Two plans at once" in the supplements plan.

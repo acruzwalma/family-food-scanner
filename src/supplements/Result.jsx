@@ -2,7 +2,8 @@
 // did, and how its amounts compare with the Daily Value and the upper limits.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { go, recall } from '../store.jsx';
-import { TopBar, Spinner, ScoreRing, Help, EditCorner, EditButton } from '../ui.jsx';
+import { TopBar, Spinner, ScoreRing, Help, EditCorner, EditButton, Thumb } from '../ui.jsx';
+import { kindOf } from './kinds.js';
 import { fetchProduct } from '../lib/off.js';
 import { fetchSupplement } from './dsld.js';
 import { scoreSupplement } from './score.js';
@@ -196,7 +197,8 @@ export function SupplementResult({ code }) {
   // Remembered for the "Recently opened" list on the home screen.
   useEffect(() => {
     if (!product) return;
-    const entry = { code, name: product.name, brand: product.brand, score: result.score, at: Date.now() };
+    // The product itself is kept too, so that it takes its place in its kind's list.
+    const entry = { code, name: product.name, brand: product.brand, score: result.score, at: Date.now(), product };
     const { recent } = loadSupplements();
     if (recent[0] && recent[0].code === code && recent[0].score === entry.score) return;
     saveSupplements({ recent: withRecent(recent, entry) });
@@ -220,7 +222,7 @@ export function SupplementResult({ code }) {
   const edit = () => go(`/supplement-label/${code}`);
   const head = (
     <div class="product-head">
-      <div class="thumb empty" aria-hidden="true">💊</div>
+      {product.image ? <Thumb src={product.image} /> : <div class="thumb empty" aria-hidden="true">💊</div>}
       <div class="grow">
         <div class="product-name">{product.name || 'Unnamed product'}</div>
         <div class="muted small">{[product.brand, servingWords(product)].filter(Boolean).join(' · ')}</div>
@@ -238,7 +240,25 @@ export function SupplementResult({ code }) {
     );
   }
 
+  if (result.state === 'suspect') {
+    return (
+      <div class="screen"><TopBar title="Product" action={<EditCorner onClick={edit} />} />
+        {head}
+        <div class="card stack">
+          <p style={{ margin: 0, fontWeight: 700 }}>Not scored: a figure in the record cannot be right</p>
+          <ul class="s-suspect">{result.suspect.map((s) => <li>{s.text}.</li>)}</ul>
+          <p class="muted">The NIH database is typed in by hand from labels, and now and then a unit goes wrong, such as mg typed for mcg. The app does not guess: check the line against your bottle and correct it.</p>
+          <EditButton onClick={edit}>Check it against your bottle</EditButton>
+        </div>
+        {used && <Uses ids={used.main} also={used.also} unmatched={used.unmatched} uses={uses} />}
+        <FactsList product={product} />
+        <p class="small muted s-promise">From the label on file at the NIH Dietary Supplement Label Database. Not medical advice.</p>
+      </div>
+    );
+  }
+
   const { score, band, rows, flags, notes, seal, kind } = result;
+  const kind_ = kindOf(product, result);
   const has = (part) => rows.some((r) => r.part === part);
   const limited = amounts.filter((r) => r.tone !== 'plain');
   const good = [];
@@ -277,6 +297,8 @@ export function SupplementResult({ code }) {
         </button>
         <p class="small muted s-rates">Rates the product in the bottle, not whether you need it.</p>
       </div>
+
+      {kind_ && <button class="btn primary block healthier" onClick={() => go(`/supplement-list/${kind_.id}?from=${code}`)}>{score < 100 ? 'See better options ›' : 'See others of this kind ›'}</button>}
 
       {used && <Uses ids={used.main} also={used.also} unmatched={used.unmatched} uses={uses} />}
 

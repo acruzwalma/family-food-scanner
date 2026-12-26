@@ -1,6 +1,7 @@
 // The supplements section: hidden until switched on for a phone, the third entry in the home
 // screen switch, which section a scanned barcode goes to, the product page, the write-ups, and
-// the label editor reading a drawn Supplement Facts panel (supplement-label.png) on the device.
+// the label editor reading a drawn Supplement Facts panel (supplement-label.png) on the device,
+// and the lists by kind, "better options" and search.
 // The NIH label database, the food database and the beauty database are all played by canned
 // answers, so nothing checked here depends on what those hold today.
 const { chromium, devices } = require('playwright');
@@ -27,7 +28,12 @@ const LABELS = {
   ].map(([name, amount, unit]) => ({ name, ingredientGroup: name, forms: name === 'Vitamin A' ? [{ name: 'Retinyl Palmitate' }] : [], quantity: qty(amount, unit) })),
   { statements: [{ type: 'Seals/Symbols', notes: 'USP Dietary Supplement Verified' }], otheringredients: { ingredients: [{ name: 'Cellulose' }, { name: 'Titanium Dioxide' }] } }),
 };
-const BY_BARCODE = { '000000001011': ['100', '101'], '000000001028': ['102'], '000000001035': ['103'] };
+// A record with a slip in it: milligrams typed where the label says micrograms.
+LABELS[104] = label(104, '000000001066', 'Senior Multivitamin', [
+  { name: 'Vitamin A', ingredientGroup: 'Vitamin A', forms: [{ name: 'Retinyl Acetate' }], quantity: [{ servingSizeOrder: 1, servingSizeQuantity: 1, quantity: 1050, unit: 'mg', dailyValueTargetGroup: [{ percent: 117 }] }] },
+  { name: 'Vitamin C', ingredientGroup: 'Vitamin C', quantity: [{ servingSizeOrder: 1, servingSizeQuantity: 1, quantity: 120, unit: 'mg', dailyValueTargetGroup: [{ percent: 133 }] }] },
+]);
+const BY_BARCODE = { '000000001011': ['100', '101'], '000000001028': ['102'], '000000001035': ['103'], '000000001066': ['104'] };
 
 // What the food database holds: a vitamin NIH also has, a vitamin NIH does not have, and a food.
 const FOOD = {
@@ -54,7 +60,10 @@ const FOOD = {
     if (nihDown) return route.abort();
     if (url.includes('search-filter')) {
       const digits = (url.match(/q="(\d+)"/) || [])[1];
-      return json(route, 200, { hits: (BY_BARCODE[digits] || []).map((id) => ({ _id: id, _source: { entryDate: LABELS[id].entryDate, offMarket: LABELS[id].offMarket } })) });
+      // A search by words, not by barcode: every label still on sale whose name holds the first word.
+      const word = digits ? '' : (new URL(route.request().url()).searchParams.get('q') || '').split(' ')[0].toLowerCase();
+      const ids = digits ? BY_BARCODE[digits] || [] : Object.keys(LABELS).filter((id) => !LABELS[id].offMarket && LABELS[id].fullName.toLowerCase().includes(word));
+      return json(route, 200, { hits: ids.map((id) => ({ _id: id, _source: { entryDate: LABELS[id].entryDate, offMarket: LABELS[id].offMarket } })) });
     }
     const found = LABELS[(url.match(/label\/(\d+)/) || [])[1]];
     return found ? json(route, 200, found) : json(route, 404, {});
@@ -286,6 +295,65 @@ const FOOD = {
   await page.getByText('Recently opened').waitFor({ timeout: 8000 });
   const recent = await page.locator('.list-item .product-name').allInnerTexts();
   ok('home: products opened are listed, newest first, each once', recent[0] === 'Pre-Workout Powder Cherry' && recent.length === 5 && new Set(recent).size === 5 && recent.includes('Calm Daily Softgels') && recent.includes('Kids Zinc Drops'), recent.join(' > '));
+  // ---- A record with a figure that cannot be right ----
+  await page.goto(BASE + '#/supplement/0000000001066');
+  await page.getByText('Not scored: a figure in the record cannot be right').waitFor({ timeout: 15000 });
+  t = await text();
+  ok('a slip in the record: not scored, and the figure in doubt is named', (await page.locator('.score-ring').count()) === 0 && /1,050,000 mcg a day, 350 times the upper limit/.test(t) && /The app does not guess/.test(t), (t.match(/The record gives[^.]*\./) || [''])[0]);
+  await page.getByRole('button', { name: /Check it against your bottle/ }).click();
+  await page.locator('.s-row-edit .field-doubt').first().waitFor({ timeout: 8000 });
+  ok('a slip in the record: the editor opens on the record with that line queried', /works out at about 116,667% of the Daily Value, and this line says 117%/.test(await text()) && (await page.locator('.s-row-edit.s-queried').count()) === 1, (await page.locator('.s-row-edit .field-doubt').first().innerText()).slice(0, 120));
+  await page.getByLabel('Unit of ingredient 1', { exact: true }).selectOption('mcg');
+  await page.getByRole('button', { name: 'Save and score' }).click();
+  await scored();
+  ok('a slip in the record: put right from the bottle, it is scored', (await page.locator('.score-ring .value').innerText()) === '100' && /Your own version/.test(await text()), (await page.locator('.score-ring .value').innerText()));
+  await page.getByRole('button', { name: 'Edit label' }).click();
+  await page.getByRole('button', { name: 'Remove my version' }).click();
+  await page.getByText('Not scored: a figure in the record cannot be right').waitFor({ timeout: 8000 });
+  await page.goto(BASE + '#/search');
+
+  // ---- Lists by kind, better options, and search ----
+  ok('home: a search box and a tile for each of the 12 kinds', (await page.locator('.s-tile').count()) === 12 && (await page.getByLabel('Supplement to search for').count()) === 1);
+  await shot('home-tiles');
+  const nihBefore = asked.nih.length;
+  await page.locator('.s-tile', { hasText: 'Vitamin D' }).click();
+  await page.getByRole('heading', { name: 'Vitamin D', exact: true }).waitFor({ timeout: 8000 });
+  await page.locator('.list-item').first().waitFor({ timeout: 8000 });
+  const chips = (await page.locator('.list-item .chip.score').allInnerTexts()).map(Number);
+  ok('a kind: its list opens from the catalogue in the app, without asking any database', chips.length >= 8 && asked.nih.length === nihBefore, `${chips.length} products`);
+  ok('a kind: highest score first', chips.every((s, i) => i === 0 || chips[i - 1] >= s) && chips[0] > chips[chips.length - 1], chips.join(','));
+  ok('a kind: it says what the list is and what a score means', /highest score first/.test(await text()) && /Well-known products the NIH label database holds/.test(await text()) && /does not mean the product works better/.test(await text()));
+  ok('a kind: the product scanned earlier has joined its list', (await page.locator('.list-item', { hasText: 'Vitamin D3 250 mcg (10,000 IU)' }).count()) === 1);
+  await shot('list');
+  const firstName = await page.locator('.list-item .product-name').first().innerText();
+  await page.locator('.list-item').first().click();
+  await scored();
+  ok('a kind: a product opens at once with the score its row showed', (await page.locator('.score-ring .value').innerText()) === String(chips[0]) && (await text()).includes(firstName) && asked.nih.length === nihBefore, `${firstName}: ${await page.locator('.score-ring .value').innerText()}`);
+  await page.goto(BASE + '#/supplement/0000000001011');
+  await scored();
+  await page.getByRole('button', { name: /See better options/ }).click();
+  await page.getByRole('heading', { name: 'Better options' }).waitFor({ timeout: 8000 });
+  await page.locator('.list-item.s-mine').waitFor({ timeout: 8000 });
+  t = await text();
+  const higher = Number((t.match(/(\d+) of the \d+ others here scores? higher/) || [])[1]);
+  ok('better options: says how the product stands among its kind', /The one you were looking at scores 49/.test(t) && higher >= 5, (t.match(/The one you were.*?\./) || [''])[0] + ' ' + higher);
+  ok('better options: the product itself is marked in the list', (await page.locator('.list-item.s-mine').count()) === 1 && /the one you were looking at/.test(await page.locator('.list-item.s-mine').innerText()));
+  await shot('better-options');
+  await page.goto(BASE + '#/supplement/0000000001028');
+  await scored();
+  await page.getByRole('button', { name: /See better options/ }).click();
+  await page.locator('.list-item.s-mine').waitFor({ timeout: 8000 });
+  ok('better options: a risky product is compared with sports and weight-loss products', /Sports and weight loss/.test(await text()) && /Pre-workout/.test(await page.locator('.list-item.s-mine').innerText()));
+  await page.goto(BASE + '#/search');
+  await page.getByLabel('Supplement to search for').fill('vitamin');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await page.getByText('Results for "vitamin"').waitFor({ timeout: 15000 });
+  await page.locator('.list-item').first().waitFor({ timeout: 15000 });
+  const found = await page.locator('.list-item .product-name').allInnerTexts();
+  const foundScores = (await page.locator('.list-item .chip.score').allInnerTexts()).map(Number);
+  ok('search: asks NIH for the words, reads each label, and ranks what it finds', asked.nih.some((u) => /q=vitamin&/.test(u) && /status=1/.test(u)) && found.includes('Daily Multivitamin') && found.filter((n) => /Vitamin D3 250/.test(n)).length === 1 && foundScores.every((s, i) => i === 0 || foundScores[i - 1] >= s), `${found.join(' > ')} / ${foundScores.join(',')}`);
+  await page.goto(BASE + '#/search');
+  await page.getByText('Recently opened').waitFor({ timeout: 8000 });
   await page.getByRole('button', { name: /What each ingredient is used for/ }).click();
   await page.getByRole('heading', { name: 'Ingredients', exact: true }).waitFor({ timeout: 8000 });
   // The heading is up while the write-ups are still being fetched, so wait for the rows themselves.

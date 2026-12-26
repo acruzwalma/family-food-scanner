@@ -177,3 +177,49 @@ limits as the food side.
 built: a kind-of-product question. A risky kind is recognised from the product's name, as before;
 claims printed elsewhere on the pack are not asked for.
 
+## Lists, "better options" and search, as built
+
+Built on 26 December 2026.
+
+**The kinds.** Twelve tiles on the Supplements home: Multivitamins, Vitamin D, B vitamins,
+Vitamins A, C, E and K, Minerals, Children's, Prenatal, Fish oil and omega-3, Probiotics, Herbal and
+other, Sports and weight loss, Sleep. That is the approved eleven plus "Vitamins A, C, E and K",
+added so that a vitamin C or vitamin E product has a list to be compared in. "Herbal" became
+"Herbal and other" because it also holds glucosamine, collagen and coenzyme Q10, which are not herbs.
+
+**Which kind a product is** is told from what it holds and who it is for, not only from its name.
+Who it is for comes first: a children's probiotic is compared with children's products, a prenatal
+with prenatals. Every risky kind goes to Sports and weight loss.
+
+**Where a kind's list comes from.** The NIH database cannot say which products are widely sold,
+and its search returns names without amounts, so ranking a list live would take dozens of requests
+each time. A list is therefore a catalogue kept in the app: for each kind, the most-scanned US
+products in the open food database that NIH also holds, with their labels as NIH recorded them.
+175 products, 14 to 16 for most kinds and 6 for probiotics, which the food database mostly knows
+as yogurts. The catalogue stores labels, not scores: the phone works each score out with the rules
+of the day. `node scripts/build-supplement-catalogue.mjs` gathers it again; it was last run in
+December 2026. Products the person has scanned or added join the list of their kind.
+
+**The order.** Highest score first. Many supplements score the same, so the list does not number
+them. Among equals, one with a recognised testing seal comes first, then the order is by brand.
+The list says that a higher score means less of concern was found on the label, not that the
+product works better.
+
+**Better options.** A button under the score opens the list of the product's kind with the product
+marked in it and a line saying how it stands: "The one you were looking at scores 49. 16 of the 16
+others here score higher." At 100 the button reads "See others of this kind".
+
+**Search.** Typed words are looked up in the whole NIH database, for products still on sale: one
+request for the names, then one for each label, 24 at most. A product with no barcode on file
+opens by its NIH label number.
+
+**A figure that cannot be right.** Three of the first catalogue's well-known products came back
+with scores of 0 and 24. Their NIH records had milligrams typed where the label says micrograms:
+vitamin A at 1,050 mg, vitamin D at 25 mg, folic acid at 100 mg, each some 250 times the upper
+limit. A database record is now left unscored when an amount is 50 or more times an upper limit
+(100 for the limits set for stomach upset or flushing), or when an amount is far too small for the
+percent printed beside it and that percent points over a limit. The page names the figure, says the
+app does not guess, and opens the label editor on the record with the line queried. Such a product
+is left out of lists and counted. The highest real doses met in the research stay well under these
+lines, and what the person enters from the bottle is scored as they gave it.
+

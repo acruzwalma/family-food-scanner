@@ -55,17 +55,18 @@ describe('a child in the household', () => {
     }
     expect(AGES.map((a) => a.id)).toEqual(['infant', 'child1', 'child4', 'child9', 'child14']);
   });
-  it('says only that an adult product is not made for children', () => {
-    expect(titles(product('Zinc 50 mg', [row('Zinc', 50, 'mg')]), { ages: ['child4'] })).toEqual(['quiet: Not made for children.']);
+  it('adds nothing to a product made for adults', () => {
+    expect(titles(product('Zinc 50 mg', [row('Zinc', 50, 'mg')]), { ages: ['child4'] })).toEqual([]);
+    for (const item of PAPER_TEST) expect(banners(item, { ages: AGES.map((a) => a.id) }).map((b) => b.title).join(' ')).not.toMatch(/not made for children/i);
   });
   it('brings melatonin to the top, on any product that holds it', () => {
-    expect(titles(paper('Melatonin 5 mg'), { ages: ['child9'] })).toEqual(['warn: Melatonin, with a child in the household', 'quiet: Not made for children.']);
+    expect(titles(paper('Melatonin 5 mg'), { ages: ['child9'] })).toEqual(['warn: Melatonin, with a child in the household']);
     expect(titles(paper('Kids Sleep Gummies'), { ages: ['child4'] })).toEqual(['warn: Melatonin, with a child in the household']);
   });
   it('brings iron to the top when a child under 9 is set, and not for older children', () => {
     const iron = product('Iron 65 mg', [row('Iron', 65, 'mg')]);
     expect(titles(iron, { ages: ['child1'] })).toContain('warn: Iron, with a small child in the household');
-    expect(titles(iron, { ages: ['child14'] })).toEqual(['quiet: Not made for children.']);
+    expect(titles(iron, { ages: ['child14'] })).toEqual([]);
   });
 });
 

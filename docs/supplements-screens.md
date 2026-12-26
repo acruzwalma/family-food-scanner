@@ -245,7 +245,6 @@ says a product is right for anyone.
 | A child | Red: "Above the upper limit for a child of 1 to 3", with each amount and its limit | A children's product whose amount, at the label's largest serving, is at or over the US limit for an age that is ticked. The youngest such age is named |
 | A child | Amber: melatonin, with the count of poison-centre reports | Any product with melatonin |
 | A child | Amber: iron, a leading cause of fatal poisoning under 6 | Any product with iron, when an age under 9 is ticked |
-| A child | Grey: "Not made for children" | A product whose label is for adults |
 | Pregnancy | Red: preformed vitamin A at or above the pregnancy limit | 3,000 mcg a day or more (NIH) |
 | Pregnancy | Red: vinpocetine | FDA's advice to women who are or could become pregnant |
 | Pregnancy | Amber: red yeast rice; green tea extract | The warnings EU rules require on their labels |
@@ -259,6 +258,10 @@ Two readings of the approved rules worth knowing:
 - **Ages 9 to 13 and 14 to 18 were added.** The scoring only holds limits up to age 8, because no
   label is written for older children alone. Their US upper limits were read from the NIH fact
   sheets for this banner. European limits are not used for the banner.
+
+**Taken out by the owner on 26 December 2026:** the grey "Not made for children" banner on adult
+products. It showed on nearly every page once an age was ticked. A product made for adults now
+gets no banner of its own; the melatonin and iron banners still show on it when an age is ticked.
 
 A children's label with a smaller serving for younger children is checked at its largest serving,
 and the banner says so: the database gives the app only one serving.

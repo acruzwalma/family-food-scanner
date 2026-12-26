@@ -23,7 +23,7 @@ export function SupplementPrefs() {
     <div class="card">
       <div class="helped">
         <span style={{ fontWeight: 600 }}>A child in the household</span>
-        <Help label="About a child in the household"><p>Tick the age of each child. On a children's product, the page then says when an amount is above the upper limit for that age.</p><p>It also brings the notes on melatonin and iron to the top of the page: both are common causes of accidental poisoning in children.</p><p>On a product made for adults, it says only that it is not made for children.</p></Help>
+        <Help label="About a child in the household"><p>Tick the age of each child. On a children's product, the page then says when an amount is above the upper limit for that age.</p><p>It also brings the notes on melatonin and iron to the top of the page: both are common causes of accidental poisoning in children.</p><p>Nothing is added to a product made for adults, apart from those two notes.</p></Help>
       </div>
       <div class="s-ages">
         {AGES.map((age) => (

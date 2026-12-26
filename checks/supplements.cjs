@@ -403,7 +403,7 @@ const FOOD = {
   scoresAfter.a = await ringOf('0000000001080');
   t = await text();
   ok('pregnancy: preformed vitamin A at the limit says so, in red', /PREFORMED VITAMIN A AT OR ABOVE THE PREGNANCY LIMIT/.test(t) && /should not take more than 3,000 mcg/.test(t));
-  ok('an adult product says only that it is not made for children', /Not made for children\./.test(t) && (await page.locator('.banner.quiet.s-personal').count()) === 1);
+  ok('an adult product gets no banner about children', !/Not made for children/i.test(t) && (await page.locator('.banner.quiet.s-personal').count()) === 0);
   scoresAfter.multi = await ringOf('0000000001035');
   t = await text();
   ok('iron comes to the top with a small child in the household', /Iron, with a small child in the household/.test(t) && /leading cause of fatal poisoning in children under 6/.test(t));

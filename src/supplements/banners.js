@@ -67,9 +67,9 @@ export function supplementBanners(product, result, { ages = [], pregnancy = fals
           break;
         }
       }
-    } else {
-      banners.push({ severity: 'quiet', title: 'Not made for children.', text: 'The label is for adults, and so are the limits it was checked against.' });
     }
+    // A product made for adults gets no banner of its own: the owner had "Not made for children"
+    // taken out, as it showed on nearly every page once an age was ticked.
     if (amounts.melatonin || /melatonin/i.test(text)) {
       banners.push({ severity: 'warn', title: 'Melatonin, with a child in the household', text: 'US poison centres took 260,435 reports of children swallowing melatonin in 2012 to 2021, most of them by accident at home. Tests have also found the amount in the bottle far from the label.' });
     }

@@ -233,6 +233,9 @@ Kept on the phone. Each adds a banner and does not change the number.
 | A child in the household, by age band | On a product aimed at children, or with a child's dose on the label: any nutrient above the limit for that age; melatonin; iron. An adult-only product says "not made for children" |
 | Pregnant or could become pregnant | Preformed vitamin A at or above the limit; vinpocetine; red yeast rice; green tea extract; any herbal product ("most herbs have not been tested in pregnancy"). On a prenatal vitamin, a plain statement of what it contains: folic acid, iodine and iron, and how much |
 
+*Changed by the owner on 26 December 2026: the "not made for children" line on adult products was
+taken out. The other child banners stay, and show only when an age is ticked in Settings.*
+
 A banner never says a product is right for that person.
 
 ## What is unknown

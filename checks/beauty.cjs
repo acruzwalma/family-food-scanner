@@ -88,12 +88,16 @@ const SEARCH = {
   await page.reload();
   await page.locator('.b-switch').waitFor();
   ok('on: the switch remembers where it was left', (await pressed()) === 'Beauty');
-  ok('the first time: the Beauty home offers the personal warnings, all off', (await page.locator('.b-first').count()) === 1 && (await page.locator('.b-first .switch input').count()) === 4 && (await page.locator('.b-first .switch input:checked').count()) === 0 && (await page.locator('.b-first .check-row input').count()) === 8);
+  ok('the first time: the Beauty home has one line offering the personal warnings', (await page.locator('.b-first').count()) === 1 && (await page.locator('.b-first input').count()) === 0 && /Set your warnings/.test(await page.locator('.b-first').innerText()));
   await shot('first-time');
-  await page.locator('.b-first').getByRole('button', { name: 'Done' }).click();
+  await page.locator('.b-first-go').click();
+  await page.getByRole('heading', { name: 'Beauty', level: 2 }).waitFor({ timeout: 8000 });
+  ok('it opens Settings at the beauty part, with everything off', page.url().includes('#/settings') && (await page.getByRole('heading', { name: 'Beauty', level: 2 }).isVisible()) && (await page.locator('.switch input:checked').count()) === 0);
+  await page.getByRole('link', { name: 'Search' }).click();
+  await page.locator('.b-tile').first().waitFor({ timeout: 8000 });
   await page.reload();
-  await page.locator('.b-switch').waitFor();
-  ok('after Done the card does not come back', (await page.locator('.b-first').count()) === 0 && (await page.locator('.b-tile').count()) === 10);
+  await page.locator('.b-tile').first().waitFor({ timeout: 8000 });
+  ok('after that the line does not come back', (await page.locator('.b-first').count()) === 0 && (await page.locator('.b-tile').count()) === 10);
   await shot('home-beauty');
 
   // ---- A scan in the Beauty section ----
@@ -108,6 +112,7 @@ const SEARCH = {
   ok('a lotion: opens on the beauty page', page.url().endsWith('#/beauty/0000000000017'));
   ok('a lotion: scores 44, Poor', /\b44\b/.test(lotion) && /Poor/.test(lotion), (lotion.match(/Safety score\s+\S+/) || [''])[0].replace(/\s+/g, ' '));
   ok('a lotion: names the rule book', /Not allowed in leave-on products in the EU/.test(lotion));
+  ok('a lotion: each reason shows its points once, with no second list of them', (await page.locator('#why-safety .b-points').allInnerTexts()).join(' ') === '−25 −20 −8 −3' && (await page.locator('details.part').count()) === 0);
   ok('a lotion: says how it is used', /How it is used\s*Left on the skin/.test(lotion));
   ok('a lotion: the three kinds of ingredient are marked', (await page.locator('.b-mark.b-flag').first().innerText()).toLowerCase() === 'methylisothiazolinone' && (await page.locator('.b-list .b-mark.b-allergen').count()) === 1 && (await page.locator('.b-list .b-mark.b-debated').count()) === 2);
   ok('a lotion: says a high score is not a promise', /not a promise that the product is safe for you/.test(lotion));

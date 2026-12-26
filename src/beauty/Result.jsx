@@ -17,12 +17,6 @@ const USE_CHOICES = [
   ['lips', 'Used on the lips'],
   ['sprayPowder', 'A spray or loose powder'],
 ];
-const PARTS = [
-  ['rules', 'Rule books', 'No flags'],
-  ['skin', 'Skin reactions', 'Nothing found that often causes them'],
-  ['debated', 'Debated ingredients', 'None found'],
-];
-
 /** The ingredient list as printed, with the ingredients that took points marked. */
 function MarkedList({ text, marks }) {
   // Longest first, so "methylchloroisothiazolinone" is not cut short by "methylisothiazolinone".
@@ -163,7 +157,7 @@ export function BeautyResult({ code }) {
     );
   }
 
-  const { score, band, rows, flags, notes, parts } = result;
+  const { score, band, rows, flags, notes } = result;
   const kind = kindOf(product.name);
   const unsure = result.state !== 'ok';
   return (
@@ -204,56 +198,35 @@ export function BeautyResult({ code }) {
       {kind && <button class="btn primary block healthier" onClick={() => go(`/beauty-list/${kind.id}?from=${code}`)}>See better options ›</button>}
 
       <div class="card why" id="why-safety">
-        <h2>Why it scores {score}</h2>
-        <ul>
-          {!flags.length && <li><span class="sign plus" aria-hidden="true">+</span><span class="why-text"><span><span class="sr-only">In its favor: </span><b>No rule-book flags</b></span></span></li>}
-          {!rows.length && <li><span class="sign plus" aria-hidden="true">+</span><span class="why-text"><span><span class="sr-only">In its favor: </span><b>Nothing of concern found on the label</b></span></span></li>}
-          {rows.map((r) => (
-            <li><span class="sign minus" aria-hidden="true">−</span><span class="why-text"><span><span class="sr-only">Against it: </span><b>{r.label}</b><span class="muted"> {r.detail}</span></span></span></li>
-          ))}
-        </ul>
-      </div>
-
-      <div class="card flush">
-        {PARTS.map(([id, name, none]) => {
-          const mine = rows.filter((r) => r.part === id);
-          const tone = !parts[id] ? 'excellent' : id === 'debated' ? 'poor' : parts[id] >= 20 ? 'bad' : 'poor';
-          return (
-            <details class="part">
-              <summary class="ps">
-                <span class="part-name">{name}</span>
-                <span class="pts">{parts[id] ? `−${parts[id]}` : '0'}</span>
-                <span class="part-verdict"><span class="verdict"><i class={`dot tone-${tone}`} aria-hidden="true" />{mine.length ? `${mine.length} found` : none}</span></span>
-              </summary>
-              <ul>
-                {mine.map((r) => <li>{r.label}: {r.detail} (−{r.points})</li>)}
-                {!mine.length && <li>{none}.</li>}
-                {id === 'skin' && !result.leftOn && <li>Rinsed off, so these count at one third.</li>}
-              </ul>
-            </details>
-          );
-        })}
-        <div class="helped part-help">
-          <span class="small muted">How is this scored?</span>
+        <div class="helped">
+          <h2 style={{ margin: 0 }}>Why it scores {score}</h2>
           <Help label="How the safety score works">
             <p>Every product starts at 100. Points come off for an ingredient that the rules of the US, the EU, Japan or Korea object to, for ingredients that often cause skin reactions, and a few for ingredients whose safety is debated.</p>
             <p>A product that is rinsed off counts at one third, because far less of it stays on the skin.</p>
             <p>It says nothing about whether the product works, and marketing words on the pack do not change it.</p>
           </Help>
         </div>
+        <ul style={{ marginTop: 10 }}>
+          {!flags.length && <li><span class="sign plus" aria-hidden="true">+</span><span class="why-text"><span><span class="sr-only">In its favor: </span><b>No rule-book flags</b></span></span></li>}
+          {!rows.length && <li><span class="sign plus" aria-hidden="true">+</span><span class="why-text"><span><span class="sr-only">In its favor: </span><b>Nothing of concern found on the label</b></span></span></li>}
+          {rows.map((r) => (
+            <li><span class="sign minus" aria-hidden="true">−</span><span class="why-text"><span><span class="sr-only">Against it: </span><b>{r.label}</b><span class="muted"> {r.detail}</span></span></span><span class="b-points" aria-label={`${r.points} points off`}>−{r.points}</span></li>
+          ))}
+        </ul>
+        {!result.leftOn && rows.some((r) => r.part === 'skin') && <p class="small muted" style={{ margin: '10px 0 0' }}>Rinsed off, so skin reactions count at one third.</p>}
       </div>
       {notes.length > 0 && <ul class="small muted b-notes">{notes.map((n) => <li>{n}</li>)}</ul>}
-      <p class="small muted">Checked against the rules of the US, the EU and Japan, and Korea where confirmed.</p>
 
       <OwnPhotos urls={ownPhotos} name={product.name} captions={{ front: 'Front', ingredients: 'Ingredients', panel: 'Drug Facts' }} />
 
-      <h2 style={{ margin: '18px 0 8px' }}>Ingredients</h2>
-      <MarkedList text={product.ingredientsText} marks={result.marks} />
-      <div class="small muted b-key">
-        <span><span class="b-mark b-flag">red</span> rule-book flag</span>
-        <span><span class="b-mark b-allergen">yellow</span> can cause skin reactions</span>
-        <span><span class="b-mark b-debated">dotted</span> debated</span>
+      <div class="helped" style={{ margin: '18px 0 8px' }}>
+        <h2 style={{ margin: 0 }}>Ingredients</h2>
+        <Help label="What the colours mean, and which rules were checked">
+          <p><span class="b-mark b-flag">Red</span> a rule book objects to it. <span class="b-mark b-allergen">Yellow</span> it can cause skin reactions. <span class="b-mark b-debated">Dotted</span> its safety is debated.</p>
+          <p>Checked against the rules of the US, the EU and Japan, and Korea where confirmed.</p>
+        </Help>
       </div>
+      <MarkedList text={product.ingredientsText} marks={result.marks} />
       <p class="small muted b-promise">{product.source === 'label' ? 'Your own version of this product, from its label. ' : ''}A high score means nothing of concern was found on the label. It is not a promise that the product is safe for you: a label cannot show amounts or contaminants.</p>
     </div>
   );

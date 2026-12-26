@@ -63,6 +63,18 @@ cleansers, parabens.
 ingredient list; products that hold one of the person's allergens are left out and counted, as
 food does.
 
+## Simplified on 26 December 2026, at the owner's request
+
+The mock-up board shows the screens as first approved. Three things have since been made simpler:
+
+- **Product page, the reasons.** Each line of "Why it scores N" shows its points at the right. The
+  three rows that repeated them (Rule books, Skin reactions, Debated ingredients) are gone. The "?"
+  beside the heading explains how the score is worked out.
+- **Product page, the footnotes.** The colour key and the line about which rule books were checked
+  are behind a "?" beside "Ingredients". The not-a-promise line stays in view.
+- **First use.** The Beauty home screen shows one line, "Set your warnings", which opens Settings at
+  the beauty part, with "Not now" beside it. It goes away once either is tapped.
+
 ## Shared with the supplements plan
 
 The home screen switch, the label editor and Settings are shared pieces. The owner decided that

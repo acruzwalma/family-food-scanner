@@ -8,8 +8,10 @@ const CHANGED = 'supplements-state-changed';
 export const RECENT_MAX = 30;
 
 const blank = () => ({
-  // Off until the owner approves the section: the family's phones do not show it.
-  on: false,
+  // The owner turned the section on for everyone on 26 December 2026. A phone can still hide it,
+  // in Settings under More. (While the section was being built it was off unless a phone turned
+  // it on; what phones saved then is not read any more, so that "on for everyone" means everyone.)
+  hidden: false,
   // Products the person added or corrected from their label, by barcode. They win over the database.
   custom: {},
   // The supplements opened lately, newest first: { code, name, brand, score, band, at }.
@@ -25,14 +27,16 @@ export function loadSupplements() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     const base = blank();
-    return saved ? { ...base, ...saved, custom: { ...saved.custom }, recent: Array.isArray(saved.recent) ? saved.recent : [], settings: { ...base.settings, ...saved.settings, ages: Array.isArray((saved.settings || {}).ages) ? saved.settings.ages : [] } } : base;
+    return withOn(saved ? { ...base, ...saved, hidden: saved.hidden === true, custom: { ...saved.custom }, recent: Array.isArray(saved.recent) ? saved.recent : [], settings: { ...base.settings, ...saved.settings, ages: Array.isArray((saved.settings || {}).ages) ? saved.settings.ages : [] } } : base);
   } catch {
-    return blank();
+    return withOn(blank());
   }
 }
+/** `on` is what the screens ask: the section shows unless this phone has hidden it. */
+const withOn = (state) => ({ ...state, on: !state.hidden });
 
 export function saveSupplements(update) {
-  const next = { ...loadSupplements(), ...update };
+  const next = withOn({ ...loadSupplements(), ...update });
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
@@ -42,7 +46,7 @@ export function saveSupplements(update) {
   return next;
 }
 
-/** Is the section switched on for this phone? */
+/** Does this phone show the section? */
 export const supplementsOn = () => loadSupplements().on;
 
 /** The supplements state, kept fresh wherever it is shown. */

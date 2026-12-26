@@ -4,9 +4,12 @@ A section of the app for vitamins, minerals, herbal products, fish oil, probioti
 supplements. It is worked through in the steps below, in order. Each step ends with the owner's
 approval before the next begins.
 
-Status: **steps 1 to 4 are done; step 5 (build) is under way.** The section is hidden: on one
-phone the address ending `#/preview/supplements` turns it on, and `#/preview/supplements-off` (or
-`#/preview/off`, which also turns beauty off) turns it off. Built so far, in `src/supplements/`:
+Status: **steps 1 to 5 are done. The section is on for everyone**, turned on by the owner on
+26 December 2026. Step 6, real use, is under way: the family scans what is in the cupboard, and
+wrong scores, missing products and misread labels come back to be fixed.
+
+A phone can hide the section in Settings, under More. The addresses `#/preview/supplements-off`
+and `#/preview/supplements` do the same from a browser. Built so far, in `src/supplements/`:
 
 - slice 1, the scoring module, its rules and reference tables, and the reader for an NIH label
   record, with tests taken from the 73 products scored by hand;
@@ -30,8 +33,8 @@ phone the address ending `#/preview/supplements` turns it on, and `#/preview/sup
   section rests on, notes which have been updated since they were checked, and gathers the
   catalogue behind the lists again. The app shows what it found on "How current is this?".
 
-Everything in step 5 is built except the last: the owner decides whether to turn the section on
-for everyone (step 5.6). The evidence is in
+- the last of step 5: the section shows on every phone, with a switch under Settings, More, for a
+  phone that would rather hide it. The evidence is in
 `docs/supplements-evidence.md`, the scoring rules in `docs/supplements-rubric.md`, the data findings
 in `docs/supplements-data.md`, the "what it is used for" write-ups in `docs/supplements-uses.md` and
 the approved screens in `docs/supplements-screens.md`.

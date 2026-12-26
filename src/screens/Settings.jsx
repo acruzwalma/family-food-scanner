@@ -11,6 +11,7 @@ import { SAME_PRODUCT } from '../lib/ranking.js';
 import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections } from '../lib/corrections.js';
 import { BeautySettings, SupplementsSettings } from '../sections.jsx';
 import { TryBeauty } from '../beauty/Switch.jsx';
+import { ShowSupplements } from '../supplements/Switch.jsx';
 import { useBeauty, saveBeauty } from '../beauty/state.js';
 
 /** Products entered or fixed from a label on this phone: see them, send them to someone, or bring some in. */
@@ -131,6 +132,7 @@ export function Settings() {
       <div class="card"><ThemeEditor settings={settings} setSettings={setSettings} compact /></div>
       <Corrections />
       <TryBeauty />
+      <ShowSupplements />
       <div class="card">
         {confirming ? (
           <div class="stack">

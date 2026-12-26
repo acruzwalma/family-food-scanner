@@ -22,7 +22,7 @@ function Screens() {
   const { settings } = useStore();
   // The beauty section is off until the owner turns it on for a phone, with the address #/preview/beauty.
   const beauty = useBeauty();
-  // The supplements section is off in the same way, until the address #/preview/supplements.
+  // The supplements section is on for everyone, unless a phone has hidden it in Settings.
   const supplements = useSupplements();
   const sections = beauty.on || supplements.on;
   // A section that is on for this phone is fetched once the app is up, so its first screen opens at once.

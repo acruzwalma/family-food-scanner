@@ -55,10 +55,10 @@ export function SupplementsHome() {
   );
 }
 
-/** Turns the section on or off for this phone, then goes home. Reached by the address #/preview/supplements. */
+/** Shows or hides the section on this phone, then goes home. Reached by the addresses #/preview/supplements and #/preview/supplements-off. */
 export function SupplementsPreview({ on }) {
   useEffect(() => {
-    saveSupplements({ on });
+    saveSupplements({ hidden: !on });
     // The switch remembers its place in the beauty section's storage. Leaving Supplements puts it back on Food.
     if (on) saveBeauty({ section: 'supplements' });
     else if (loadBeauty().section === 'supplements') saveBeauty({ section: 'food' });

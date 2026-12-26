@@ -6,7 +6,7 @@ import { TopBar, Spinner } from '../ui.jsx';
 import { fetchProduct } from '../lib/off.js';
 import { fetchBeautyProduct } from './obf.js';
 import { sectionsOn, sectionNow, rememberBeauty } from './state.js';
-import { fetchSupplement } from '../supplements/dsld.js';
+import { fetchSupplement, QUICK_MS } from '../supplements/dsld.js';
 import { rememberSupplement } from '../supplements/state.js';
 import { belongsToSupplements } from '../supplements/belongs.js';
 
@@ -32,7 +32,8 @@ export function Find({ code }) {
     const asked = {};
     const ask = (section) => {
       if (!asked[section]) {
-        asked[section] = LOOKUPS[section].fetch(code, controller.signal);
+        // Looked for from another section, the supplement database is the last place tried and gets less time.
+        asked[section] = LOOKUPS[section].fetch(code, controller.signal, section === 'supplements' && section !== first ? QUICK_MS : undefined);
         asked[section].catch(() => {}); // looked at in its turn, below
       }
       return asked[section];

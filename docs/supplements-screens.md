@@ -275,3 +275,17 @@ shows when the source pages were last looked at and which have changed; see "Kee
 One line was added to the shared Settings screen to show the Supplements part. It shows nothing
 while the section is off.
 
+## On for everyone
+
+The owner turned the section on for everyone on 26 December 2026.
+
+- Every phone now has the Food | Supplements switch above the home screen. The app still opens on
+  Food, and the food home under the switch is unchanged.
+- A scan from Food looks in the food database first, as before. A product it files as a supplement
+  opens in Supplements. Only a barcode the food database does not know is then looked for in the
+  supplement database, which is given five seconds, so that an unknown barcode is not kept waiting.
+- **Settings, under More, has a "Supplements section" switch** for a phone that would rather hide
+  it. Hiding keeps everything the phone has saved.
+- What phones saved while the section was being built is not read any more, so a phone that had it
+  off then shows it now.
+

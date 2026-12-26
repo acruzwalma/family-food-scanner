@@ -29,6 +29,9 @@ const SEARCH = {
   const BASE = process.env.BASE || 'http://localhost:4173/';
   const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] });
   await context.addInitScript(() => {
+    // The Supplements section is on for everyone. This check is about beauty alone, so it runs on a
+    // phone that has hidden Supplements; the three sections together are checked in supplements.cjs.
+    try { if (!localStorage.getItem('family-food-scanner.supplements.v1')) localStorage.setItem('family-food-scanner.supplements.v1', JSON.stringify({ hidden: true })); } catch (e) {}
     try { if (!localStorage.getItem('family-food-scanner.v1')) localStorage.setItem('family-food-scanner.v1', JSON.stringify({ settings: { setupDone: true, allergies: {}, penalties: {}, gut: { enabled: false, triggers: [] }, theme: { mode: 'light', accent: 'blue' } } })); } catch (e) {}
   });
   const asked = { beauty: [], food: [], searches: [] };

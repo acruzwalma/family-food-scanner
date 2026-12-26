@@ -244,3 +244,43 @@ describe('recently opened', () => {
     expect(recent.filter((r) => r.code === '20').length).toBe(1);
   });
 });
+
+describe('the section is on for everyone', () => {
+  const KEY = 'family-food-scanner.supplements.v1';
+  let store;
+  beforeEach(() => {
+    store = {};
+    vi.stubGlobal('localStorage', { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } });
+    vi.stubGlobal('window', { dispatchEvent: () => {}, addEventListener: () => {}, removeEventListener: () => {} });
+    vi.stubGlobal('Event', class { constructor(type) { this.type = type; } });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows on a phone that has never saved anything', async () => {
+    const { loadSupplements, supplementsOn } = await import('../src/supplements/state.js');
+    expect(supplementsOn()).toBe(true);
+    expect(loadSupplements().hidden).toBe(false);
+  });
+  it('shows on a phone that had it off while it was being built', async () => {
+    const { supplementsOn } = await import('../src/supplements/state.js');
+    store[KEY] = JSON.stringify({ on: false, custom: {}, recent: [] });
+    expect(supplementsOn()).toBe(true);
+  });
+  it('stays hidden on a phone that hides it, and comes back when shown again', async () => {
+    const { supplementsOn, saveSupplements, loadSupplements } = await import('../src/supplements/state.js');
+    saveSupplements({ hidden: true });
+    expect(supplementsOn()).toBe(false);
+    expect(JSON.parse(store[KEY]).hidden).toBe(true);
+    saveSupplements({ hidden: false });
+    expect(supplementsOn()).toBe(true);
+    // Hiding the section keeps what the phone had saved.
+    saveSupplements({ custom: { 1: { name: 'Mine' } }, hidden: true });
+    saveSupplements({ hidden: false });
+    expect(loadSupplements().custom[1].name).toBe('Mine');
+  });
+  it('gives the supplement database less time when it is only the last place tried', async () => {
+    const { QUICK_MS } = await import('../src/supplements/dsld.js');
+    const { TIME_LIMIT_MS } = await import('../src/lib/net.js');
+    expect(QUICK_MS).toBeLessThan(TIME_LIMIT_MS);
+  });
+});

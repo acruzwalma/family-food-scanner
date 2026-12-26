@@ -93,7 +93,27 @@ const FOOD = {
   const pressed = () => page.locator('.b-switch button[aria-pressed="true"]').innerText();
   const switchWords = async () => (await page.locator('.b-switch button').allInnerTexts()).join(' | ');
 
-  // ---- Off: the app is exactly the food app ----
+  // ---- On for everyone: a phone that has never heard of the section ----
+  await page.goto(BASE);
+  await page.locator('.cat-tile').first().waitFor({ timeout: 15000 });
+  ok('everyone: the switch is there as Food | Supplements, and the app opens on Food', (await switchWords()) === 'Food | Supplements' && (await pressed()) === 'Food');
+  ok('everyone: the food home under the switch is as it was', (await page.locator('.cat-tile').count()) === 32 && (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
+  await page.goto(BASE + '#/scan');
+  await page.getByPlaceholder('Numbers under the bars').fill('0000000001059');
+  await page.getByRole('button', { name: 'Look up' }).click();
+  await page.waitForURL(/#\/product\/0000000001059$/, { timeout: 15000 });
+  ok('everyone: a food scanned from Food opens as a food, and NIH is not asked', asked.nih.length === 0 && asked.food.includes('0000000001059'));
+  await page.goto(BASE + '#/settings');
+  await page.getByRole('heading', { name: 'Supplements' }).waitFor({ timeout: 8000 });
+  ok('everyone: Settings has the Supplements part', /A child in the household/.test(await text()));
+  // A phone can hide the section, in Settings under More.
+  await page.locator('details.more-settings > summary').click();
+  ok('hiding: the switch under More is on', await page.getByLabel('Supplements section', { exact: true }).isChecked());
+  await page.getByLabel('Supplements section', { exact: true }).setChecked(false, { force: true });
+  await page.waitForTimeout(300);
+  ok('hiding: the Supplements part of Settings goes at once', (await page.getByRole('heading', { name: 'Supplements' }).count()) === 0);
+
+  // ---- Hidden on this phone: the app is exactly the food app ----
   await page.goto(BASE);
   await page.locator('.cat-tile').first().waitFor({ timeout: 15000 });
   ok('off: no section switch on the home screen', (await page.locator('.b-switch').count()) === 0);

@@ -28,10 +28,10 @@ export function rankLabels(hits) {
     .sort((a, b) => (a.offMarket - b.offMarket) || b.entered.localeCompare(a.entered));
 }
 
-async function getJson(url, signal) {
+async function getJson(url, signal, ms) {
   let res;
   try {
-    res = await timedFetch(url, { signal });
+    res = await timedFetch(url, { signal }, ms);
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     throw new Error(/too long/.test(e.message) ? 'The supplement database took too long to answer' : 'The supplement database could not be reached');
@@ -42,7 +42,14 @@ async function getJson(url, signal) {
 }
 
 /** @returns {Promise<object|null>} the product, or null when the barcode is not in the database */
-export async function fetchSupplement(barcode, signal) {
+// When the person is in another section, the supplement database is only a last place to look.
+// It is then given this long, so that a barcode no database knows is not kept waiting on it.
+export const QUICK_MS = 5000;
+
+/**
+ * @param {number} [ms] how long each request may take; the usual time limit when left out
+ */
+export async function fetchSupplement(barcode, signal, ms) {
   // A product found by name may have no barcode on file. It is then known by its NIH label number.
   const byNumber = /^nih-(\d+)$/.exec(String(barcode));
   if (byNumber) {
@@ -53,10 +60,10 @@ export async function fetchSupplement(barcode, signal) {
   if (digits.length < 8) return null;
   // The search looks through every word of every label, so the barcode is asked for as one phrase
   // and each label found is checked to carry that barcode.
-  const found = await getJson(`${BASE}/search-filter?q=${encodeURIComponent(`"${digits}"`)}&size=20`, signal);
+  const found = await getJson(`${BASE}/search-filter?q=${encodeURIComponent(`"${digits}"`)}&size=20`, signal, ms);
   const ranked = rankLabels(found && found.hits);
   for (const hit of ranked.slice(0, TRIES)) {
-    const label = await getJson(`${BASE}/label/${hit.id}`, signal);
+    const label = await getJson(`${BASE}/label/${hit.id}`, signal, ms);
     if (label && sameBarcode(label.upcSku, digits)) {
       return { ...fromNihLabel(label), code: String(barcode), versions: ranked.length };
     }

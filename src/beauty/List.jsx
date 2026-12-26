@@ -9,8 +9,14 @@ import { rankBeauty } from './ranking.js';
 import { useBeauty, rememberBeauty } from './state.js';
 import './beauty.css';
 
-// The list last shown, so that coming back from a product does not fetch it again.
-let last = { key: '', products: [] };
+// The lists already fetched in this visit, so that coming back to one does not fetch it again.
+const fetched = new Map();
+const KEEP_LISTS = 20;
+const keepList = (key, products) => {
+  fetched.delete(key);
+  fetched.set(key, products);
+  if (fetched.size > KEEP_LISTS) fetched.delete(fetched.keys().next().value);
+};
 
 function Row({ row, rank, picture }) {
   const { product, result } = row;
@@ -39,18 +45,18 @@ export function BeautyList({ kindId = '', query = '', from = '' }) {
   const kind = kindById(kindId);
   const words = query.trim();
   const key = kind ? `kind:${kind.id}` : `words:${words.toLowerCase()}`;
-  const [state, setState] = useState(() => (last.key === key ? { status: 'ready', products: last.products } : { status: 'loading', products: [] }));
+  const [state, setState] = useState(() => (fetched.has(key) ? { status: 'ready', products: fetched.get(key) } : { status: 'loading', products: [] }));
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (last.key === key && attempt === 0) { setState({ status: 'ready', products: last.products }); return undefined; }
+    if (fetched.has(key) && attempt === 0) { setState({ status: 'ready', products: fetched.get(key) }); return undefined; }
     const controller = new AbortController();
     setState({ status: 'loading', products: [] });
     searchBeautyAll(kind ? kind.terms : [words], controller.signal)
       .then((found) => {
         // A search for "lotion" brings back sunscreen lotions too: only what belongs to the kind is kept.
         const products = kind ? found.filter((p) => belongsTo(kind, p.name)) : found;
-        last = { key, products };
+        keepList(key, products);
         setState({ status: 'ready', products });
       })
       .catch((e) => { if (e.name !== 'AbortError') setState({ status: 'error', products: [], error: navigator.onLine ? e.message : 'You appear to be offline.' }); });

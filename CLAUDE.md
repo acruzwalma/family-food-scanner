@@ -57,5 +57,11 @@ routing and the app's addresses. The "what it is used for" write-ups are kept in
 lists by kind come from a catalogue kept in the app, gathered from the two public databases by
 `node scripts/build-supplement-catalogue.mjs` (a few hundred requests; run it only to refresh).
 
+Neither section is part of the app's start-up: each is fetched the first time it is used, so the
+food app starts as fast as it did without them. A new screen of a section is exported from that
+section's `screens.js` and given a line in `src/sections.jsx`; `src/app.jsx` and the food screens
+import section screens from there and never from a section's own files. Only the small state
+files and `src/beauty/Switch.jsx` are loaded at start.
+
 They may be worked on in separate conversations at the same time. Fetch the latest `main` before
 starting a piece of work and before pushing, and see "Two plans at once" in the supplements plan.

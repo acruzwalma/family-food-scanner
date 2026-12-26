@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import { StoreProvider, useStore, useRoute } from './store.jsx';
 import { Nav } from './ui.jsx';
 import { Setup } from './screens/Setup.jsx';
@@ -8,18 +9,14 @@ import { Label } from './screens/Label.jsx';
 import { History } from './screens/History.jsx';
 import { Settings, About } from './screens/Settings.jsx';
 import { useBeauty, sectionNow } from './beauty/state.js';
-import { SectionSwitch, BeautyHome, Preview } from './beauty/Home.jsx';
-import { BeautyResult } from './beauty/Result.jsx';
-import { Find } from './beauty/Find.jsx';
-import { BeautyLabel } from './beauty/Label.jsx';
-import { BeautyList } from './beauty/List.jsx';
+import { SectionSwitch, Preview } from './beauty/Switch.jsx';
 import { useSupplements } from './supplements/state.js';
-import { SupplementsHome, SupplementsPreview } from './supplements/Home.jsx';
-import { SupplementResult } from './supplements/Result.jsx';
-import { UsePage, UseList } from './supplements/Uses.jsx';
-import { SupplementLabel } from './supplements/Label.jsx';
-import { SupplementList } from './supplements/List.jsx';
-import { SupplementAbout, SupplementCurrent } from './supplements/About.jsx';
+// The beauty and supplements screens are fetched when first needed, not when the app starts.
+import {
+  BeautyHome, BeautyResult, BeautyLabel, BeautyList, Find,
+  SupplementsHome, SupplementsPreview, SupplementResult, SupplementLabel, SupplementList, SupplementAbout, SupplementCurrent, UsePage, UseList,
+  preloadSections,
+} from './sections.jsx';
 
 function Screens() {
   const { settings } = useStore();
@@ -28,6 +25,8 @@ function Screens() {
   // The supplements section is off in the same way, until the address #/preview/supplements.
   const supplements = useSupplements();
   const sections = beauty.on || supplements.on;
+  // A section that is on for this phone is fetched once the app is up, so its first screen opens at once.
+  useEffect(() => { preloadSections(beauty.on, supplements.on); }, [beauty.on, supplements.on]);
   const route = useRoute();
   const [path, queryString = ''] = route.split('?');
   const params = new URLSearchParams(queryString);
@@ -80,7 +79,9 @@ function Screens() {
     const search = <Search key={queryString} query={params.get('q') || ''} cat={params.get('cat') || ''} like={params.get('like') || ''} />;
     // With the beauty or supplements section on, a switch sits above the home screen. The food screen under it is unchanged.
     const section = sectionNow();
-    screen = !sections ? search : <><SectionSwitch section={section} />{section === 'beauty' ? <BeautyHome /> : section === 'supplements' ? <SupplementsHome /> : search}</>;
+    const bar = <SectionSwitch section={section} />;
+    // A section's home is fetched the first time; the switch waits for it, so the two appear together.
+    screen = !sections ? search : section === 'beauty' ? <BeautyHome before={bar} /> : section === 'supplements' ? <SupplementsHome before={bar} /> : <>{bar}{search}</>;
   }
 
   return (

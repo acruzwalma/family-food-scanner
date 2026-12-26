@@ -1,0 +1,5 @@
+/* The switch between sections above the home screen. It is part of the app's start-up, so it is
+   kept apart from the rest of the beauty section's styles, which load with that section. */
+.b-switch { max-width: 560px; margin: 0 auto; padding: 16px 16px 0; }
+.b-switch + .screen { padding-top: 12px; }
+.b-switch .seg button { min-height: 44px; }

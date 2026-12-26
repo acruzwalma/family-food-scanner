@@ -19,3 +19,5 @@
 .b-use .seg button { min-height: 44px; font-size: 0.82rem; padding: 4px 2px; line-height: 1.15; }
 .b-actives .row { gap: 8px; margin-bottom: 8px; }
 .b-actives input[type='number'] { width: 76px; flex: none; }
+.b-first { border: 2px solid var(--accent); border-radius: var(--radius); padding: 14px 14px 2px; margin-bottom: 16px; background: var(--accent-soft); }
+.b-first .btn { margin-bottom: 12px; }

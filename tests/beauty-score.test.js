@@ -213,6 +213,10 @@ describe('personal settings', () => {
     expect(beautyBanners(product, { baby: true })[0].text).toBe('Has fragrance left on the skin, propyl- or butylparaben left on.');
     expect(beautyBanners({ name: 'Baby Powder', ingredientsText: `talc, ${FILLER}` }, { baby: true })[0].text).toMatch(/can be breathed in/);
   });
+  it('puts the most serious banner first', () => {
+    const got = beautyBanners(product, { fragrance: true, baby: true, allergies: ['capb', 'lanolin'] }).map((b) => b.severity);
+    expect(got).toEqual(['danger', 'warn', 'warn', 'quiet']);
+  });
   it('pregnancy flags retinol relatives as a precaution', () => {
     expect(beautyBanners(product, { pregnancy: true })[0].text).toMatch(/retinyl palmitate.*precaution/);
   });

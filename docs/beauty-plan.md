@@ -3,14 +3,15 @@
 A second section of the app for lotions, make-up, shampoos and similar products. It is worked through
 in the steps below, in order. Each step ends with the owner's approval before the next begins.
 
-Status: **steps 1 to 4 are done; step 5 (build) is under way.** Built so far, in `src/beauty/`:
-slice 1, the scoring module with its tests; slice 2, the lookup in the beauty database, the home
-screen switch and the product page; slice 3, the label editor for beauty with its own word list
-for the photo reader; slice 4, the ten kinds of product on the home screen, search, ranked lists
-and "better options". The section is hidden: `#/preview/beauty` turns it on for one phone,
-`#/preview/off` turns it off. Slice 5 (Settings and first-time setup for the personal flags) is
-next. The evidence is in `docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`,
-the data findings in `docs/beauty-data.md` and the approved screens in `docs/beauty-screens.md`.
+Status: **steps 1 to 4 are done; step 5 (build) is one slice from finished.** Built so far, in
+`src/beauty/`: slice 1, the scoring module with its tests; slice 2, the lookup in the beauty
+database, the home screen switch and the product page; slice 3, the label editor for beauty with
+its own word list for the photo reader; slice 4, the ten kinds of product, search, ranked lists
+and "better options"; slice 5, the personal warnings in Settings and a first-time card on the
+Beauty home screen. The section is hidden: `#/preview/beauty` turns it on for one phone,
+`#/preview/off` turns it off. Slice 6 is turning the switch on for everyone, when the owner says
+so. The evidence is in `docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`, the
+data findings in `docs/beauty-data.md` and the approved screens in `docs/beauty-screens.md`.
 
 ## Ground rule: the food side does not change
 

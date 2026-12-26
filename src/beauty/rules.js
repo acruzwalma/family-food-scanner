@@ -126,15 +126,16 @@ export const NEEDS_ACTIVE = [
 ];
 
 // ---------- Personal settings: banners only, the number never changes ----------
+// `label` is how a banner names it ("Contains lanolin"); `setting` and `names` are for Settings.
 export const KNOWN_ALLERGIES = [
-  { id: 'fragrance', label: 'fragrance', test: isFragrance },
-  { id: 'isothiazolinones', label: 'isothiazolinone preservatives', pattern: STRONG_ALLERGENS[0].pattern },
-  { id: 'formaldehyde', label: 'formaldehyde or a releaser', pattern: new RegExp(`${STRONG_ALLERGENS[1].pattern.source}|\\bformaldehyde\\b|\\bformalin\\b`) },
-  { id: 'lanolin', label: 'lanolin', pattern: REGULAR_ALLERGENS[0].pattern },
-  { id: 'propyleneGlycol', label: 'propylene glycol', pattern: REGULAR_ALLERGENS[1].pattern },
-  { id: 'capb', label: 'cocamidopropyl betaine', pattern: REGULAR_ALLERGENS[2].pattern },
-  { id: 'glucosides', label: 'glucoside cleansers', pattern: REGULAR_ALLERGENS[3].pattern },
-  { id: 'parabens', label: 'parabens', pattern: /paraben/ },
+  { id: 'fragrance', label: 'fragrance', setting: 'Fragrance mix or balsam of Peru', names: 'fragrance, parfum, essential oils, and named fragrance substances such as linalool, limonene and geraniol', test: isFragrance },
+  { id: 'isothiazolinones', label: 'isothiazolinone preservatives', setting: 'Isothiazolinone preservatives', names: 'methylisothiazolinone, methylchloroisothiazolinone', pattern: STRONG_ALLERGENS[0].pattern },
+  { id: 'formaldehyde', label: 'formaldehyde or a releaser', setting: 'Formaldehyde and its releasers', names: 'formaldehyde, DMDM hydantoin, quaternium-15, imidazolidinyl urea, diazolidinyl urea, bronopol', pattern: new RegExp(`${STRONG_ALLERGENS[1].pattern.source}|\\bformaldehyde\\b|\\bformalin\\b`) },
+  { id: 'lanolin', label: 'lanolin', setting: 'Lanolin', names: 'lanolin, lanolin alcohol, wool wax', pattern: REGULAR_ALLERGENS[0].pattern },
+  { id: 'propyleneGlycol', label: 'propylene glycol', setting: 'Propylene glycol', names: 'propylene glycol', pattern: REGULAR_ALLERGENS[1].pattern },
+  { id: 'capb', label: 'cocamidopropyl betaine', setting: 'Cocamidopropyl betaine', names: 'cocamidopropyl betaine, a foaming cleanser', pattern: REGULAR_ALLERGENS[2].pattern },
+  { id: 'glucosides', label: 'glucoside cleansers', setting: 'Glucoside cleansers', names: 'decyl glucoside, lauryl glucoside, coco-glucoside', pattern: REGULAR_ALLERGENS[3].pattern },
+  { id: 'parabens', label: 'parabens', setting: 'Parabens', names: 'any ingredient ending in "paraben"', pattern: /paraben/ },
 ];
 export const PREGNANCY = /\bretin(ol|al|aldehyde)\b|\bretinyl (palmitate|acetate|propionate|linoleate)|tretinoin|adapalene|\bhydroquinone\b/;
 export const BABY = { salicylic: /salicylic acid/, parabens: /\b(propyl|butyl)paraben\b/ };

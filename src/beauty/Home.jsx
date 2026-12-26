@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Segmented, Pencil, Help } from '../ui.jsx';
 import { KINDS } from './kinds.js';
+import { BeautyFirstTime } from './Prefs.jsx';
 import { go } from '../store.jsx';
 import { sectionsOn, saveBeauty } from './state.js';
 import './beauty.css';
@@ -27,6 +28,7 @@ export function BeautyHome() {
         <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20.5 6v12" /></svg>
         Scan a barcode
       </button>
+      <BeautyFirstTime />
       <div class="helped"><h1>Search</h1>
         <Help label="How beauty search works"><p>Type a kind of product or a brand, or tap a tile. Lists are ranked by safety score, best first.</p><p>The beauty database is much smaller than the food one, so lists are short and many products have to be added from their label.</p></Help>
       </div>

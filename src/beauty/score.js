@@ -184,5 +184,7 @@ export function beautyBanners(product, settings = {}, result = scoreBeauty(produ
     const hits = unique(names.filter((n) => PREGNANCY.test(n)));
     if (hits.length) banners.push({ severity: 'warn', title: 'In pregnancy', text: `${listed(hits)}. Avoiding these is a precaution: the evidence is weak. Ask your doctor.` });
   }
-  return banners;
+  // The most serious first: a known allergen, then the warnings, then the "none listed" lines.
+  const rank = { danger: 0, warn: 1, quiet: 2 };
+  return banners.map((b, i) => [b, i]).sort((x, y) => rank[x[0].severity] - rank[y[0].severity] || x[1] - y[1]).map(([b]) => b);
 }

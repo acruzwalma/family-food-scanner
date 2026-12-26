@@ -63,3 +63,26 @@
 .s-facts li.s-nested { padding-left: 14px; border-top: 0; padding-top: 0; color: var(--muted); }
 .s-facts .s-qty { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
 .s-inside { margin: 0; padding: 0 14px 12px; font-size: 0.9rem; }
+
+/* The label editor */
+.s-label { font-weight: 600; font-size: 0.92rem; }
+.s-seg .seg button { min-height: 44px; }
+.s-taken { align-items: flex-end; }
+.s-taken label.field:last-child { width: 112px; flex: none; }
+.s-taken label.field small { display: block; }
+.s-row-edit { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 10px; }
+.s-row-edit.s-inside-row { margin-left: 18px; border-left: 4px solid var(--note-bg); }
+.s-row-edit.s-queried { border-color: var(--poor); }
+.s-row-edit .row { gap: 8px; }
+.s-row-edit .s-figures { margin-top: 8px; }
+.s-row-edit .s-figures input[type='number'] { width: 92px; flex: none; }
+.s-row-edit .s-figures select { flex: 1; min-width: 0; }
+.s-percent { display: flex; align-items: center; gap: 4px; flex: none; }
+.s-percent input[type='number'] { width: 70px !important; }
+.s-percent .muted { font-size: 0.8rem; white-space: nowrap; }
+.s-remove { flex: none; font-size: 0.85rem; }
+.s-tick { display: flex; align-items: center; gap: 8px; margin-top: 8px; min-height: 30px; }
+.s-tick input { width: 20px; height: 20px; flex: none; }
+.s-seals { display: grid; gap: 2px; margin-top: 2px; }
+.s-read-note { margin: 0; font-size: 0.92rem; background: var(--note-bg); border-left: 4px solid var(--accent); }
+.s-row-edit .field-doubt { margin-top: 8px; }

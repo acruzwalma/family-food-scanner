@@ -1,6 +1,6 @@
 // The supplements side of the home screen, and the address that turns the section on for a phone.
 import { useEffect } from 'preact/hooks';
-import { ScoreChip } from '../ui.jsx';
+import { ScoreChip, Pencil } from '../ui.jsx';
 import { go } from '../store.jsx';
 import { saveBeauty, loadBeauty } from '../beauty/state.js';
 import { useSupplements, saveSupplements } from './state.js';
@@ -29,7 +29,8 @@ export function SupplementsHome() {
           </div>
         </>
       )}
-      <button class="btn block" style={{ marginTop: 14 }} onClick={() => go('/supplement-uses')}>What each ingredient is used for ›</button>
+      <button class="btn block" style={{ marginTop: 14 }} onClick={() => go(`/supplement-label/new-${Date.now()}`)}><Pencil /> No barcode? Add a label</button>
+      <button class="btn block" style={{ marginTop: 10 }} onClick={() => go('/supplement-uses')}>What each ingredient is used for ›</button>
       <p class="small muted s-promise">Rates the product in the bottle. It does not say whether anyone should take it, and it is not medical advice.</p>
     </div>
   );

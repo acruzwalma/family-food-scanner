@@ -1,5 +1,6 @@
 // The supplements section: hidden until switched on for a phone, the third entry in the home
-// screen switch, which section a scanned barcode goes to, the product page and the write-ups.
+// screen switch, which section a scanned barcode goes to, the product page, the write-ups, and
+// the label editor reading a drawn Supplement Facts panel (supplement-label.png) on the device.
 // The NIH label database, the food database and the beauty database are all played by canned
 // answers, so nothing checked here depends on what those hold today.
 const { chromium, devices } = require('playwright');
@@ -189,7 +190,82 @@ const FOOD = {
   ok('not at NIH: the write-up card still shows', /WHAT IT IS USED FOR/i.test(t) && /Melatonin\./.test(t));
   await shot('not-on-file');
 
+  // ---- The label editor: a product NIH does not hold, added from a photo of its panel ----
+  await page.getByRole('button', { name: /Photograph the Supplement Facts panel/ }).click();
+  await page.getByRole('heading', { name: 'Add this product' }).waitFor({ timeout: 8000 });
+  ok('editor: opens with the name the food database knows', (await page.getByLabel('Product name').inputValue()) === 'Melatonin 5 mg Tablets');
+  ok('editor: cannot be saved without a line of the panel', await page.getByRole('button', { name: 'Save and score' }).isDisabled());
+  await page.locator('label.linkish', { hasText: 'Choose a photo' }).locator('input').setInputFiles(path.join(__dirname, 'supplement-label.png'));
+  await page.getByRole('heading', { name: 'Mark the part to read' }).waitFor({ timeout: 8000 });
+  ok('editor: the photo is shown for marking the Supplement Facts box', /Drag a box over the Supplement Facts box/.test(await text()));
+  await page.getByRole('button', { name: 'Read the whole photo' }).click();
+  await page.locator('.s-row-edit').first().waitFor({ timeout: 120000 });
+  const names = await page.locator('.s-row-edit input[type="text"]').evaluateAll((els) => els.map((el) => el.value));
+  ok('editor: the photo is read on the phone into one line for each ingredient', names.length === 8 && names[0] === 'Vitamin C (as Ascorbic Acid)' && names[1] === 'Vitamin D3 (as Cholecalciferol)' && names[3] === 'Zinc (as Zinc Citrate)', names.join(' | '));
+  const amounts = await page.locator('.s-row-edit .s-figures input[type="number"]').evaluateAll((els) => els.map((el) => el.value));
+  const units = await page.locator('.s-row-edit select').evaluateAll((els) => els.map((el) => el.value));
+  ok('editor: amounts, units and percents are read', amounts.slice(0, 8).join(',') === '250,278,50,250,667,167,30,273' && units.slice(0, 5).join(',') === 'mg,mcg,mcg DFE,mg,mg', `${amounts.join(',')} / ${units.join(',')}`);
+  ok('editor: what is inside the blend is indented, with no amounts', (await page.locator('.s-row-edit.s-inside-row').count()) === 3 && names[5] === 'Lemon Balm Leaf Extract' && names[7] === 'L-Theanine');
+  ok('editor: the serving, the times a day and the other ingredients are filled in', (await page.getByLabel('Servings a day, at most').inputValue()) === '2' && /1 Softgel/.test(await page.locator('.s-taken input[type="text"]').inputValue()) && /Titanium Dioxide/.test(await page.getByRole('textbox', { name: 'Other ingredients' }).inputValue()));
+  ok('editor: the seal named in the photo is ticked, and only that one', (await page.locator('.s-seals input:checked').count()) === 1 && await page.locator('.s-seals label', { hasText: 'USP Verified' }).locator('input').isChecked());
+  ok('editor: it says how many lines were read, and to check them', /The app read 8 lines/.test(await text()) && /Check each one against the bottle/.test(await text()));
+  await shot('editor');
+  // A unit a thousand times out is queried, not silently accepted or changed.
+  await page.getByLabel('Unit of ingredient 1', { exact: true }).selectOption('mcg');
+  await page.locator('.s-row-edit .field-doubt').first().waitFor({ timeout: 4000 });
+  ok('editor: a unit that does not go with the percent is queried', /Please check\./.test(await text()) && /works out at about 0% of the Daily Value, and this line says 278%/.test(await text()), (await page.locator('.s-row-edit .field-doubt').first().innerText()));
+  await page.getByLabel('Unit of ingredient 1', { exact: true }).selectOption('mg');
+  ok('editor: the query goes once the line is put right', (await page.locator('.s-row-edit .field-doubt').count()) === 0);
+  await page.getByLabel('Product name').fill('Calm Daily Softgels');
+  await page.getByRole('button', { name: 'Save and score' }).click();
+  await page.waitForURL(/#\/supplement\/0000000001042$/, { timeout: 8000 });
+  await scored();
+  t = await text();
+  ok('saved: the product is scored from its label', (await page.locator('.score-ring .value').innerText()) === '52' && /Calm Daily Softgels/.test(t) && /1 softgel, 2 times a day/.test(t), (await page.locator('.score-ring .value').innerText()));
+  ok('saved: twice a day is counted, the blend and the colour are named', /Vitamin D at or above the US limit/.test(t) && /100 mcg a day/.test(t) && /Main ingredients hidden in a blend/.test(t) && /Titanium dioxide/.test(t) && /USP Verified seal/.test(t));
+  ok('saved: the page says it is your own version', /Your own version of this product, from its label/.test(t));
+  await shot('from-label');
+  // Correct one line with the pencil: zinc 30 mg becomes 10 mg.
+  await page.getByRole('button', { name: 'Edit label' }).click();
+  await page.getByRole('heading', { name: 'Edit this product' }).waitFor({ timeout: 8000 });
+  ok('pencil: the saved lines come back as they were', (await page.locator('.s-row-edit').count()) === 8 && (await page.getByLabel('Amount of ingredient 4', { exact: true }).inputValue()) === '30' && (await page.locator('.s-row-edit.s-inside-row').count()) === 3);
+  await page.getByLabel('Amount of ingredient 4', { exact: true }).fill('10');
+  await page.getByLabel('Percent of the Daily Value for ingredient 4', { exact: true }).fill('91');
+  await page.getByRole('button', { name: 'Save and score' }).click();
+  await scored();
+  ok('pencil: a corrected amount changes the score', (await page.locator('.score-ring .value').innerText()) === '62', (await page.locator('.score-ring .value').innerText()));
+  // The person's version of a product NIH holds wins over the record, and can be removed again.
+  await page.goto(BASE + '#/supplement-label/0000000001011');
+  await page.locator('.s-row-edit').first().waitFor({ timeout: 8000 });
+  ok('a product NIH holds opens with the record\'s lines to correct', /These lines are from the NIH record/.test(await text()) && (await page.getByLabel('Amount of ingredient 1', { exact: true }).inputValue()) === '250');
+  await page.getByLabel('Amount of ingredient 1', { exact: true }).fill('25');
+  await page.getByRole('button', { name: 'Save and score' }).click();
+  await scored();
+  ok('your version wins over the record', (await page.locator('.score-ring .value').innerText()) === '100' && /Your own version/.test(await text()));
+  await page.getByRole('button', { name: 'Edit label' }).click();
+  await page.getByRole('button', { name: 'Remove my version' }).click();
+  await scored();
+  ok('removing your version brings the record back', (await page.locator('.score-ring .value').innerText()) === '49' && !/Your own version/.test(await text()));
+  // No barcode: typed by hand.
+  await page.goto(BASE + '#/search');
+  await page.locator('.b-switch button', { hasText: 'Supplements' }).click();
+  await page.getByRole('button', { name: /No barcode\? Add a label/ }).click();
+  await page.getByRole('heading', { name: 'Add this product' }).waitFor({ timeout: 8000 });
+  await page.getByLabel('Product name').fill('Kids Zinc Drops');
+  await page.locator('.s-seg button', { hasText: 'Children' }).click();
+  await page.locator('.s-seg button', { hasText: '1 to 3' }).click();
+  await page.getByRole('button', { name: '+ Add a line', exact: true }).click();
+  await page.getByLabel('Ingredient 1', { exact: true }).fill('Zinc');
+  await page.getByLabel('Amount of ingredient 1', { exact: true }).fill('8');
+  await page.getByRole('button', { name: 'Save and score' }).click();
+  await scored();
+  t = await text();
+  ok('typed by hand: scored against the limits for the age chosen', /Kids Zinc Drops/.test(t) && /Made for children aged 1 to 3/.test(t) && /Zinc at or above the US limit/.test(t) && /US limit of 7 mg/.test(t) && (await page.locator('.score-ring .value').innerText()) === '79', (await page.locator('.score-ring .value').innerText()));
+
   // ---- The NIH database not answering ----
+  await page.goto(BASE + '#/search');
+  await page.locator('.b-switch button', { hasText: 'Food' }).click();
+  await page.locator('.cat-tile').first().waitFor({ timeout: 8000 });
   nihDown = true;
   await page.goto(BASE + '#/find/0000000009993');
   await page.getByRole('heading', { name: 'Not in the database' }).waitFor({ timeout: 15000 });
@@ -209,7 +285,7 @@ const FOOD = {
   await page.locator('.b-switch button', { hasText: 'Supplements' }).click();
   await page.getByText('Recently opened').waitFor({ timeout: 8000 });
   const recent = await page.locator('.list-item .product-name').allInnerTexts();
-  ok('home: products opened are listed, newest first, each once', recent[0] === 'Pre-Workout Powder Cherry' && recent.length === 3, recent.join(' > '));
+  ok('home: products opened are listed, newest first, each once', recent[0] === 'Pre-Workout Powder Cherry' && recent.length === 5 && new Set(recent).size === 5 && recent.includes('Calm Daily Softgels') && recent.includes('Kids Zinc Drops'), recent.join(' > '));
   await page.getByRole('button', { name: /What each ingredient is used for/ }).click();
   await page.getByRole('heading', { name: 'Ingredients', exact: true }).waitFor({ timeout: 8000 });
   // The heading is up while the write-ups are still being fetched, so wait for the rows themselves.

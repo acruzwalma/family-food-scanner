@@ -14,9 +14,12 @@ phone the address ending `#/preview/supplements` turns it on, and `#/preview/sup
   cards and write-up pages, the amount scales, a first Supplements home screen, and the third entry
   in the home screen switch and in where a scan goes.
 
-Still to build: the label editor for a Supplement Facts panel (so a product NIH does not hold can
-be scored from a photo), lists by kind of product and "better options", the Supplements settings
-and personal banners, "How current is this?" and the monthly watch. The evidence is in
+- slice 3, the label editor: a Supplement Facts panel photographed and read on the phone into
+  rows, or typed by hand, with cross-checks that send the person back to the bottle. A product NIH
+  does not hold can now be scored, a record can be corrected, and a product with no barcode added.
+
+Still to build: lists by kind of product and "better options", the Supplements settings and
+personal banners, "How current is this?" and the monthly watch. The evidence is in
 `docs/supplements-evidence.md`, the scoring rules in `docs/supplements-rubric.md`, the data findings
 in `docs/supplements-data.md`, the "what it is used for" write-ups in `docs/supplements-uses.md` and
 the approved screens in `docs/supplements-screens.md`.

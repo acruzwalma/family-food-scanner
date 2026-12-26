@@ -2,7 +2,7 @@
 // did, and how its amounts compare with the Daily Value and the upper limits.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { go, recall } from '../store.jsx';
-import { TopBar, Spinner, ScoreRing, Help } from '../ui.jsx';
+import { TopBar, Spinner, ScoreRing, Help, EditCorner, EditButton } from '../ui.jsx';
 import { fetchProduct } from '../lib/off.js';
 import { fetchSupplement } from './dsld.js';
 import { scoreSupplement } from './score.js';
@@ -144,7 +144,8 @@ function NotOnFile({ code, fallback, uses }) {
       <div class="card stack">
         <p style={{ margin: 0, fontWeight: 700 }}>Not scored yet</p>
         <p class="muted">Barcode <b>{code}</b> is not in the NIH database of supplement labels{fallback ? '. The food database knows the product, but not the amounts on its Supplement Facts panel, and the score depends on those' : ', and the food database does not know it either'}.</p>
-        <p class="muted">Reading the Supplement Facts panel from a photo is the next piece being built. Until then this product cannot be scored.</p>
+        <p class="muted">Add it from its label: a photo of the Supplement Facts panel, which the app reads on your phone and you check.</p>
+        <EditButton onClick={() => go(`/supplement-label/${code}`)}>Photograph the Supplement Facts panel</EditButton>
         <button class="btn block" onClick={() => go('/scan')}>Scan something else</button>
       </div>
       {uses && ids.map((id) => uses.get(id)).filter(Boolean).map((use) => <UseCard use={use} />)}
@@ -216,6 +217,7 @@ export function SupplementResult({ code }) {
   }
   if (state.status === 'missing') return <NotOnFile code={code} fallback={state.fallback} uses={uses} />;
 
+  const edit = () => go(`/supplement-label/${code}`);
   const head = (
     <div class="product-head">
       <div class="thumb empty" aria-hidden="true">💊</div>
@@ -228,9 +230,10 @@ export function SupplementResult({ code }) {
   );
   if (result.state === 'none') {
     return (
-      <div class="screen"><TopBar title="Product" />
+      <div class="screen"><TopBar title="Product" action={<EditCorner onClick={edit} />} />
         {head}
-        <div class="card"><p style={{ margin: 0 }}>The record for this product has no Supplement Facts, so it cannot be scored.</p></div>
+        <div class="card stack"><p style={{ margin: 0 }}>The record for this product has no Supplement Facts, so it cannot be scored.</p>
+          <EditButton onClick={edit}>Add them from the label</EditButton></div>
       </div>
     );
   }
@@ -253,7 +256,7 @@ export function SupplementResult({ code }) {
 
   return (
     <div class="screen">
-      <TopBar title="Product" />
+      <TopBar title="Product" action={<EditCorner onClick={edit} />} />
       <div>
         {flags.map((f) => <div class={`banner ${result.fixed ? 'danger' : 'warn'}`} role="alert">⚠ {f.text}</div>)}
         {notes.includes('riskyKind') && (
@@ -311,7 +314,8 @@ export function SupplementResult({ code }) {
       <FactsList product={product} />
       <p class="small muted s-promise">
         {product.source === 'nih' && entered ? `From the label on file at the NIH Dietary Supplement Label Database, entered ${MONTHS[Number(entered[2]) - 1]} ${entered[1]}. ` : ''}
-        {product.source === 'nih' && (product.offMarket || oldLabel) ? 'The product may have changed since: compare the amounts with your bottle. ' : ''}
+        {product.source === 'nih' && (product.offMarket || oldLabel) ? 'The product may have changed since: compare the amounts with your bottle, and correct them with the pencil at the top. ' : ''}
+        {product.source === 'label' ? 'Your own version of this product, from its label. ' : ''}
         Not medical advice.
       </p>
     </div>

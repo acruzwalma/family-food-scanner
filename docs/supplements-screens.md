@@ -130,3 +130,50 @@ third place to look; `app.jsx` has the supplement addresses. With supplements of
 as before. One fix reaches the beauty side: a preview address opened in a fresh tab now shows the
 switch at once. Before, it appeared only after the app was reopened.
 
+## The label editor, as built (screen L)
+
+Built on 26 December 2026. Reached from the pencil on a product page, from "Photograph the
+Supplement Facts panel" on a product NIH does not hold, and from "No barcode? Add a label" on the
+home screen. What is saved wins over the NIH record and can be removed again.
+
+It holds: product name and brand; who it is for (Adults, Children with three age bands,
+Pregnancy); one serving and times a day; the Supplement Facts as rows; the testing seals as ticks;
+the other ingredients. The photo is shown first so the Supplement Facts box can be marked with a
+dragged box, as in the food editor.
+
+**How a photo becomes rows.** The reader is the one the food and beauty editors use; nothing was
+changed in it. The supplement side takes its text apart line by line: the ingredient, the form in
+brackets, the amount, the unit and the percent. It knows the units the food side never sees (mcg,
+IU, "mcg DFE", billions of CFU), a dagger in place of a percent, the folic acid inside a folate
+figure, and a label with two columns. Lines with no amount under a blend become the blend's
+contents. Calories, sugars and the like are left out. Misread names are mended against 1,308 words
+taken from 1,791 NIH label records. The other ingredients, the serving, "twice daily" and the words
+of a testing seal are picked up when the photo shows them.
+
+**Nothing read from a photo is trusted as it stands.** A line is marked "Please check" when the
+reader was unsure of it, when its name holds no word the app knows, when its amount was lost, when
+its percent does not go with its amount (a unit a thousand times out, a dropped digit), or when
+the amount is four or more times the upper limit. The app never changes a figure by itself.
+
+**The percent check is wide on purpose.** It allows a factor of four either way, because labels
+printed before the Daily Values changed in 2016 give different percents. Only today's Daily Values
+are used: the older ones could not be read in one table at FDA, so they are not in the app.
+
+**How well it reads real photos.** Tried on 13 photos of supplement labels from the open food
+database, read with the app's own reader:
+
+- the two close, sharp photos at a phone's full size came back right, name, amount, unit and percent;
+- a third at full size, of a round tub, kept the name and lost the amount at the curved edge. The
+  line is kept with "No amount was read", for the amount to be typed;
+- the rest were small copies or whole bottles photographed from a distance, and came back mostly
+  unclear. The editor says so and asks for a closer photo.
+
+So a photo is a head start when it is close, straight and sharp, and typing is the fallback. A
+panel on a dark or strongly curved bottle is the weakest case. This is the same reader and the same
+limits as the food side.
+
+**Where it differs from the mock-up.** The form sits in the same box as the ingredient ("Vitamin D3
+(as cholecalciferol)") and not in a box of its own, which keeps a row to two lines on a phone. Not
+built: a kind-of-product question. A risky kind is recognised from the product's name, as before;
+claims printed elsewhere on the pack are not asked for.
+

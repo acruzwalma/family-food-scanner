@@ -17,6 +17,7 @@ import { useSupplements } from './supplements/state.js';
 import { SupplementsHome, SupplementsPreview } from './supplements/Home.jsx';
 import { SupplementResult } from './supplements/Result.jsx';
 import { UsePage, UseList } from './supplements/Uses.jsx';
+import { SupplementLabel } from './supplements/Label.jsx';
 
 function Screens() {
   const { settings } = useStore();
@@ -41,6 +42,7 @@ function Screens() {
   const beautyList = beauty.on && path.match(/^\/beauty-list\/([\w-]+)$/);
   const beautySearch = beauty.on && path === '/beauty-search' && (params.get('q') || '').trim();
   const supplement = supplements.on && path.match(/^\/supplement\/([\w-]+)$/);
+  const supplementLabel = supplements.on && path.match(/^\/supplement-label\/([\w-]+)$/);
   const supplementUse = supplements.on && path.match(/^\/supplement-use\/([\w-]+)$/);
   const preview = path.match(/^\/preview\/(beauty|off)$/);
   const supplementsPreview = path.match(/^\/preview\/(supplements|supplements-off|off)$/);
@@ -50,6 +52,7 @@ function Screens() {
     nav = false;
   }
   else if (supplement) screen = <SupplementResult key={supplement[1]} code={supplement[1]} />;
+  else if (supplementLabel) { screen = <SupplementLabel key={supplementLabel[1]} code={supplementLabel[1]} />; nav = false; }
   else if (supplementUse) { screen = <UsePage key={supplementUse[1]} id={supplementUse[1]} />; nav = false; }
   else if (supplements.on && path === '/supplement-uses') { screen = <UseList />; nav = false; }
   else if (beautyProduct) screen = <BeautyResult key={beautyProduct[1]} code={beautyProduct[1]} />;

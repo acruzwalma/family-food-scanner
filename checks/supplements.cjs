@@ -57,6 +57,8 @@ const FOOD = {
   const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
   await context.addInitScript(() => {
     try { if (!localStorage.getItem('family-food-scanner.v1')) localStorage.setItem('family-food-scanner.v1', JSON.stringify({ settings: { setupDone: true, allergies: {}, penalties: {}, gut: { enabled: false, triggers: [] }, theme: { mode: 'light', accent: 'blue' } } })); } catch (e) {}
+    // The beauty section is on for everyone since 26 December 2026. This check starts, as it always has, from a phone where it is turned off.
+    try { if (!localStorage.getItem('family-food-scanner.beauty.v1')) localStorage.setItem('family-food-scanner.beauty.v1', JSON.stringify({ on: false, released: 1, section: 'food' })); } catch (e) {}
   });
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   const asked = { nih: [], food: [], beauty: [] };

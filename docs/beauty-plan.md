@@ -3,15 +3,18 @@
 A second section of the app for lotions, make-up, shampoos and similar products. It is worked through
 in the steps below, in order. Each step ends with the owner's approval before the next begins.
 
-Status: **steps 1 to 4 are done; step 5 (build) is one slice from finished.** Built so far, in
-`src/beauty/`: slice 1, the scoring module with its tests; slice 2, the lookup in the beauty
-database, the home screen switch and the product page; slice 3, the label editor for beauty with
-its own word list for the photo reader; slice 4, the ten kinds of product, search, ranked lists
-and "better options"; slice 5, the personal warnings in Settings and a first-time card on the
-Beauty home screen. The section is hidden: `#/preview/beauty` or the switch under Settings, More
-turns it on for one phone; `#/preview/off` or the same switch turns it off. Slice 6 is turning the switch on for everyone, when the owner says
-so. The evidence is in `docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`, the
-data findings in `docs/beauty-data.md` and the approved screens in `docs/beauty-screens.md`.
+Status: **steps 1 to 5 are done. The section is on for everyone since 26 December 2026; step 6,
+real use, has begun.** A phone can hide the section under Settings, More. Built in `src/beauty/`:
+the scoring module with its tests; the lookup in the beauty database, the home screen switch and
+the product page; the label editor, which works like the food editor; the ten kinds of product,
+search, ranked lists and "better options"; the personal warnings in Settings; and beauty products
+in History. The evidence is in `docs/beauty-evidence.md`, the scoring rules in
+`docs/beauty-rubric.md`, the data findings in `docs/beauty-data.md` and the screens in
+`docs/beauty-screens.md`.
+
+Still to do from the research: several EU bans and limits in `src/beauty/rules.js` are marked
+`summary`, because the EU's own legal text could not be opened. They should be checked at the
+source when that becomes possible.
 
 Speed, checked on 26 December 2026 on a simulated iPhone slowed four times: with both new sections
 built in, the script every phone loads at start had grown from 211 KB to 383 KB. The sections now

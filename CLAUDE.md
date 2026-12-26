@@ -47,7 +47,8 @@ supplements conversation leaves those three alone and says what it needs from th
 section to the switch, add a line to `SECTIONS` in `src/beauty/state.js`.
 
 The beauty section is hidden until the owner approves it. On one phone, the address ending
-`#/preview/beauty` turns it on and `#/preview/off` turns it off.
+`#/preview/beauty` turns it on and `#/preview/off` turns it off. So does the "Beauty section"
+switch under Settings, More, which is the way in for an app opened from the Home Screen icon.
 
 The supplements section is hidden in the same way: `#/preview/supplements` turns it on,
 `#/preview/supplements-off` turns it off, and `#/preview/off` turns both off. The owner decided on

@@ -10,6 +10,8 @@ import { CATEGORY_POOL, ALLERGY_FILL } from '../lib/categories.js';
 import { SAME_PRODUCT } from '../lib/ranking.js';
 import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections } from '../lib/corrections.js';
 import { BeautySettings, SupplementsSettings } from '../sections.jsx';
+import { TryBeauty } from '../beauty/Switch.jsx';
+import { useBeauty, saveBeauty } from '../beauty/state.js';
 
 /** Products entered or fixed from a label on this phone: see them, send them to someone, or bring some in. */
 function Corrections() {
@@ -96,6 +98,10 @@ function Corrections() {
 export function Settings() {
   const { settings, setSettings, history, clearHistory } = useStore();
   const [confirming, setConfirming] = useState(false);
+  // Beauty scans are in the History list too, while that section is on.
+  const beauty = useBeauty();
+  const beautyScans = beauty.on ? beauty.history.length : 0;
+  const scans = history.length + beautyScans;
   return (
     <div class="screen">
       <div class="helped"><h1>Settings</h1><Help label="About settings">Saved on this phone only. Each person sets their own.</Help></div>
@@ -119,23 +125,24 @@ export function Settings() {
       <SupplementsSettings />
 
       <details class="fold more-settings">
-        <summary><span>More <small>· theme, corrections, history, how scores work</small></span></summary>
+        <summary><span>More <small>· theme, corrections, history, how scores work, new sections</small></span></summary>
         <div class="fold-body stack">
       <button class="btn block" onClick={() => go('/about')}>How the scores work</button>
       <div class="card"><ThemeEditor settings={settings} setSettings={setSettings} compact /></div>
       <Corrections />
+      <TryBeauty />
       <div class="card">
         {confirming ? (
           <div class="stack">
-            <p>Remove all {history.length} scans from this phone?</p>
+            <p>Remove all {scans} scans from this phone?</p>
             <div class="row">
               <button class="btn grow" onClick={() => setConfirming(false)}>Cancel</button>
-              <button class="btn grow" style={{ borderColor: 'var(--bad)', color: 'var(--bad)' }} onClick={() => { clearHistory(); setConfirming(false); }}>Clear history</button>
+              <button class="btn grow" style={{ borderColor: 'var(--bad)', color: 'var(--bad)' }} onClick={() => { clearHistory(); if (beautyScans) saveBeauty({ history: [] }); setConfirming(false); }}>Clear history</button>
             </div>
           </div>
         ) : (
-          <button class="btn block" disabled={history.length === 0} onClick={() => setConfirming(true)}>
-            {history.length === 0 ? 'History is empty' : `Clear history (${history.length})`}
+          <button class="btn block" disabled={scans === 0} onClick={() => setConfirming(true)}>
+            {scans === 0 ? 'History is empty' : `Clear history (${scans})`}
           </button>
         )}
       </div>

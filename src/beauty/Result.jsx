@@ -5,7 +5,7 @@ import { TopBar, ScoreRing, Spinner, Help, EditCorner, EditButton } from '../ui.
 import { fetchBeautyProduct } from './obf.js';
 import { scoreBeauty, beautyBanners } from './score.js';
 import { USES } from './rules.js';
-import { useBeauty, saveBeauty, loadBeauty, recallBeauty, rememberBeauty, photoKey } from './state.js';
+import { useBeauty, saveBeauty, loadBeauty, recallBeauty, rememberBeauty, photoKey, noteBeautyScan } from './state.js';
 import { ProductPhoto, OwnPhotos, useSavedPhotos } from '../photo.jsx';
 import { activesToText } from './actives.js';
 import { kindOf } from './kinds.js';
@@ -98,6 +98,11 @@ export function BeautyResult({ code }) {
   const product = state.status === 'ready' ? { ...state.product, use: beauty.uses[code], activesText: activesToText(state.product.actives) } : null;
   const result = useMemo(() => (product ? scoreBeauty(product) : null), [state, beauty.uses[code]]);
   const banners = useMemo(() => (product ? beautyBanners(product, beauty.settings, result) : []), [result, beauty.settings]);
+  // What was looked at goes into the History list, with its score as it stands now.
+  useEffect(() => {
+    if (!product) return;
+    noteBeautyScan({ code, name: product.name, brand: product.brand, image: product.image || '', score: result.score, band: result.band ? result.band.id : '', label: result.band ? result.band.label : '', state: result.state });
+  }, [code, product && product.name, result && result.score, result && result.state]);
 
   const edit = () => go(`/beauty-label/${code}`);
   if (state.status === 'loading') return <div class="screen"><TopBar title="Looking it up" /><Spinner label="Checking the beauty database…" /></div>;

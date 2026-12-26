@@ -8,8 +8,8 @@ Status: **steps 1 to 4 are done; step 5 (build) is one slice from finished.** Bu
 database, the home screen switch and the product page; slice 3, the label editor for beauty with
 its own word list for the photo reader; slice 4, the ten kinds of product, search, ranked lists
 and "better options"; slice 5, the personal warnings in Settings and a first-time card on the
-Beauty home screen. The section is hidden: `#/preview/beauty` turns it on for one phone,
-`#/preview/off` turns it off. Slice 6 is turning the switch on for everyone, when the owner says
+Beauty home screen. The section is hidden: `#/preview/beauty` or the switch under Settings, More
+turns it on for one phone; `#/preview/off` or the same switch turns it off. Slice 6 is turning the switch on for everyone, when the owner says
 so. The evidence is in `docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`, the
 data findings in `docs/beauty-data.md` and the approved screens in `docs/beauty-screens.md`.
 

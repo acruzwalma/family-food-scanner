@@ -1,5 +1,6 @@
 // The beauty section: hidden until switched on for a phone, the home screen switch, which section
-// a scanned barcode goes to, the product page, the label editor, the lists, and the personal warnings in Settings. The beauty database is played by canned
+// a scanned barcode goes to, the product page, the label editor, the lists, the personal warnings in Settings, History, and
+// the switch under Settings, More. The beauty database is played by canned
 // answers, so the scores checked here do not depend on what volunteers have typed in.
 const { chromium, devices } = require('playwright');
 const path = require('node:path');
@@ -63,6 +64,9 @@ const SEARCH = {
   await page.goto(BASE + '#/settings');
   await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
   ok('off: Settings has no beauty part', !/Known contact allergies|Fragrance sensitivity/.test(await text()));
+  await page.locator('details.more-settings summary').click();
+  const trySwitch = () => page.getByRole('checkbox', { name: 'Beauty section', exact: true });
+  ok('off: under More there is a switch for the beauty section, turned off', (await trySwitch().count()) === 1 && !(await trySwitch().isChecked()));
   await page.goto(BASE + '#/beauty-list/lotions');
   await page.waitForTimeout(400);
   ok('off: a beauty list address falls back to the search screen', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1 && (await page.locator('.cat-tile').count()) === 32);
@@ -91,8 +95,11 @@ const SEARCH = {
   ok('the first time: the Beauty home has one line offering the personal warnings', (await page.locator('.b-first').count()) === 1 && (await page.locator('.b-first input').count()) === 0 && /Set your warnings/.test(await page.locator('.b-first').innerText()));
   await shot('first-time');
   await page.locator('.b-first-go').click();
-  await page.getByRole('heading', { name: 'Beauty', level: 2 }).waitFor({ timeout: 8000 });
-  ok('it opens Settings at the beauty part, with everything off', page.url().includes('#/settings') && (await page.getByRole('heading', { name: 'Beauty', level: 2 }).isVisible()) && (await page.locator('.switch input:checked').count()) === 0);
+  await page.waitForURL(/#\/settings/, { timeout: 8000 });
+  await page.getByRole('checkbox', { name: 'Fragrance sensitivity', exact: true }).waitFor({ state: 'attached', timeout: 8000 });
+  await page.waitForTimeout(300);
+  const inView = await page.getByRole('heading', { name: 'Beauty', level: 2 }).evaluate((el) => { const r = el.getBoundingClientRect(); return r.top >= 0 && r.top < window.innerHeight; });
+  ok('it opens Settings at the beauty part, with everything off', inView && !(await page.getByRole('checkbox', { name: 'Fragrance sensitivity', exact: true }).isChecked()) && !(await page.getByRole('checkbox', { name: 'Baby warnings', exact: true }).isChecked()));
   await page.getByRole('link', { name: 'Search' }).click();
   await page.locator('.b-tile').first().waitFor({ timeout: 8000 });
   await page.reload();
@@ -308,6 +315,22 @@ const SEARCH = {
   await page.getByRole('heading', { name: 'Not in the database' }).waitFor({ timeout: 15000 });
   ok('removing the person\'s version goes back to what the database has', page.url().endsWith('#/beauty/0000000000055'));
 
+  // ---- History ----
+  // A product is noted a moment after its page is drawn; the check waits for that, as a person would not leave that fast.
+  const noted = (code) => page.waitForFunction((c) => (JSON.parse(localStorage.getItem('family-food-scanner.beauty.v1')).history || [])[0]?.code === c, code, { timeout: 15000 });
+  await page.goto(BASE + '#/beauty/0000000000024');
+  await noted('0000000000024');
+  await page.goto(BASE + '#/beauty/0000000000017');
+  await noted('0000000000017');
+  await page.getByRole('link', { name: 'History' }).click();
+  await page.locator('.list-item').first().waitFor({ timeout: 8000 });
+  const seen = await page.locator('.list-item').allInnerTexts();
+  ok('History lists the beauty products looked at, newest first, each with its safety score', /Daily Moisture Body Lotion/.test(seen[0]) && /\b44\b/.test(seen[0]) && /Poor/.test(seen[0]) && /Beauty/.test(seen[0]) && /Everyday Moisture Shampoo/.test(seen[1]), seen.slice(0, 2).map((s) => s.replace(/\s+/g, ' ')).join(' // '));
+  await shot('history');
+  await page.locator('.list-item').first().click();
+  await page.getByText('Safety score').waitFor({ timeout: 8000 });
+  ok('a beauty product in History opens on its beauty page', page.url().endsWith('#/beauty/0000000000017'));
+
   // ---- A scan in the Food section still finds a cosmetic ----
   await page.goto(BASE);
   await page.locator('.b-switch button', { hasText: 'Food' }).click();
@@ -320,6 +343,29 @@ const SEARCH = {
   await page.goto(BASE + '#/preview/off');
   await page.locator('.cat-tile').first().waitFor({ timeout: 8000 });
   ok('off again: the switch is gone and the food home is back', (await page.locator('.b-switch').count()) === 0 && (await page.locator('.cat-tile').count()) === 32);
+  await page.getByRole('link', { name: 'History' }).click();
+  await page.getByRole('heading', { name: 'History', level: 1 }).waitFor();
+  ok('off again: History shows no beauty products', !/Beauty/.test(await page.locator('.screen').innerText()) && (await page.locator('.list-item', { hasText: 'Daily Moisture Body Lotion' }).count()) === 0);
+
+  // ---- On and off from inside the app, as from the Home Screen icon ----
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.locator('details.more-settings summary').click();
+  await trySwitch().check();
+  await page.getByRole('heading', { name: 'Beauty', level: 2 }).waitFor({ timeout: 8000 });
+  await page.getByRole('link', { name: 'Search' }).click();
+  await page.locator('.b-switch').waitFor({ timeout: 8000 });
+  ok('the switch under More turns the section on: the home screen switch appears, on Food', (await pressed()) === 'Food' && (await page.locator('.cat-tile').count()) === 32);
+  await page.locator('.b-switch button', { hasText: 'Beauty' }).click();
+  await page.locator('.b-tile').first().waitFor({ timeout: 8000 });
+  await page.getByRole('link', { name: 'History' }).click();
+  await page.locator('.list-item').first().waitFor({ timeout: 8000 });
+  ok('what was saved before is still there', (await page.locator('.list-item', { hasText: 'Daily Moisture Body Lotion' }).count()) === 1);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.locator('details.more-settings summary').click();
+  await trySwitch().uncheck();
+  await page.getByRole('link', { name: 'Search' }).click();
+  await page.locator('.cat-tile').first().waitFor({ timeout: 8000 });
+  ok('and off again: no switch, and the food home is back', (await page.locator('.b-switch').count()) === 0 && (await page.locator('.cat-tile').count()) === 32);
   ok('no page errors', errors.length === 0, errors.join(' | ').slice(0, 200));
   await browser.close();
 })();

@@ -75,6 +75,15 @@ The mock-up board shows the screens as first approved. Three things have since b
 - **First use.** The Beauty home screen shows one line, "Set your warnings", which opens Settings at
   the beauty part, with "Not now" beside it. It goes away once either is tapped.
 
+## Added on 26 December 2026, at the owner's request
+
+- **A "Beauty section" switch under Settings, More.** It turns the section on or off for that
+  phone. An app opened from the Home Screen icon has no address bar, so the preview address cannot
+  be used there.
+- **Beauty products in History.** With the section on, the History list holds food and beauty
+  products together, newest first. A beauty product shows its safety score and a "Beauty" tag and
+  opens on its beauty page. "Clear history" clears both.
+
 ## Shared with the supplements plan
 
 The home screen switch, the label editor and Settings are shared pieces. The owner decided that

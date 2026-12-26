@@ -34,6 +34,8 @@ const blank = () => ({
   // A small copy of the person's own picture of a product, by barcode. The full photos are in the
   // phone's picture store (src/lib/photos.js), under the key photoKey gives.
   pictures: {},
+  // The beauty products looked at, newest first: a short summary of each, for the History screen.
+  history: [],
   settings: { fragrance: false, sensitive: false, baby: false, pregnancy: false, allergies: [] },
 });
 
@@ -49,7 +51,7 @@ export function loadBeauty() {
   let state = base;
   try {
     const saved = JSON.parse(raw || 'null');
-    if (saved) state = { ...base, ...saved, uses: { ...saved.uses }, custom: { ...saved.custom }, pictures: { ...saved.pictures }, settings: { ...base.settings, ...saved.settings } };
+    if (saved) state = { ...base, ...saved, uses: { ...saved.uses }, custom: { ...saved.custom }, pictures: { ...saved.pictures }, history: Array.isArray(saved.history) ? saved.history : [], settings: { ...base.settings, ...saved.settings } };
   } catch { /* not readable: the section starts blank */ }
   kept = { raw, state };
   return state;
@@ -93,3 +95,17 @@ export const recallBeauty = (code) => memory.get(code);
 
 /** Where a beauty product's photos are kept in the phone's picture store, apart from any food with the same barcode. */
 export const photoKey = (code) => `b-${code}`;
+
+const HISTORY_LIMIT = 100;
+/**
+ * Puts a beauty product at the top of the history, in place of any older entry for it. The entry
+ * is a summary (name, score, band), so the History screen needs none of the scoring code.
+ */
+export function noteBeautyScan(entry) {
+  const state = loadBeauty();
+  const was = state.history.find((h) => h.code === entry.code);
+  // Looked at again with nothing changed: only its place in the list moves, and only when it is not already first.
+  const same = was && ['name', 'brand', 'image', 'score', 'band', 'label', 'state'].every((k) => was[k] === entry[k]);
+  if (same && state.history[0] === was) return;
+  saveBeauty({ history: [{ ...entry, at: Date.now() }, ...state.history.filter((h) => h.code !== entry.code)].slice(0, HISTORY_LIMIT) });
+}

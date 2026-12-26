@@ -223,3 +223,51 @@ app does not guess, and opens the label editor on the record with the line queri
 is left out of lists and counted. The highest real doses met in the research stay well under these
 lines, and what the person enters from the bottle is scored as they gave it.
 
+## Settings and banners, as built (screen M, and F)
+
+Built on 26 December 2026.
+
+**In Settings**, a Supplements part, shown only on a phone with the section on: "A child in the
+household" as five ages that can each be ticked (under 1, 1 to 3, 4 to 8, 9 to 13, 14 to 18);
+"Pregnant or could become pregnant"; buttons to "How the supplement score works" and "How current
+is this?"; and the line that these stay on the phone and that no list of medicines or conditions
+is kept. The same two settings are offered once, in a card at the top of the Supplements home, the
+first time it is opened.
+
+**One pregnancy switch.** It is the beauty section's own switch, read and written from both
+places, as the owner chose. Turning it on in one turns it on in the other.
+
+**The banners** sit above the score, the most serious first, and never change the number. None
+says a product is right for anyone.
+
+| Setting | Banner | When |
+|---|---|---|
+| A child | Red: "Above the upper limit for a child of 1 to 3", with each amount and its limit | A children's product whose amount, at the label's largest serving, is at or over the US limit for an age that is ticked. The youngest such age is named |
+| A child | Amber: melatonin, with the count of poison-centre reports | Any product with melatonin |
+| A child | Amber: iron, a leading cause of fatal poisoning under 6 | Any product with iron, when an age under 9 is ticked |
+| A child | Grey: "Not made for children" | A product whose label is for adults |
+| Pregnancy | Red: preformed vitamin A at or above the pregnancy limit | 3,000 mcg a day or more (NIH) |
+| Pregnancy | Red: vinpocetine | FDA's advice to women who are or could become pregnant |
+| Pregnancy | Amber: red yeast rice; green tea extract | The warnings EU rules require on their labels |
+| Pregnancy | Note: the herbal ingredients, by name | "Most herbs have not been tested in pregnancy"; only ginger had trial evidence of no harm |
+| Pregnancy | Grey: what a prenatal holds: folic acid, iodine and iron, and how much | A prenatal; with the task force's 400 to 800 mcg of folic acid beside it |
+
+Two readings of the approved rules worth knowing:
+
+- **Melatonin and iron banners show on adult products too**, not only on children's ones. The
+  danger the evidence describes is a child getting into a bottle at home, whoever it was bought for.
+- **Ages 9 to 13 and 14 to 18 were added.** The scoring only holds limits up to age 8, because no
+  label is written for older children alone. Their US upper limits were read from the NIH fact
+  sheets for this banner. European limits are not used for the banner.
+
+A children's label with a smaller serving for younger children is checked at its largest serving,
+and the banner says so: the database gives the app only one serving.
+
+**"How the supplement score works"** lists every rule with its points, read from the same numbers
+the score uses, with what a score is not. **"How current is this?"** shows each part of the section
+with the month it was last checked, amber after a year, and says plainly that nothing updates by
+itself until the monthly watch is built.
+
+One line was added to the shared Settings screen to show the Supplements part. It shows nothing
+while the section is off.
+

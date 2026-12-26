@@ -92,3 +92,18 @@
 .s-stands { margin: 0 0 10px; background: var(--note-bg); border-left: 4px solid var(--accent); font-size: 0.95rem; }
 .list-item.s-mine { background: var(--accent-soft); }
 .s-suspect { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+
+/* Settings, the first-time card and the two pages behind them */
+.s-ages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 8px; margin: 4px 0 6px; }
+.s-ages .check-row { align-items: center; }
+.s-first { border: 2px solid var(--accent); border-radius: var(--radius); padding: 14px 14px 2px; margin-bottom: 16px; background: var(--accent-soft); }
+.s-first .btn { margin-bottom: 12px; }
+.s-about p { margin: 0 0 8px; line-height: 1.45; }
+.s-about h2.s-cap { margin: 18px 0 8px; }
+.s-about h2.s-cap:first-child { margin-top: 0; }
+.s-points { list-style: none; margin: 0 0 8px; padding: 0; }
+.s-points li { display: flex; justify-content: space-between; gap: 14px; padding: 8px 0; border-top: 1px solid var(--border); line-height: 1.35; font-size: 0.95rem; }
+.s-points li b { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s-current-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); }
+.s-current-row:first-child { border-top: 0; }
+.s-log { margin: 8px 0 0; padding-left: 18px; font-size: 0.95rem; }

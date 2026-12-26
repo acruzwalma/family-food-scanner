@@ -32,7 +32,7 @@ Set `BASE` to check the live site instead of the local build (every script but `
 | `similar.cjs` | "See healthier options" | product codes, below |
 | `treenut.cjs` | The tree-nut allergen | product codes, below |
 | `beauty.cjs` | The beauty section: hidden until switched on, the home screen switch, which section a barcode goes to, the product page, the label editor, the lists and better options, the personal warnings in Settings | `beauty-label.png`, a drawn label kept beside it |
-| `supplements.cjs` | The supplements section: hidden until switched on, the third entry in the switch, which section a barcode goes to, the product page, the amounts, the write-ups, the label editor reading a Supplement Facts panel on the device, a record with a figure that cannot be right, and the lists by kind, better options and search | `supplement-label.png`, a drawn label |
+| `supplements.cjs` | The supplements section: hidden until switched on, the third entry in the switch, which section a barcode goes to, the product page, the amounts, the write-ups, the label editor reading a Supplement Facts panel on the device, a record with a figure that cannot be right, the lists by kind, better options and search, and the settings with their banners | `supplement-label.png`, a drawn label |
 
 ```bash
 EXTRUDED=0016000275263 RICE=0017400106959 HUMMUS=0040822020114 BAR=0722252660046 OATS=0003000001020 SPORTS=0052000135176 node checks/similar.cjs

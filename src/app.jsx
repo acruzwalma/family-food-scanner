@@ -19,6 +19,7 @@ import { SupplementResult } from './supplements/Result.jsx';
 import { UsePage, UseList } from './supplements/Uses.jsx';
 import { SupplementLabel } from './supplements/Label.jsx';
 import { SupplementList } from './supplements/List.jsx';
+import { SupplementAbout, SupplementCurrent } from './supplements/About.jsx';
 
 function Screens() {
   const { settings } = useStore();
@@ -58,6 +59,8 @@ function Screens() {
   else if (supplementLabel) { screen = <SupplementLabel key={supplementLabel[1]} code={supplementLabel[1]} />; nav = false; }
   else if (supplementList) screen = <SupplementList key={supplementList[1]} kindId={supplementList[1]} from={params.get('from') || ''} />;
   else if (supplementSearch) screen = <SupplementList key={supplementSearch} query={supplementSearch} />;
+  else if (supplements.on && path === '/supplement-about') { screen = <SupplementAbout />; nav = false; }
+  else if (supplements.on && path === '/supplement-current') { screen = <SupplementCurrent />; nav = false; }
   else if (supplementUse) { screen = <UsePage key={supplementUse[1]} id={supplementUse[1]} />; nav = false; }
   else if (supplements.on && path === '/supplement-uses') { screen = <UseList />; nav = false; }
   else if (beautyProduct) screen = <BeautyResult key={beautyProduct[1]} code={beautyProduct[1]} />;

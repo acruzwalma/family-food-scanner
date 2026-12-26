@@ -14,13 +14,18 @@ const blank = () => ({
   custom: {},
   // The supplements opened lately, newest first: { code, name, brand, score, band, at }.
   recent: [],
+  // The ages of the children in the household, for the banners. Pregnancy is one switch shared
+  // with the beauty section, and is kept there.
+  settings: { ages: [] },
+  // The first-time card with the personal settings has been seen.
+  setupDone: false,
 });
 
 export function loadSupplements() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     const base = blank();
-    return saved ? { ...base, ...saved, custom: { ...saved.custom }, recent: Array.isArray(saved.recent) ? saved.recent : [] } : base;
+    return saved ? { ...base, ...saved, custom: { ...saved.custom }, recent: Array.isArray(saved.recent) ? saved.recent : [], settings: { ...base.settings, ...saved.settings, ages: Array.isArray((saved.settings || {}).ages) ? saved.settings.ages : [] } } : base;
   } catch {
     return blank();
   }

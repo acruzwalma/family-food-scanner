@@ -68,6 +68,25 @@ export const LASTING = {
   calcium: { label: 'calcium', unit: 'mg', total: true, adult: u(2500, 2500), child4: u(null, 2500), child1: u(null, 2500), infant: u(null, 1000) },
 };
 
+// US upper limits for older children, read on the NIH fact sheets. No product is scored against
+// these: a label is for adults and children of 4 and over, or for younger children. They are for
+// the banner shown when a child of that age is set in Settings.
+export const US_LIMITS_OLDER = {
+  child9: { vitaminA: 1700, vitaminD: 100, vitaminE: 600, vitaminB6: 60, folicAcid: 600, selenium: 280, zinc: 23, copper: 5, iodine: 600, manganese: 6, calcium: 3000, magnesium: 350, vitaminC: 1200, iron: 40, nicotinicAcid: 20 },
+  child14: { vitaminA: 2800, vitaminD: 100, vitaminE: 800, vitaminB6: 80, folicAcid: 800, selenium: 400, zinc: 34, copper: 8, iodine: 900, manganese: 9, calcium: 3000, magnesium: 350, vitaminC: 1800, iron: 45, nicotinicAcid: 30 },
+};
+// The age bands a child in the household can be set to, youngest first.
+export const AGES = [
+  { id: 'infant', label: 'Under 1', words: 'an infant under 1' },
+  { id: 'child1', label: '1 to 3', words: 'a child of 1 to 3' },
+  { id: 'child4', label: '4 to 8', words: 'a child of 4 to 8' },
+  { id: 'child9', label: '9 to 13', words: 'a child of 9 to 13' },
+  { id: 'child14', label: '14 to 18', words: 'a teenager of 14 to 18' },
+];
+// From the NIH vitamin A fact sheet: the most preformed vitamin A a day from supplements for
+// women "who are or might be pregnant".
+export const PREGNANCY_VITAMIN_A = 3000; // mcg
+
 // Limits set to prevent stomach upset or flushing. Only the US figure takes points.
 export const COMFORT = {
   magnesium: { label: 'magnesium', unit: 'mg', why: 'set to avoid loose stools', adult: u(250, 350), child4: u(250, 110), child1: u(null, 65), infant: u(null, null) },

@@ -22,8 +22,12 @@ phone the address ending `#/preview/supplements` turns it on, and `#/preview/sup
   score; "better options" from a product page; a search of the NIH database by name; and a guard
   that leaves a database record unscored when one of its figures cannot be right.
 
-Still to build: the Supplements settings and personal banners, "How current is this?" and the
-monthly watch, which should also refresh the catalogue behind the lists. The evidence is in
+- slice 5, the settings: a child in the household by age, and the pregnancy switch shared with
+  beauty; the banners they add to a product's page; a first-time card on the Supplements home; and
+  the two pages "How the supplement score works" and "How current is this?".
+
+Still to build: the monthly watch of the sources, which should also refresh the catalogue behind
+the lists. After that the owner decides whether to turn the section on for everyone (step 5.6). The evidence is in
 `docs/supplements-evidence.md`, the scoring rules in `docs/supplements-rubric.md`, the data findings
 in `docs/supplements-data.md`, the "what it is used for" write-ups in `docs/supplements-uses.md` and
 the approved screens in `docs/supplements-screens.md`.

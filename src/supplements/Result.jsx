@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { go, recall } from '../store.jsx';
 import { TopBar, Spinner, ScoreRing, Help, EditCorner, EditButton, Thumb } from '../ui.jsx';
 import { kindOf } from './kinds.js';
+import { supplementBanners } from './banners.js';
+import { useSupplementSettings } from './Prefs.jsx';
 import { fetchProduct } from '../lib/off.js';
 import { fetchSupplement } from './dsld.js';
 import { scoreSupplement } from './score.js';
@@ -159,6 +161,7 @@ function NotOnFile({ code, fallback, uses }) {
 
 export function SupplementResult({ code }) {
   const supp = useSupplements();
+  const mine = useSupplementSettings();
   const uses = useUses();
   // The person's own version of a product, from its label, wins over the database's.
   const own = supp.custom[code];
@@ -193,6 +196,8 @@ export function SupplementResult({ code }) {
   const result = useMemo(() => (product ? scoreSupplement(product) : null), [product]);
   const amounts = useMemo(() => (product && result.state === 'scored' ? amountRows(product, result) : []), [result]);
   const used = useMemo(() => (product ? usesFor(product, result) : null), [result]);
+  // The person's own banners. They sit above the score and never change it.
+  const banners = useMemo(() => (product ? supplementBanners(product, result, mine) : []), [result, mine.pregnancy, mine.ages.join()]);
 
   // Remembered for the "Recently opened" list on the home screen.
   useEffect(() => {
@@ -279,6 +284,11 @@ export function SupplementResult({ code }) {
       <TopBar title="Product" action={<EditCorner onClick={edit} />} />
       <div>
         {flags.map((f) => <div class={`banner ${result.fixed ? 'danger' : 'warn'}`} role="alert">⚠ {f.text}</div>)}
+        {banners.map((b) => (
+          <div class={`banner ${b.severity} s-personal`} role={b.severity === 'quiet' ? undefined : 'alert'}>
+            {b.severity === 'danger' ? `⚠ ${b.title.toUpperCase()}` : b.title}{b.text && <small>{b.text}</small>}
+          </div>
+        ))}
         {notes.includes('riskyKind') && (
           <div class="banner warn" role="alert">A risky kind of product<small>{KIND_WORDS[kind.risky.label] || 'These'} products have the worst record for hidden drugs and wrong labels. This one may be fine; a label cannot show it.{seal ? ` It carries the ${seal.label} seal, so no points were taken off for that.` : ''}</small></div>
         )}
@@ -320,6 +330,7 @@ export function SupplementResult({ code }) {
           <Help label="How the supplement score works">
             <p>Every product starts at 100. Points come off for an ingredient regulators have acted against, a daily amount over the upper limits, amounts hidden in a blend, and kinds of product with a poor record.</p>
             <p>A high score means nothing of concern was found on the label. It is not a promise that the product is safe, that it works, or that the bottle holds what the label says.</p>
+            <p><button class="linkish" onClick={() => go('/supplement-about')}>Every rule and its points</button></p>
           </Help>
         </div>
       </div>

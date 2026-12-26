@@ -1,7 +1,7 @@
 // The supplements section: hidden until switched on for a phone, the third entry in the home
 // screen switch, which section a scanned barcode goes to, the product page, the write-ups, and
 // the label editor reading a drawn Supplement Facts panel (supplement-label.png) on the device,
-// and the lists by kind, "better options" and search.
+// the lists by kind, "better options" and search, and the settings with their banners.
 // The NIH label database, the food database and the beauty database are all played by canned
 // answers, so nothing checked here depends on what those hold today.
 const { chromium, devices } = require('playwright');
@@ -33,7 +33,14 @@ LABELS[104] = label(104, '000000001066', 'Senior Multivitamin', [
   { name: 'Vitamin A', ingredientGroup: 'Vitamin A', forms: [{ name: 'Retinyl Acetate' }], quantity: [{ servingSizeOrder: 1, servingSizeQuantity: 1, quantity: 1050, unit: 'mg', dailyValueTargetGroup: [{ percent: 117 }] }] },
   { name: 'Vitamin C', ingredientGroup: 'Vitamin C', quantity: [{ servingSizeOrder: 1, servingSizeQuantity: 1, quantity: 120, unit: 'mg', dailyValueTargetGroup: [{ percent: 133 }] }] },
 ]);
-const BY_BARCODE = { '000000001011': ['100', '101'], '000000001028': ['102'], '000000001035': ['103'], '000000001066': ['104'] };
+// A children's product, fine for the age on its label and over the limit for a younger child.
+LABELS[105] = label(105, '000000001073', 'Kids Zinc + C Chewable', [
+  { name: 'Vitamin C', ingredientGroup: 'Vitamin C', quantity: qty(60, 'mg') },
+  { name: 'Zinc', ingredientGroup: 'Zinc', forms: [{ name: 'Zinc Citrate' }], quantity: qty(10, 'mg') },
+], { targetGroups: ['Children 4 or More Years of Age'] });
+// Preformed vitamin A at the limit set for pregnancy.
+LABELS[106] = label(106, '000000001080', 'Vitamin A 10,000 IU', [{ name: 'Vitamin A', ingredientGroup: 'Vitamin A', forms: [{ name: 'Retinyl Palmitate' }], quantity: qty(3000, 'mcg') }]);
+const BY_BARCODE = { '000000001011': ['100', '101'], '000000001028': ['102'], '000000001035': ['103'], '000000001066': ['104'], '000000001073': ['105'], '000000001080': ['106'] };
 
 // What the food database holds: a vitamin NIH also has, a vitamin NIH does not have, and a food.
 const FOOD = {
@@ -93,6 +100,12 @@ const FOOD = {
   await page.goto(BASE + '#/supplement/0000000001011');
   await page.waitForTimeout(600);
   ok('off: a supplement address falls back to the search screen', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1 && asked.nih.length === 0);
+  await page.goto(BASE + '#/settings');
+  await page.getByRole('heading', { name: 'Settings' }).waitFor({ timeout: 8000 });
+  ok('off: Settings has no Supplements part', (await page.getByRole('heading', { name: 'Supplements' }).count()) === 0 && !/A child in the household/.test(await text()));
+  await page.goto(BASE + '#/supplement-about');
+  await page.waitForTimeout(400);
+  ok('off: the page on how the score works falls back too', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
   await page.goto(BASE + '#/supplement-uses');
   await page.waitForTimeout(400);
   ok('off: the write-ups address falls back too', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
@@ -120,7 +133,14 @@ const FOOD = {
   await page.locator('.b-switch').waitFor({ timeout: 8000 });
   ok('on: the switch appears as Food | Supplements, on Supplements', (await switchWords()) === 'Food | Supplements' && (await pressed()) === 'Supplements');
   ok('on: the supplements home says what the section does', /Scan a vitamin/.test(await text()) && /not medical advice/i.test(await text()));
+  ok('first time: the household card is at the top, with nothing turned on', (await page.locator('.s-first').count()) === 1 && /Your household/.test(await text()) && (await page.locator('.s-first input:checked').count()) === 0);
   await shot('home');
+  await page.locator('.s-first').getByRole('button', { name: 'Done' }).click();
+  await page.waitForTimeout(300);
+  ok('first time: Done puts the card away for good', (await page.locator('.s-first').count()) === 0);
+  await page.reload();
+  await page.getByText('Scan a vitamin').waitFor({ timeout: 8000 });
+  ok('first time: it does not come back', (await page.locator('.s-first').count()) === 0);
   await page.locator('.b-switch button', { hasText: 'Food' }).click();
   await page.locator('.cat-tile').first().waitFor({ timeout: 8000 });
   ok('on: Food under the switch is the food home, unchanged', (await page.locator('.cat-tile').count()) === 32 && (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1);
@@ -362,6 +382,51 @@ const FOOD = {
   await page.locator('.s-row', { hasText: 'Beta-alanine' }).click();
   await page.getByRole('heading', { name: 'About beta-alanine' }).waitFor({ timeout: 8000 });
   ok('a one-line NIH summary gives the idea together with what testing showed', /THE IDEA/i.test(await text()) && /WHAT TESTING SHOWED/i.test(await text()));
+
+  // ---- Settings: a child in the household, and pregnancy ----
+  const ringOf = async (code) => { await page.goto(BASE + '#/supplement/' + code); await scored(); return page.locator('.score-ring .value').innerText(); };
+  const scoresBefore = { kids: await ringOf('0000000001073'), a: await ringOf('0000000001080'), multi: await ringOf('0000000001035') };
+  ok('nothing set: no personal banner on any page', (await page.locator('.s-personal').count()) === 0 && scoresBefore.kids === '100' && scoresBefore.a === '79', JSON.stringify(scoresBefore));
+  await page.goto(BASE + '#/settings');
+  await page.getByRole('heading', { name: 'Supplements' }).waitFor({ timeout: 8000 });
+  ok('settings: a Supplements part, with five ages and the pregnancy switch', (await page.locator('.s-ages input').count()) === 5 && (await page.getByLabel('Pregnant or could become pregnant', { exact: true }).count()) === 1 && /keeps no list of anyone's medicines/.test(await text()));
+  await page.locator('.s-ages label', { hasText: '1 to 3' }).locator('input').check();
+  await page.getByLabel('Pregnant or could become pregnant', { exact: true }).setChecked(true, { force: true });
+  await shot('settings');
+  await page.reload();
+  await page.getByRole('heading', { name: 'Supplements' }).waitFor({ timeout: 8000 });
+  ok('settings: they are kept on the phone', await page.locator('.s-ages label', { hasText: '1 to 3' }).locator('input').isChecked() && await page.getByLabel('Pregnant or could become pregnant', { exact: true }).isChecked());
+  ok('settings: pregnancy is the one switch shared with beauty', await page.evaluate(() => JSON.parse(localStorage.getItem('family-food-scanner.beauty.v1')).settings.pregnancy === true));
+  const scoresAfter = { kids: await ringOf('0000000001073') };
+  t = await text();
+  ok("a child of 1 to 3: a children's product over that age's limit says so, in red", /ABOVE THE UPPER LIMIT FOR A CHILD OF 1 TO 3/.test(t) && /zinc 10 mg a day \(limit 7 mg\)/.test(t) && (await page.locator('.banner.danger.s-personal').count()) === 1);
+  scoresAfter.a = await ringOf('0000000001080');
+  t = await text();
+  ok('pregnancy: preformed vitamin A at the limit says so, in red', /PREFORMED VITAMIN A AT OR ABOVE THE PREGNANCY LIMIT/.test(t) && /should not take more than 3,000 mcg/.test(t));
+  ok('an adult product says only that it is not made for children', /Not made for children\./.test(t) && (await page.locator('.banner.quiet.s-personal').count()) === 1);
+  scoresAfter.multi = await ringOf('0000000001035');
+  t = await text();
+  ok('iron comes to the top with a small child in the household', /Iron, with a small child in the household/.test(t) && /leading cause of fatal poisoning in children under 6/.test(t));
+  ok('banners sit above the score and do not change it', scoresAfter.kids === scoresBefore.kids && scoresAfter.a === scoresBefore.a && scoresAfter.multi === scoresBefore.multi && t.indexOf('Iron, with a small child') < t.indexOf('Supplement score'), JSON.stringify(scoresAfter));
+  await page.goto(BASE + '#/supplement/0000000001042');
+  await scored();
+  ok('pregnancy: herbal ingredients are named, as a note', /Herbal ingredients: Lemon Balm Leaf Extract, Chamomile Flower Extract/.test(await text()) && /only ginger had evidence of no harm/.test(await text()) && (await page.locator('.banner.note.s-personal').count()) === 1);
+  await shot('banners');
+  await page.goto(BASE + '#/settings');
+  await page.getByRole('button', { name: 'How the supplement score works' }).click();
+  await page.getByRole('heading', { name: 'The supplement score' }).waitFor({ timeout: 8000 });
+  t = await text();
+  ok('how the score works: the rules and their points, and what a score is not', /Every supplement starts at 100/.test(t) && /fixed at 10/.test(t) && /Four times a US limit or more/.test(t) && /It does not say whether anyone should take it/.test(t) && /USP Verified/.test(t));
+  await page.getByRole('button', { name: 'How current is this?' }).click();
+  await page.getByRole('heading', { name: 'How current is this?' }).waitFor({ timeout: 8000 });
+  await page.getByText('products behind the lists').waitFor({ timeout: 8000 });
+  t = await text();
+  ok('how current: each part with the month it was checked', /Upper limits/.test(t) && /Daily Values/.test(t) && /The 57 write-ups/.test(t) && (await page.locator('.s-current-row .s-checked').count()) === 6 && (await page.locator('.s-current-row .s-checked.s-stale').count()) === 0 && /Nothing here updates by itself yet/.test(t));
+  await shot('current');
+  // Turned off again, so that the rest of the walk is as it was.
+  await page.goto(BASE + '#/settings');
+  await page.locator('.s-ages label', { hasText: '1 to 3' }).locator('input').uncheck();
+  await page.getByLabel('Pregnant or could become pregnant', { exact: true }).setChecked(false, { force: true });
 
   // ---- All three sections ----
   await page.goto(BASE + '#/preview/beauty');

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { ScoreChip, Pencil, Help } from '../ui.jsx';
 import { KINDS } from './kinds.js';
+import { SupplementsFirstTime } from './Prefs.jsx';
 import { go } from '../store.jsx';
 import { saveBeauty, loadBeauty } from '../beauty/state.js';
 import { useSupplements, saveSupplements } from './state.js';
@@ -17,6 +18,7 @@ export function SupplementsHome() {
   };
   return (
     <div class="screen">
+      <SupplementsFirstTime />
       <button class="btn primary block scan-big" onClick={() => go('/scan')}>
         <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6v12M8 6v12M11 6v12M15 6v12M18 6v12M20.5 6v12" /></svg>
         Scan a barcode

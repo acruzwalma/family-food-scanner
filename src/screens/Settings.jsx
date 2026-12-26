@@ -10,6 +10,7 @@ import { CATEGORY_POOL, ALLERGY_FILL } from '../lib/categories.js';
 import { SAME_PRODUCT } from '../lib/ranking.js';
 import { exportCorrections, exportFileName, correctionsText, readCorrectionsFile, mergeCorrections } from '../lib/corrections.js';
 import { BeautySettings } from '../beauty/Prefs.jsx';
+import { SupplementsSettings } from '../supplements/Prefs.jsx';
 
 /** Products entered or fixed from a label on this phone: see them, send them to someone, or bring some in. */
 function Corrections() {
@@ -116,6 +117,7 @@ export function Settings() {
       <div class="card"><GutEditor settings={settings} setSettings={setSettings} compact /></div>
 
       <BeautySettings />
+      <SupplementsSettings />
 
       <details class="fold more-settings">
         <summary><span>More <small>· theme, corrections, history, how scores work</small></span></summary>

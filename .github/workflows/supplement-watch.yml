@@ -1,0 +1,76 @@
+# Once a month: looks at the source pages the Supplements section rests on and notes which have
+# changed since they were checked, and gathers the catalogue behind the supplement lists again.
+# It changes no write-up and no rule: it only reports, in the app's "How current is this?" page
+# and in docs/supplements-watch.md. See scripts/watch-supplement-sources.mjs.
+#
+# It costs nothing: GitHub runs scheduled jobs free on a public repository. GitHub switches a
+# scheduled job off after 60 days with no activity in the repository; "Run workflow" on the
+# Actions page, or any change to the schedule below, switches it back on.
+name: Supplement watch
+
+on:
+  schedule:
+    # 09:17 UTC on the 3rd of each month.
+    - cron: '17 9 3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+# Never two at once, and never across a deploy of the same commit.
+concurrency:
+  group: supplement-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      - name: Look at the source pages
+        run: node scripts/watch-supplement-sources.mjs
+
+      # A failure here leaves the catalogue as it was: the lists keep working from the one in hand.
+      - name: Gather the catalogue behind the lists again
+        continue-on-error: true
+        run: node scripts/build-supplement-catalogue.mjs
+
+      # Nothing is published unless the whole app still passes its tests and builds.
+      - name: Check the catalogue, and keep the old one if the new one fails
+        run: |
+          if ! npm test; then
+            git checkout -- src/supplements/catalogue-data.js
+            npm test
+          fi
+      - run: npm run build
+
+      - name: Save what was found
+        id: save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/supplements/watch-data.js src/supplements/catalogue-data.js docs/supplements-watch.md
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Supplement watch: the monthly look at the sources"
+            # Someone may have published while this ran: their work first, then this on top of it.
+            git pull --rebase origin main
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A change saved by a job does not publish the site by itself, so the publish is asked for.
+      - name: Publish the site
+        if: steps.save.outputs.changed == 'true'
+        run: gh workflow run deploy.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

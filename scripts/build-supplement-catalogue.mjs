@@ -7,7 +7,8 @@
 // each one up by barcode in the NIH Dietary Supplement Label Database. A product NIH holds, and
 // that is of the kind, goes in, with its label as NIH recorded it. Scores are not stored: the app
 // works them out from the label with whatever the rules are at the time.
-// Run it again to refresh the catalogue. It makes a few hundred requests, a few at a time.
+// Run it again to refresh the catalogue; the monthly watch does. It makes a few hundred requests,
+// a few at a time. A run that comes back much thinner than the catalogue in hand changes nothing.
 import { writeFileSync } from 'node:fs';
 import { searchProducts } from '../src/lib/off.js';
 import { fetchSupplement } from '../src/supplements/dsld.js';
@@ -72,6 +73,18 @@ for (const kind of KINDS) {
   await Promise.all(Array.from({ length: AT_ONCE }, worker));
   console.log(`${kind.label}: ${kept.length} of ${Math.min(next, candidates.length)} looked up (${candidates.length} candidates)`);
   catalogue.push(...kept);
+}
+
+// A run that comes back much thinner than the catalogue in hand is a bad day at one of the
+// databases, not news. The catalogue in hand is kept, and the run says so.
+const KEEP_IF_UNDER = 0.8;
+const FEWEST_PER_KIND = 3;
+let inHand = 0;
+try { inHand = (await import(`${OUT.href}?${Date.now()}`)).CATALOGUE.length; } catch { /* no catalogue yet */ }
+const thin = KINDS.filter((kind) => catalogue.filter((p) => p.kind === kind.id).length < FEWEST_PER_KIND).map((kind) => kind.label);
+if (catalogue.length < inHand * KEEP_IF_UNDER || thin.length) {
+  console.log(`Kept the catalogue in hand (${inHand} products): this run found ${catalogue.length}${thin.length ? `, with too few for ${thin.join(', ')}` : ''}.`);
+  process.exit(0);
 }
 
 const made = new Date().toISOString().slice(0, 7);

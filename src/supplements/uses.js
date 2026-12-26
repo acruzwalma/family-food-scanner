@@ -155,6 +155,26 @@ export function isStale(checked, now = new Date()) {
   return (now.getFullYear() - year) * 12 + (now.getMonth() + 1 - month) > 12;
 }
 
+/**
+ * The source pages of a write-up that have changed since it was checked, as the monthly watch
+ * found them: [{ title, url, was, now }]. Empty when none have.
+ */
+export function changedSourcesFor(id, watch) {
+  return ((watch && watch.changed) || []).filter((source) => (source.backs || []).includes(id));
+}
+
+/** The watch runs once a month. Past this many days without a run, the page says it has stopped. */
+export const WATCH_LATE_DAYS = 45;
+export function watchIsLate(ran, now = new Date()) {
+  const then = new Date(`${ran}T00:00:00Z`).getTime();
+  return !Number.isFinite(then) || (now.getTime() - then) / 86400000 > WATCH_LATE_DAYS;
+}
+/** "2026-12-26" as "26 Dec 2026". */
+export function dayWords(day) {
+  const [year, month, date] = String(day).split('-').map(Number);
+  return `${date} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][month - 1]} ${year}`;
+}
+
 /** The write-ups, loaded when first needed so that they add nothing to the food side's start-up. */
 let loading = null;
 export const loadUses = () => {

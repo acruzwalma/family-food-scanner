@@ -1,0 +1,424 @@
+{
+ "sources": {
+  "https://ods.od.nih.gov/factsheets/VitaminA-Consumer/": {
+   "title": "NIH vitamin A fact sheet",
+   "stamp": "March 10, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminB6-Consumer/": {
+   "title": "NIH vitamin B6 fact sheet",
+   "stamp": "June 16, 2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminB12-Consumer/": {
+   "title": "NIH vitamin B12 fact sheet",
+   "stamp": "December 15, 2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminC-Consumer/": {
+   "title": "NIH vitamin C fact sheet",
+   "stamp": "March 22, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminD-Consumer/": {
+   "title": "NIH vitamin D fact sheet",
+   "stamp": "November 8, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminE-Consumer/": {
+   "title": "NIH vitamin E fact sheet",
+   "stamp": "March 22, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminK-Consumer/": {
+   "title": "NIH vitamin K fact sheet",
+   "stamp": "March 22, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Folate-Consumer/": {
+   "title": "NIH folate fact sheet",
+   "stamp": "November 1, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Niacin-Consumer/": {
+   "title": "NIH niacin fact sheet",
+   "stamp": "March 22, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Biotin-Consumer/": {
+   "title": "NIH biotin fact sheet",
+   "stamp": "January 15, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Thiamin-Consumer/": {
+   "title": "thiamin",
+   "stamp": "March 22, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Riboflavin-Consumer/": {
+   "title": "riboflavin",
+   "stamp": "May 11, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Calcium-Consumer/": {
+   "title": "NIH calcium fact sheet",
+   "stamp": "September 14, 2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Iron-Consumer/": {
+   "title": "NIH iron fact sheet",
+   "stamp": "August 17, 2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Magnesium-Consumer/": {
+   "title": "NIH magnesium fact sheet",
+   "stamp": "March 22, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Zinc-Consumer/": {
+   "title": "NIH zinc fact sheet",
+   "stamp": "October 4, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Selenium-Consumer/": {
+   "title": "NIH selenium fact sheet",
+   "stamp": "June 18, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Iodine-Consumer/": {
+   "title": "NIH iodine fact sheet",
+   "stamp": "May 1, 2024",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Copper-Consumer/": {
+   "title": "NIH copper fact sheet",
+   "stamp": "October 18, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Potassium-Consumer/": {
+   "title": "NIH potassium fact sheet",
+   "stamp": "March 22, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Chromium-Consumer/": {
+   "title": "NIH chromium fact sheet",
+   "stamp": "March 22, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Choline-Consumer/": {
+   "title": "NIH choline fact sheet",
+   "stamp": "June 2, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/MVMS-Consumer/": {
+   "title": "NIH multivitamin fact sheet",
+   "stamp": "February 15, 2024",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Omega3FattyAcids-Consumer/": {
+   "title": "NIH omega-3 fact sheet",
+   "stamp": "July 18, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Probiotics-Consumer/": {
+   "title": "NIH probiotics fact sheet",
+   "stamp": "November 17, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Ashwagandha-Consumer/": {
+   "title": "NIH ashwagandha fact sheet",
+   "stamp": "December 4, 2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/ExerciseAndAthleticPerformance-HealthProfessional/": {
+   "title": "NIH exercise and athletic performance fact sheet",
+   "stamp": "April 1, 2024",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/consumers/consumer-updates/spilling-beans-how-much-caffeine-too-much": {
+   "title": "FDA on caffeine",
+   "stamp": "08/28/2024",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/ImmuneFunction-HealthProfessional/": {
+   "title": "NIH immune function fact sheet",
+   "stamp": "March 10, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/dietary-supplements/dietary-supplement-ingredient-directory": {
+   "title": "FDA ingredient directory",
+   "stamp": "05/01/2026",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/WeightLoss-HealthProfessional/": {
+   "title": "NIH weight-loss fact sheet",
+   "stamp": "May 18, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/BlackCohosh-HealthProfessional/": {
+   "title": "NIH black cohosh fact sheet",
+   "stamp": "June 3, 2020",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Valerian-HealthProfessional/": {
+   "title": "NIH valerian fact sheet",
+   "stamp": "March 15, 2013",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/nutrition-facts-label/daily-value-nutrition-and-supplement-facts-labels": {
+   "title": "FDA, Daily Value on the Nutrition and Supplement Facts Labels",
+   "stamp": "03/05/2024",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/media/99069/download": {
+   "title": "FDA, questions and answers for industry on the label rule",
+   "stamp": "2018-10-08",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/information-consumers-using-dietary-supplements/questions-and-answers-dietary-supplements": {
+   "title": "FDA, Questions and Answers on Dietary Supplements",
+   "stamp": "08/27/2026",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.efsa.europa.eu/sites/default/files/2024-05/ul-summary-report.pdf": {
+   "title": "version 11, August 2025",
+   "stamp": "2025-08-01",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminA-HealthProfessional/": {
+   "title": "vitamin A",
+   "stamp": "March 10, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminD-HealthProfessional/": {
+   "title": "D",
+   "stamp": "June 27, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminE-HealthProfessional/": {
+   "title": "E",
+   "stamp": "October 19, 2026",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminC-HealthProfessional/": {
+   "title": "C",
+   "stamp": "July 31, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminB6-HealthProfessional/": {
+   "title": "B6",
+   "stamp": "June 16, 2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Niacin-HealthProfessional/": {
+   "title": "niacin",
+   "stamp": "November 18, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Folate-HealthProfessional/": {
+   "title": "folate",
+   "stamp": "November 30, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminB12-HealthProfessional/": {
+   "title": "B12",
+   "stamp": "July 2, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Biotin-HealthProfessional/": {
+   "title": "biotin",
+   "stamp": "January 10, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/VitaminK-HealthProfessional/": {
+   "title": "K",
+   "stamp": "October 22, 2026",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Calcium-HealthProfessional/": {
+   "title": "calcium",
+   "stamp": "June 22, 2026",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Iron-HealthProfessional/": {
+   "title": "iron",
+   "stamp": "September 4, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Magnesium-HealthProfessional/": {
+   "title": "magnesium",
+   "stamp": "January 6, 2026",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Zinc-HealthProfessional/": {
+   "title": "zinc",
+   "stamp": "January 6, 2026",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Selenium-HealthProfessional/": {
+   "title": "selenium",
+   "stamp": "September 4, 2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Iodine-HealthProfessional/": {
+   "title": "iodine",
+   "stamp": "November 5, 2024",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Copper-HealthProfessional/": {
+   "title": "copper",
+   "stamp": "October 18, 2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://ods.od.nih.gov/factsheets/Manganese-HealthProfessional/": {
+   "title": "manganese",
+   "stamp": "March 29, 2021",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/dietary-supplements-guidance-documents-regulatory-information/dietary-supplement-labeling-guide-chapter-iv-nutrition-labeling": {
+   "title": "FDA labelling guide, chapter IV",
+   "stamp": "04/01/2005",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/information-select-dietary-supplement-ingredients-and-other-substances/dmaa-products-marketed-dietary-supplements": {
+   "title": "FDA, DMAA",
+   "stamp": "02/22/2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/news-events/public-health-focus/fda-and-kratom": {
+   "title": "FDA and Kratom",
+   "stamp": "12/02/2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/information-select-dietary-supplement-ingredients-and-other-substances/pure-and-highly-concentrated-caffeine": {
+   "title": "FDA, caffeine",
+   "stamp": "03/06/2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/information-select-dietary-supplement-ingredients-and-other-substances/vinpocetine-dietary-supplements": {
+   "title": "FDA, vinpocetine",
+   "stamp": "02/22/2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/consumers/consumer-updates/tianeptine-products-linked-serious-harm-overdoses-death": {
+   "title": "FDA, tianeptine",
+   "stamp": "05/09/2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/consumers/consumer-updates/fda-warns-use-selective-androgen-receptor-modulators-sarms-among-teens-young-adults": {
+   "title": "FDA, SARMs",
+   "stamp": "04/26/2023",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/alerts-advisories-safety-information/fda-issues-warning-about-certain-products-containing-toxic-yellow-oleander": {
+   "title": "FDA, yellow oleander",
+   "stamp": "09/22/2026",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/consumers/consumer-updates/fda-101-dietary-supplements": {
+   "title": "FDA 101",
+   "stamp": "06/02/2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/consumers/consumer-updates/mixing-medications-and-dietary-supplements-can-endanger-your-health": {
+   "title": "FDA, mixing medications",
+   "stamp": "06/02/2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/medical-devices/in-vitro-diagnostics/biotin-interference-troponin-lab-tests-assays-subject-biotin-interference": {
+   "title": "FDA, biotin interference",
+   "stamp": "06/21/2022",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/dietary-supplements-guidance-documents-regulatory-information/dietary-supplement-labeling-guide-chapter-viii-other-labeling-information": {
+   "title": "FDA labelling guide, chapter VIII",
+   "stamp": "04/01/2005",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/nutrition-food-labeling-and-critical-foods/food-allergies": {
+   "title": "FDA, Food Allergies",
+   "stamp": "03/11/2026",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/food/hfp-constituent-updates/fda-revoke-authorization-use-red-no-3-food-and-ingested-drugs": {
+   "title": "FDA, Red No. 3",
+   "stamp": "01/15/2025",
+   "how": "date",
+   "checked": "2026-12"
+  },
+  "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/small-entity-compliance-guide-current-good-manufacturing-practice-manufacturing-packaging-labeling": {
+   "title": "FDA, manufacturing practice guide for supplements",
+   "stamp": "09/20/2018",
+   "how": "date",
+   "checked": "2026-12"
+  }
+ }
+}

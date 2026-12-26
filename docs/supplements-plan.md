@@ -26,8 +26,12 @@ phone the address ending `#/preview/supplements` turns it on, and `#/preview/sup
   beauty; the banners they add to a product's page; a first-time card on the Supplements home; and
   the two pages "How the supplement score works" and "How current is this?".
 
-Still to build: the monthly watch of the sources, which should also refresh the catalogue behind
-the lists. After that the owner decides whether to turn the section on for everyone (step 5.6). The evidence is in
+- slice 6, the monthly watch: a job GitHub runs once a month looks at the 70 source pages the
+  section rests on, notes which have been updated since they were checked, and gathers the
+  catalogue behind the lists again. The app shows what it found on "How current is this?".
+
+Everything in step 5 is built except the last: the owner decides whether to turn the section on
+for everyone (step 5.6). The evidence is in
 `docs/supplements-evidence.md`, the scoring rules in `docs/supplements-rubric.md`, the data findings
 in `docs/supplements-data.md`, the "what it is used for" write-ups in `docs/supplements-uses.md` and
 the approved screens in `docs/supplements-screens.md`.

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { TopBar, Spinner } from '../ui.jsx';
 import { go } from '../store.jsx';
-import { loadUses, firstSentence, checkedWords, isStale, shortTitle, inSentence } from './uses.js';
+import { loadUses, firstSentence, checkedWords, isStale, shortTitle, inSentence, changedSourcesFor } from './uses.js';
+import { WATCH } from './watch-data.js';
 import './supplements.css';
 
 const FINDINGS = {
@@ -25,9 +26,11 @@ export function useUses() {
   return uses;
 }
 
-function Checked({ checked }) {
-  const stale = isStale(checked);
-  return <span class={`s-checked${stale ? ' s-stale' : ''}`}>Checked {checkedWords(checked)}</span>;
+/** The month a write-up was checked. Amber once it is over a year old, or once one of its source pages has changed since. */
+function Checked({ checked, id }) {
+  const behind = id ? changedSourcesFor(id, WATCH).length > 0 : false;
+  const stale = isStale(checked) || behind;
+  return <span class={`s-checked${stale ? ' s-stale' : ''}`}>Checked {checkedWords(checked)}{behind ? ' · source updated since' : ''}</span>;
 }
 
 function Finding({ kind, text, full }) {
@@ -45,7 +48,7 @@ export function UseCard({ use }) {
   const open = () => go(`/supplement-use/${use.id}`);
   return (
     <div class="card s-use">
-      <div class="s-use-head"><span class="s-cap">What it is used for</span><Checked checked={use.checked} /></div>
+      <div class="s-use-head"><span class="s-cap">What it is used for</span><Checked checked={use.checked} id={use.id} /></div>
       <p class="s-what"><b>{shortTitle(use.title)}.</b> {use.what || use.tested}</p>
       {use.findings.length > 0 && <ul class="s-finds">{use.findings.slice(0, 3).map((f) => <Finding {...f} />)}</ul>}
       {use.short && !use.what && <p class="small muted" style={{ margin: '0 0 6px' }}>What testing showed, as NIH sums it up.</p>}
@@ -75,8 +78,11 @@ export function UsePage({ id }) {
     <div class="screen">
       <TopBar title={`About ${inSentence(use.title)}`} />
       {stale && <div class="banner quiet">This write-up has not been checked for over a year. Newer research may have changed the picture.</div>}
+      {changedSourcesFor(use.id, WATCH).map((source) => (
+        <div class="banner quiet">A source of this write-up has been updated since it was checked: {source.title} (was {source.was}, now {source.now}). What is written here may be behind it.</div>
+      ))}
       <div class="card s-page">
-        <div class="s-use-head"><span class="s-cap">{use.what ? 'What it is' : 'The idea'}</span><Checked checked={use.checked} /></div>
+        <div class="s-use-head"><span class="s-cap">{use.what ? 'What it is' : 'The idea'}</span><Checked checked={use.checked} id={use.id} /></div>
         {use.what && <p>{use.what}</p>}
         {use.body && <><h2 class="s-cap">In your body</h2><p>{use.body}</p></>}
         {use.idea && (

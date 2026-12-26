@@ -268,8 +268,9 @@ and the banner says so: the database gives the app only one serving.
 
 **"How the supplement score works"** lists every rule with its points, read from the same numbers
 the score uses, with what a score is not. **"How current is this?"** shows each part of the section
-with the month it was last checked, amber after a year, and says plainly that nothing updates by
-itself until the monthly watch is built.
+with the month it was last checked, amber after a year. Since the monthly watch was built it also
+shows when the source pages were last looked at and which have changed; see "Keeping it current" in
+`docs/supplements-data.md`.
 
 One line was added to the shared Settings screen to show the Supplements part. It shows nothing
 while the section is off.

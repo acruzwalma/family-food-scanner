@@ -177,3 +177,49 @@ public; the herbal ones rest on NIH's topic fact sheets and on the studies in th
 - Coverage measured on the family's own products, once the owner supplies the list.
 - The owner's read of the write-ups.
 - The older daily values, read at source.
+
+## Keeping it current: the monthly watch
+
+The owner approved, at step 3, dates on every write-up that turn amber after a year, a "How
+current is this?" page, and a monthly watch of the sources. The watch was built on 26 December 2026.
+
+**What it does.** Once a month a job on GitHub runs `scripts/watch-supplement-sources.mjs`. It
+looks at every page at NIH, FDA and the EU's food safety agency that the write-ups name: 70 pages.
+Each prints the date it was last updated. The job compares that date with the one on record from
+when the page was checked (`scripts/supplement-sources.json`), and writes down which pages have
+changed and which it could not read. It then gathers the catalogue behind the lists again.
+
+**What it does not do.** It does not read what a page says, and it changes no write-up and no
+rule. A person, or a conversation like the ones that built this, reads the changed page, brings
+the write-up up to date, and records the page as checked again. It cannot notice a new study that
+none of these pages has taken up, and it does not watch published papers or regulations as
+printed, which do not change.
+
+**Where its findings go.** Into the app: "How current is this?" lists the changed pages and what
+rests on each, and an affected write-up shows "source updated since" in amber with a notice at its
+top. And into `docs/supplements-watch.md`, for whoever does the updating.
+
+**Left out on purpose:** FDA's running list of tainted products, which changes constantly. No one
+change to it bears on the section, and a flag every month would teach people to ignore flags.
+
+**It costs nothing.** Confirmed at GitHub's documentation on 26 December 2026:
+
+- scheduled jobs on standard runners are free for a public repository;
+- GitHub switches a scheduled job off after 60 days with no activity in a public repository. The
+  job saves its findings each month, which should count as activity, but that is not confirmed.
+  If the job stops, "How current is this?" says so once six weeks have passed without a run, and
+  "Run workflow" on the repository's Actions page starts it again;
+- a change saved by a job does not publish the site by itself, so the job asks for the publish.
+
+**The sites accept it.** NIH's site turns away a request that does not say what it is. The job says
+plainly that it is a monthly check of page update dates, and all 70 pages answered. A site that
+refuses on some later day is listed as "could not be read", never as changed, and nothing is done
+to get round a refusal.
+
+**The catalogue.** A monthly run that comes back with under four fifths of the products in hand,
+or with fewer than three for any kind, changes nothing: that is a bad day at one of the databases,
+not news. The new catalogue is also dropped if the app's tests do not pass with it.
+
+**First run.** The 70 pages were recorded as checked on 26 December 2026. For 68 of them the
+write-ups also record the page's date, read when the write-up was written; all 68 matched.
+

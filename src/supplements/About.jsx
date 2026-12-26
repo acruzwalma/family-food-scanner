@@ -5,7 +5,8 @@ import { TopBar } from '../ui.jsx';
 import { go } from '../store.jsx';
 import { BANDS, POINTS, CEILINGS, SEALS, CHECKED, CAFFEINE_A_DAY, EGCG_LIMIT, NIACIN_DRUG_DOSE } from './rules.js';
 import { FAR_OUT } from './suspect.js';
-import { loadUses, checkedWords, isStale } from './uses.js';
+import { loadUses, checkedWords, isStale, watchIsLate, dayWords, shortTitle } from './uses.js';
+import { WATCH } from './watch-data.js';
 import './supplements.css';
 
 const Line = ({ points, children }) => <li><span>{children}</span><b>{points}</b></li>;
@@ -97,6 +98,28 @@ function Row({ what, where, checked }) {
   );
 }
 
+/** What the monthly look at the source pages found. */
+function Sources({ titles }) {
+  const late = watchIsLate(WATCH.ran);
+  const what = (source) => [source.rules ? 'the scoring rules and limits' : '', ...(source.backs || []).map((id) => `the write-up on ${(titles && titles[id]) || id}`)].filter(Boolean).join(', ');
+  return (
+    <div class="card s-watch">
+      <div class="s-use-head"><span class="s-cap">The source pages</span><span class={`s-checked${late ? ' s-stale' : ''}`}>Looked at {dayWords(WATCH.ran)}</span></div>
+      <p>Once a month the app's home on GitHub looks at the {WATCH.looked} pages at NIH, FDA and the EU's food safety agency that the section rests on, and notes which have been updated since they were checked.</p>
+      {late && <p class="s-late"><b>The monthly look has not run for over six weeks.</b> The dates on this page may be older than they seem.</p>}
+      {WATCH.changed.length === 0 && <p><b>None of them has changed</b> since it was checked.</p>}
+      {WATCH.changed.length > 0 && (
+        <>
+          <p><b>{WATCH.changed.length} {WATCH.changed.length === 1 ? 'has' : 'have'} changed</b> since {WATCH.changed.length === 1 ? 'it was' : 'they were'} checked. What rests on {WATCH.changed.length === 1 ? 'it' : 'them'} may be behind:</p>
+          <ul class="s-log">{WATCH.changed.map((source) => <li><a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a>: was {source.was}, now {source.now}. Behind {what(source)}.</li>)}</ul>
+        </>
+      )}
+      {WATCH.unread.length > 0 && <p class="small muted">{WATCH.unread.length} {WATCH.unread.length === 1 ? 'page' : 'pages'} could not be read this time: {WATCH.unread.map((u) => u.title).slice(0, 6).join(', ')}{WATCH.unread.length > 6 ? ' and others' : ''}.</p>}
+      <p class="small muted" style={{ marginBottom: 0 }}>It cannot notice a new study that none of these pages has taken up yet.</p>
+    </div>
+  );
+}
+
 export function SupplementCurrent() {
   const [dates, setDates] = useState(null); // the write-ups' dates and the catalogue's, once loaded
   useEffect(() => {
@@ -104,7 +127,8 @@ export function SupplementCurrent() {
     Promise.all([loadUses(), import('./catalogue-data.js')]).then(([uses, catalogue]) => {
       if (!live) return;
       const checked = [...uses.values()].map((use) => use.checked).sort();
-      setDates({ oldest: checked[0], newest: checked[checked.length - 1], count: checked.length, catalogue: catalogue.CATALOGUE_MADE, products: catalogue.CATALOGUE.length });
+      const titles = Object.fromEntries([...uses.values()].map((use) => [use.id, shortTitle(use.title)]));
+      setDates({ oldest: checked[0], newest: checked[checked.length - 1], count: checked.length, catalogue: catalogue.CATALOGUE_MADE, products: catalogue.CATALOGUE.length, titles });
     }).catch(() => { if (live) setDates({}); });
     return () => { live = false; };
   }, []);
@@ -120,6 +144,7 @@ export function SupplementCurrent() {
         {dates && dates.oldest && <Row what={`The ${dates.count} write-ups on what ingredients are used for`} where={dates.oldest === dates.newest ? 'Each shows its own date' : `The oldest was checked in ${checkedWords(dates.oldest)}`} checked={dates.oldest} />}
         {dates && dates.catalogue && <Row what={`The ${dates.products} products behind the lists`} where="Their labels, as NIH held them when the lists were gathered" checked={dates.catalogue} />}
       </div>
+      <Sources titles={dates && dates.titles} />
       <div class="card">
         <span class="s-cap">A product's own label</span>
         <p style={{ margin: '8px 0 0' }}>A scanned product is looked up at NIH each time, and its page says when NIH entered that label. A label over three years old, or one NIH marks as no longer sold, is pointed out so you can compare it with your bottle.</p>
@@ -129,7 +154,7 @@ export function SupplementCurrent() {
         <ul class="s-log">
           <li><b>December 2026.</b> First version: the limits, the Daily Values, FDA's and the EU's rules, the write-ups and the lists were all checked or gathered this month.</li>
         </ul>
-        <p class="small muted" style={{ margin: '8px 0 0' }}>Nothing here updates by itself yet. A monthly check of the sources is the next piece to be built; until then a date changes only when that part has been checked again.</p>
+        <p class="small muted" style={{ margin: '8px 0 0' }}>The monthly look only notices that a source page has changed. A write-up or a rule is brought up to date by hand, and its date changes then.</p>
       </div>
     </div>
   );

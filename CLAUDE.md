@@ -57,5 +57,12 @@ routing and the app's addresses. The "what it is used for" write-ups are kept in
 lists by kind come from a catalogue kept in the app, gathered from the two public databases by
 `node scripts/build-supplement-catalogue.mjs` (a few hundred requests; run it only to refresh).
 
+A job on GitHub (`.github/workflows/supplement-watch.yml`) runs on the 3rd of each month. It
+commits to `main` by itself: `src/supplements/watch-data.js`, `src/supplements/catalogue-data.js`
+and `docs/supplements-watch.md`, never anything else. Read `docs/supplements-watch.md` to see
+which source pages have changed since they were checked. After bringing a write-up or rule up to
+date from a changed page, record the page as checked:
+`node scripts/watch-supplement-sources.mjs --baseline <address>`.
+
 They may be worked on in separate conversations at the same time. Fetch the latest `main` before
 starting a piece of work and before pushing, and see "Two plans at once" in the supplements plan.

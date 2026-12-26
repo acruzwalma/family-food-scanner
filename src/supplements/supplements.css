@@ -107,3 +107,6 @@
 .s-current-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-top: 1px solid var(--border); }
 .s-current-row:first-child { border-top: 0; }
 .s-log { margin: 8px 0 0; padding-left: 18px; font-size: 0.95rem; }
+.s-watch p { margin: 0 0 8px; line-height: 1.45; }
+.s-watch a { color: var(--accent); }
+.s-late { border-left: 4px solid var(--warn); padding-left: 10px; }

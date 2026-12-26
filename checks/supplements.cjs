@@ -421,7 +421,8 @@ const FOOD = {
   await page.getByRole('heading', { name: 'How current is this?' }).waitFor({ timeout: 8000 });
   await page.getByText('products behind the lists').waitFor({ timeout: 8000 });
   t = await text();
-  ok('how current: each part with the month it was checked', /Upper limits/.test(t) && /Daily Values/.test(t) && /The 57 write-ups/.test(t) && (await page.locator('.s-current-row .s-checked').count()) === 6 && (await page.locator('.s-current-row .s-checked.s-stale').count()) === 0 && /Nothing here updates by itself yet/.test(t));
+  ok('how current: each part with the month it was checked', /Upper limits/.test(t) && /Daily Values/.test(t) && /The 57 write-ups/.test(t) && (await page.locator('.s-current-row .s-checked').count()) === 6 && (await page.locator('.s-current-row .s-checked.s-stale').count()) === 0);
+  ok('how current: what the monthly look at the source pages found', /THE SOURCE PAGES/i.test(t) && /Looked at \d+ \w+ \d{4}/.test(t) && /looks at the \d+ pages at NIH, FDA/.test(t) && (/None of them has changed/.test(t) || /changed since/.test(t)) && /cannot notice a new study/.test(t));
   await shot('current');
   // Turned off again, so that the rest of the walk is as it was.
   await page.goto(BASE + '#/settings');

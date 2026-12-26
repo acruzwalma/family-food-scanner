@@ -31,7 +31,7 @@ Set `BASE` to check the live site instead of the local build (every script but `
 | `repeats.cjs` | Repeats of one product folded together in a list | |
 | `similar.cjs` | "See healthier options" | product codes, below |
 | `treenut.cjs` | The tree-nut allergen | product codes, below |
-| `beauty.cjs` | The beauty section: hidden until switched on, the home screen switch, which section a barcode goes to, the product page, the label editor, the lists and better options | `beauty-label.png`, a drawn label kept beside it |
+| `beauty.cjs` | The beauty section: hidden until switched on, the home screen switch, which section a barcode goes to, the product page, the label editor, the lists and better options, the personal warnings in Settings | `beauty-label.png`, a drawn label kept beside it |
 | `supplements.cjs` | The supplements section: hidden until switched on, the third entry in the switch, which section a barcode goes to, the product page, the amounts, the write-ups, and the label editor reading a Supplement Facts panel on the device | `supplement-label.png`, a drawn label |
 
 ```bash

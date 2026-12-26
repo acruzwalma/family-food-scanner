@@ -1,5 +1,5 @@
 // The beauty section: hidden until switched on for a phone, the home screen switch, which section
-// a scanned barcode goes to, the product page, the label editor, and the lists. The beauty database is played by canned
+// a scanned barcode goes to, the product page, the label editor, the lists, and the personal warnings in Settings. The beauty database is played by canned
 // answers, so the scores checked here do not depend on what volunteers have typed in.
 const { chromium, devices } = require('playwright');
 const path = require('node:path');
@@ -60,6 +60,9 @@ const SEARCH = {
   await page.goto(BASE + '#/beauty/0000000000017');
   await page.waitForTimeout(600);
   ok('off: a beauty address falls back to the search screen', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1 && asked.beauty.length === 0);
+  await page.goto(BASE + '#/settings');
+  await page.getByRole('heading', { name: 'Settings', level: 1 }).waitFor();
+  ok('off: Settings has no beauty part', !/Known contact allergies|Fragrance sensitivity/.test(await text()));
   await page.goto(BASE + '#/beauty-list/lotions');
   await page.waitForTimeout(400);
   ok('off: a beauty list address falls back to the search screen', (await page.getByRole('heading', { name: 'Search', level: 1 }).count()) === 1 && (await page.locator('.cat-tile').count()) === 32);
@@ -85,6 +88,12 @@ const SEARCH = {
   await page.reload();
   await page.locator('.b-switch').waitFor();
   ok('on: the switch remembers where it was left', (await pressed()) === 'Beauty');
+  ok('the first time: the Beauty home offers the personal warnings, all off', (await page.locator('.b-first').count()) === 1 && (await page.locator('.b-first .switch input').count()) === 4 && (await page.locator('.b-first .switch input:checked').count()) === 0 && (await page.locator('.b-first .check-row input').count()) === 8);
+  await shot('first-time');
+  await page.locator('.b-first').getByRole('button', { name: 'Done' }).click();
+  await page.reload();
+  await page.locator('.b-switch').waitFor();
+  ok('after Done the card does not come back', (await page.locator('.b-first').count()) === 0 && (await page.locator('.b-tile').count()) === 10);
   await shot('home-beauty');
 
   // ---- A scan in the Beauty section ----
@@ -193,6 +202,7 @@ const SEARCH = {
   await page.getByRole('button', { name: 'Save and score' }).click();
   await page.getByText('Safety score').waitFor({ timeout: 8000 });
   ok('a product with no barcode is saved and scored', /#\/beauty\/new-\d+$/.test(page.url()) && /\b95\b/.test(await text()));
+  const ownNew = page.url().split('#')[1];
 
   // ---- Lists by kind of product, and better options ----
   const names = () => page.locator('.list-item .product-name').allInnerTexts();
@@ -234,6 +244,42 @@ const SEARCH = {
   await page.locator('.list-item').first().waitFor({ timeout: 15000 });
   ok('searching for words lists what was found, of any kind, best first', asked.searches.includes('sunscreen') && /Results for "sunscreen"/.test(await text()) && (await names()).includes('Sunscreen Lotion SPF 30'));
   await page.evaluate(() => { const k = 'family-food-scanner.beauty.v1'; const s = JSON.parse(localStorage.getItem(k)); s.settings = { ...s.settings, allergies: [] }; localStorage.setItem(k, JSON.stringify(s)); });
+
+  // ---- Settings: the personal warnings ----
+  const banners = () => page.locator('.banner').allInnerTexts();
+  await page.goto(BASE + '#/beauty/0000000000017');
+  await page.getByText('Safety score').waitFor({ timeout: 15000 });
+  ok('with nothing switched on a product page has no personal banners', (await banners()).length === 0);
+  await page.goto(BASE + '#/settings');
+  await page.getByRole('heading', { name: 'Beauty', level: 2 }).waitFor({ timeout: 8000 });
+  ok('Settings has the beauty part under the food settings, which are all still there', /Allergies[\s\S]*Optional score penalties[\s\S]*Add-ons[\s\S]*Beauty[\s\S]*Known contact allergies/.test(await text()));
+  ok('baby warnings are off until switched on', !(await page.getByRole('checkbox', { name: 'Baby warnings', exact: true }).isChecked()));
+  await shot('settings');
+  await page.getByRole('checkbox', { name: 'Fragrance sensitivity', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Lanolin', exact: true }).check();
+  await page.goto(BASE + '#/beauty/0000000000017');
+  await page.getByText('Safety score').waitFor({ timeout: 15000 });
+  const mine = (await banners()).join(' | ');
+  ok('fragrance sensitivity: an amber banner, and the label\'s silence is said', /CONTAINS FRAGRANCE/.test(mine) && /does not say which substances/.test(mine) && (await page.locator('.banner.warn').count()) === 1);
+  ok('a known allergy that is not listed gets a quiet "none listed" line', /No lanolin listed\. Always check the label\./.test(mine));
+  ok('the banners do not change the score', /\b44\b/.test(await text()));
+  await shot('banners');
+  await page.goto(BASE + '#' + ownNew);
+  await page.getByText('Safety score').waitFor({ timeout: 15000 });
+  ok('a known allergy that is listed gets a red banner', (await page.locator('.banner.danger').innerText()).replace(/\s+/g, ' ').includes('CONTAINS LANOLIN') && /Listed: lanolin/.test((await banners()).join(' ')));
+  await page.goto(BASE + '#/settings');
+  await page.getByRole('checkbox', { name: 'Baby warnings', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Pregnancy', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Sensitive or eczema-prone skin', exact: true }).check();
+  await page.reload();
+  await page.getByRole('heading', { name: 'Beauty', level: 2 }).waitFor({ timeout: 8000 });
+  ok('the settings are kept on the phone', (await page.getByRole('checkbox', { name: 'Baby warnings', exact: true }).isChecked()) && (await page.getByRole('checkbox', { name: 'Lanolin', exact: true }).isChecked()) && (await page.getByRole('checkbox', { name: 'Fragrance sensitivity', exact: true }).isChecked()));
+  await page.goto(BASE + '#/beauty/0000000000017');
+  await page.getByText('Safety score').waitFor({ timeout: 15000 });
+  const all = (await banners()).join(' | ');
+  ok('baby and sensitive-skin warnings show once switched on', /FOR A CHILD UNDER 3/.test(all) && /fragrance left on the skin/.test(all) && /FOR SENSITIVE SKIN/.test(all) && !/IN PREGNANCY/.test(all));
+  // Back to nothing switched on, for the steps that follow.
+  await page.evaluate(() => { const k = 'family-food-scanner.beauty.v1'; const s = JSON.parse(localStorage.getItem(k)); s.settings = { fragrance: false, sensitive: false, baby: false, pregnancy: false, allergies: [] }; localStorage.setItem(k, JSON.stringify(s)); });
 
   // ---- A scan in the Food section still finds a cosmetic ----
   await page.goto(BASE);

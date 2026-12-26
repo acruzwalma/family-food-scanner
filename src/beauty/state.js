@@ -25,6 +25,8 @@ const blank = () => ({
   // Off until the owner approves the section: the family's phones do not show it.
   on: false,
   section: 'food',
+  // The first-time card with the personal warnings has been seen.
+  setupDone: false,
   // The person's answer to "how is this used?", by barcode.
   uses: {},
   // Products the person added or corrected from their label, by barcode. They win over the database.

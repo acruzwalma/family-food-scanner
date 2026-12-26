@@ -40,10 +40,15 @@ Make-up, Lip care, Baby care.
 **The one question.** When the name does not say how the product is used, the page asks before it
 shows a score: Left on the skin or hair, Rinsed off, Used on the lips, A spray or loose powder.
 
-**The label editor for beauty.** Product name; brand; "How it is used" as four choices; "Active
-ingredients, from the Drug Facts panel" as rows of name and percentage; "Photograph the
-ingredients" with the text that was read and any word that looks misread marked; "Save and score".
-No nutrition section.
+**The label editor for beauty.** Changed on 26 December 2026 at the owner's request to work like
+the food editor. Top to bottom: the product's picture (tap to take one, or choose one from photos)
+beside its name; a fold with "How it is used" as four choices and the brand; "Ingredients", where a
+photo of the list is taken, read by the app and kept on show so its text can be copied on the
+phone and pasted in ("Paste copied text", then "Paste the next part"), with the copied text, the
+app's reading, "Mark the list and read again", the final list, and how it was built; "Active
+ingredients" as rows of name and percentage, typed or read from a photo of the Drug Facts panel;
+"Save and score". No nutrition section. The product page shows the person's picture in place of the
+database's, and their label photos under "Your photos".
 
 **A product with active ingredients missing.** An amber "Score not complete" banner, the score
 marked with an asterisk, and a card asking for a photo of the Drug Facts panel.

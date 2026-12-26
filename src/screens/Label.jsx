@@ -27,7 +27,7 @@ const LOUPE = { zoom: 2.6, size: 132 };
  * Nutrition Facts panel. Small print is hard to hit on a phone, so while the finger is down an
  * enlarged view of the spot under it is shown, out of the finger's way.
  */
-function MarkArea({ file, what, onRead, onCancel, cancelLabel = 'Choose another photo' }) {
+export function MarkArea({ file, what, onRead, onCancel, cancelLabel = 'Choose another photo' }) {
   const [url, setUrl] = useState('');
   const [box, setBox] = useState(null); // {x, y, w, h} as fractions of the picture
   const [loupe, setLoupe] = useState(null); // where the finger is, in pixels of the frame
@@ -105,7 +105,7 @@ const ZOOM = { min: 1, max: 6, step: 1.5 };
  * is in view, and is enlarged by pinching, as a photo is anywhere else on the phone. One finger
  * moves it. Nothing here gets in the way of the press that selects text.
  */
-function PhotoToCopy({ file }) {
+export function PhotoToCopy({ file }) {
   const [url, setUrl] = useState('');
   const [scale, setScale] = useState(ZOOM.min);
   const frame = useRef(null);

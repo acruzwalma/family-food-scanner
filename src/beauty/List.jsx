@@ -12,13 +12,13 @@ import './beauty.css';
 // The list last shown, so that coming back from a product does not fetch it again.
 let last = { key: '', products: [] };
 
-function Row({ row, rank }) {
+function Row({ row, rank, picture }) {
   const { product, result } = row;
   const books = [...new Set(result.flags.flatMap((f) => f.books))];
   return (
     <button class="list-item" onClick={() => { rememberBeauty(product); go(`/beauty/${product.code}`); }}>
       {rank ? <span class="rank">{rank}</span> : <span class="rank" aria-hidden="true">·</span>}
-      <Thumb src={product.image} />
+      <Thumb src={picture || product.image} />
       <span class="grow">
         <span class="product-name" style={{ display: 'block' }}>{product.name}</span>
         <span class="muted small" style={{ display: 'block' }}>{product.brand}</span>
@@ -85,7 +85,7 @@ export function BeautyList({ kindId = '', query = '', from = '' }) {
       </p>
       {from && fromRank >= 0 && <p class="small" style={{ margin: '0 0 8px' }}>The product you were looking at is number {fromRank + 1} of {sure.length}.</p>}
       {ranked.length > 0 ? (
-        <div class="card flush">{ranked.map((row, i) => <Row row={row} rank={row.result.state === 'ok' ? i + 1 : 0} />)}</div>
+        <div class="card flush">{ranked.map((row, i) => <Row row={row} rank={row.result.state === 'ok' ? i + 1 : 0} picture={beauty.pictures[row.product.code]} />)}</div>
       ) : (
         <div class="card"><p style={{ margin: 0 }}>Nothing to rank here yet.</p><p class="muted" style={{ marginBottom: 0 }}>Scan a product, or add one from its label, and it joins this list.</p></div>
       )}
@@ -95,7 +95,7 @@ export function BeautyList({ kindId = '', query = '', from = '' }) {
           <div class="banner quiet" style={{ marginTop: 12 }}><b>{leftOut.length} left out for your allergies.</b> The rest list none of them, which is not a promise that they are free of them. Always read the label.</div>
           <details class="left-out">
             <summary>Left out for your allergies ({leftOut.length})</summary>
-            <div class="card flush">{leftOut.map((row) => <Row row={row} rank={0} />)}</div>
+            <div class="card flush">{leftOut.map((row) => <Row row={row} rank={0} picture={beauty.pictures[row.product.code]} />)}</div>
           </details>
         </>
       )}

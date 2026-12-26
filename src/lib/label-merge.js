@@ -57,27 +57,29 @@ const joined = (words) => words.map((w) => w.text).join(' ');
  * real word and the app's is, and the two are close enough to be the same word, the real one is
  * right. ("MALTODEXTRlN" copied, "MALTODEXTRIN" read by the app.)
  */
-const appIsRight = (mine, theirs) => {
-  if (isKnown(mine.key) || !isKnown(theirs.key)) return false;
+const appIsRight = (mine, theirs, known = isKnown) => {
+  if (known(mine.key) || !known(theirs.key)) return false;
   const a = mine.key.toLowerCase();
   const b = theirs.key.toLowerCase();
   const limit = Math.min(MERGE.sameWord.off, Math.max(a.length, b.length) * MERGE.sameWord.share);
   return distance(a, b, limit) <= limit;
 };
-const solid = (words, bar) => {
+const solid = (words, bar, known = isKnown) => {
   if (words.some((w) => w.gap)) return false;
   const real = words.filter((w) => w.key.replace(/\d/g, '').length >= 3);
-  return real.length >= bar.words && real.filter((w) => isKnown(w.key)).length / real.length >= bar.share;
+  return real.length >= bar.words && real.filter((w) => known(w.key)).length / real.length >= bar.share;
 };
 
 /**
  * @param {string} pasted the list as copied from the photo
  * @param {string} app the list as the app read it, with [?] where it could not
  * @param {{pastedFromStart?: boolean}} [how] true when the copied text began at the word "Ingredients", so nothing can be missing before it
+ *   `how.isKnown` says which words are real ones; by default, the words of food ingredient lists
  * @returns {{text: string, differences: {pasted: string, app: string, used: 'pasted'|'app'}[], added: string[], agreed: number}}
  *   the combined list; where the two differed (the copied text was used); what was added from the app's reading; and how many words they agreed on
  */
 export function mergeReadings(pasted, app, how = {}) {
+  const known = how.isKnown || isKnown;
   const p = wordsOf(pasted);
   const a = wordsOf(app);
   if (!p.length) return { text: String(app || '').trim(), differences: [], added: [], agreed: 0 };
@@ -96,7 +98,7 @@ export function mergeReadings(pasted, app, how = {}) {
       const said = theirs.filter((w) => !w.gap);
       // Word against word, the list of ingredient words can settle it. Otherwise the copied text stands.
       const settled = said.length === mine.length && said.length === theirs.length
-        ? mine.map((word, n) => (appIsRight(word, said[n]) ? said[n] : word))
+        ? mine.map((word, n) => (appIsRight(word, said[n], known) ? said[n] : word))
         : mine;
       out.push(...settled);
       if (said.length) differences.push({ pasted: joined(mine), app: joined(said), used: settled.some((w, n) => w !== mine[n]) ? 'app' : 'pasted' });
@@ -109,7 +111,7 @@ export function mergeReadings(pasted, app, how = {}) {
       while (from < to && theirs[from].gap) from += 1;
       while (to > from && theirs[to - 1].gap) to -= 1;
       const more = theirs.slice(from, to);
-      if (!(where === 'start' && how.pastedFromStart) && solid(more.filter((w) => !w.gap), bar)) { out.push(...more); added.push(joined(more)); }
+      if (!(where === 'start' && how.pastedFromStart) && solid(more.filter((w) => !w.gap), bar, known)) { out.push(...more); added.push(joined(more)); }
     }
     pi = pEnd;
     ai = aEnd;

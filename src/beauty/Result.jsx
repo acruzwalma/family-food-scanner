@@ -1,11 +1,12 @@
 // The product page of the beauty section: the safety score, why, and the ingredient list.
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { go } from '../store.jsx';
-import { TopBar, ScoreRing, Thumb, Spinner, Help, EditCorner, EditButton } from '../ui.jsx';
+import { TopBar, ScoreRing, Spinner, Help, EditCorner, EditButton } from '../ui.jsx';
 import { fetchBeautyProduct } from './obf.js';
 import { scoreBeauty, beautyBanners } from './score.js';
 import { USES } from './rules.js';
-import { useBeauty, saveBeauty, recallBeauty, rememberBeauty } from './state.js';
+import { useBeauty, saveBeauty, loadBeauty, recallBeauty, rememberBeauty, photoKey } from './state.js';
+import { ProductPhoto, OwnPhotos, useSavedPhotos } from '../photo.jsx';
 import { activesToText } from './actives.js';
 import { kindOf } from './kinds.js';
 import './beauty.css';
@@ -73,6 +74,19 @@ export function BeautyResult({ code }) {
   });
   const [attempt, setAttempt] = useState(0);
   const [asking, setAsking] = useState(false);
+  // The person's own picture of the product, and the label photos kept with their version of it.
+  const picture = beauty.pictures[code] || '';
+  const ownFront = useSavedPhotos(photoKey(code), picture ? { front: true } : null);
+  const ownPhotos = useSavedPhotos(photoKey(code), own?.photos);
+  const addPicture = async (e) => {
+    const file = e.currentTarget.files && e.currentTarget.files[0];
+    if (!file) return;
+    try {
+      const { thumbnail, shrink, savePhoto } = await import('../lib/photos.js');
+      saveBeauty({ pictures: { ...loadBeauty().pictures, [code]: await thumbnail(file) } });
+      await savePhoto(photoKey(code), 'front', await shrink(file));
+    } catch { /* the product stays without a picture */ }
+  };
 
   useEffect(() => {
     if (own) { setState({ status: 'ready', product: own }); return undefined; }
@@ -121,7 +135,7 @@ export function BeautyResult({ code }) {
   const pick = (use) => { saveBeauty({ uses: { ...beauty.uses, [code]: use } }); setAsking(false); };
   const head = (
     <div class="product-head">
-      <Thumb src={product.image} />
+      <ProductPhoto src={ownFront.front || picture || product.image} name={product.name} onAdd={addPicture} />
       <div class="grow">
         <div class="product-name">{product.name || 'Unnamed product'}</div>
         <div class="muted small">{[product.brand, product.quantity].filter(Boolean).join(' · ')}</div>
@@ -230,6 +244,8 @@ export function BeautyResult({ code }) {
       </div>
       {notes.length > 0 && <ul class="small muted b-notes">{notes.map((n) => <li>{n}</li>)}</ul>}
       <p class="small muted">Checked against the rules of the US, the EU and Japan, and Korea where confirmed.</p>
+
+      <OwnPhotos urls={ownPhotos} name={product.name} captions={{ front: 'Front', ingredients: 'Ingredients', panel: 'Drug Facts' }} />
 
       <h2 style={{ margin: '18px 0 8px' }}>Ingredients</h2>
       <MarkedList text={product.ingredientsText} marks={result.marks} />

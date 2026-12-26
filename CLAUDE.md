@@ -46,14 +46,17 @@ The owner decided on 25 December 2026 that the beauty conversation builds the th
 supplements conversation leaves those three alone and says what it needs from them. To add a
 section to the switch, add a line to `SECTIONS` in `src/beauty/state.js`.
 
-The beauty section is hidden until the owner approves it. On one phone, the address ending
-`#/preview/beauty` turns it on and `#/preview/off` turns it off. So does the "Beauty section"
-switch under Settings, More, which is the way in for an app opened from the Home Screen icon.
+The beauty section is on for everyone: the owner turned it on on 26 December 2026. A phone can hide
+it with the "Beauty section" switch under Settings, More, and that choice is kept. The addresses
+ending `#/preview/beauty` and `#/preview/off` still turn it on and off for one phone. The food home
+screen and food scans must keep working with the section on and with it off: the browser checks
+cover both.
 
 The supplements section is on for everyone: the owner turned it on on 26 December 2026. A phone
 can hide it in Settings, under More; `#/preview/supplements-off` hides it too, `#/preview/supplements`
 shows it again, and `#/preview/off` hides it and turns beauty off. The browser checks for food and
-beauty still pass with it on; `beauty.cjs` runs on a phone that has hidden it. The owner decided on
+beauty still pass with it on. Each section's own check starts from a phone that has the other
+section off, and `supplements.cjs` also checks the three together. The owner decided on
 25 December 2026 that the supplements conversation adds its own entries to the switch, the scan
 routing and the app's addresses. The "what it is used for" write-ups are kept in
 `docs/supplements-uses.md`; after changing them run `node scripts/build-supplement-uses.mjs`. The

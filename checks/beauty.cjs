@@ -1,4 +1,4 @@
-// The beauty section: hidden until switched on for a phone, the home screen switch, which section
+// The beauty section: on for everyone, and hidden on a phone that turns it off, the home screen switch, which section
 // a scanned barcode goes to, the product page, the label editor, the lists, the personal warnings in Settings, History, and
 // the switch under Settings, More. The beauty database is played by canned
 // answers, so the scores checked here do not depend on what volunteers have typed in.
@@ -51,6 +51,23 @@ const SEARCH = {
     asked.food.push((route.request().url().match(/product\/(\d+)/) || [])[1]);
     route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ status: 0 }) });
   });
+  // ---- A phone that has never seen the section: it is on, with Food in front ----
+  {
+    const fresh = await context.newPage();
+    await fresh.goto(BASE);
+    await fresh.locator('.b-switch').waitFor({ timeout: 15000 });
+    ok('on for everyone: a new phone has the switch, on Food, with the food home under it', (await fresh.locator('.b-switch button[aria-pressed="true"]').innerText()) === 'Food' && (await fresh.locator('.b-switch button', { hasText: 'Beauty' }).count()) === 1 && (await fresh.locator('.cat-tile').count()) === 32);
+    // A phone that saved its state while the section was still hidden is switched on once.
+    await fresh.evaluate(() => localStorage.setItem('family-food-scanner.beauty.v1', JSON.stringify({ on: false, section: 'food' })));
+    await fresh.reload();
+    await fresh.locator('.cat-tile').first().waitFor({ timeout: 15000 });
+    ok('on for everyone: a phone that had it hidden before the release gets it too', (await fresh.locator('.b-switch').count()) === 1);
+    // The rest of this check starts from a phone where the person has turned the section off.
+    await fresh.goto(BASE + '#/preview/off');
+    await fresh.locator('.cat-tile').first().waitFor({ timeout: 15000 });
+    await fresh.waitForFunction(() => JSON.parse(localStorage.getItem('family-food-scanner.beauty.v1')).on === false);
+    await fresh.close();
+  }
   const page = await context.newPage();
   const errors = []; page.on('pageerror', (e) => errors.push(String(e)));
   const text = () => page.locator('.screen').innerText();

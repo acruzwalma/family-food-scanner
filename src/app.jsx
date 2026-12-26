@@ -20,7 +20,7 @@ import {
 
 function Screens() {
   const { settings } = useStore();
-  // The beauty section is off until the owner turns it on for a phone, with the address #/preview/beauty.
+  // The beauty section is on for everyone; a phone can hide it under Settings, More.
   const beauty = useBeauty();
   // The supplements section is on for everyone, unless a phone has hidden it in Settings.
   const supplements = useSupplements();

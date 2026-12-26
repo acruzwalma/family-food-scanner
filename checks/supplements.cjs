@@ -57,6 +57,8 @@ const FOOD = {
   const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
   await context.addInitScript(() => {
     try { if (!localStorage.getItem('family-food-scanner.v1')) localStorage.setItem('family-food-scanner.v1', JSON.stringify({ settings: { setupDone: true, allergies: {}, penalties: {}, gut: { enabled: false, triggers: [] }, theme: { mode: 'light', accent: 'blue' } } })); } catch (e) {}
+    // The beauty section is on for everyone since 26 December 2026. This check starts, as it always has, from a phone where it is turned off.
+    try { if (!localStorage.getItem('family-food-scanner.beauty.v1')) localStorage.setItem('family-food-scanner.beauty.v1', JSON.stringify({ on: false, released: 1, section: 'food' })); } catch (e) {}
   });
   const json = (route, status, body) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   const asked = { nih: [], food: [], beauty: [] };
@@ -92,6 +94,25 @@ const FOOD = {
   const scored = async () => { await page.locator('.score-ring').waitFor({ timeout: 15000 }); await page.locator('.s-use').first().waitFor({ timeout: 8000 }); };
   const pressed = () => page.locator('.b-switch button[aria-pressed="true"]').innerText();
   const switchWords = async () => (await page.locator('.b-switch button').allInnerTexts()).join(' | ');
+
+  // ---- A phone that has saved nothing at all: both newer sections are on, with Food in front ----
+  {
+    const brandNew = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+    await brandNew.addInitScript(() => {
+      try { if (!localStorage.getItem('family-food-scanner.v1')) localStorage.setItem('family-food-scanner.v1', JSON.stringify({ settings: { setupDone: true, allergies: {}, penalties: {}, gut: { enabled: false, triggers: [] }, theme: { mode: 'light', accent: 'blue' } } })); } catch (e) {}
+    });
+    const first = await brandNew.newPage();
+    await first.goto(BASE);
+    await first.locator('.cat-tile').first().waitFor({ timeout: 15000 });
+    const words = (await first.locator('.b-switch button').allInnerTexts()).join(' | ');
+    ok('a brand-new phone: Food | Beauty | Supplements, opening on Food with the food home under it', words === 'Food | Beauty | Supplements' && (await first.locator('.b-switch button[aria-pressed="true"]').innerText()) === 'Food' && (await first.locator('.cat-tile').count()) === 32, words);
+    // A phone that had Supplements off while it was being built shows it now.
+    await first.evaluate(() => localStorage.setItem('family-food-scanner.supplements.v1', JSON.stringify({ on: false, custom: {}, recent: [] })));
+    await first.reload();
+    await first.locator('.cat-tile').first().waitFor({ timeout: 15000 });
+    ok('a phone that had it off before the release gets it too', (await first.locator('.b-switch button', { hasText: 'Supplements' }).count()) === 1);
+    await brandNew.close();
+  }
 
   // ---- On for everyone: a phone that has never heard of the section ----
   await page.goto(BASE);

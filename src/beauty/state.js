@@ -21,9 +21,15 @@ export const sectionNow = () => {
   return sectionsOn().some((s) => s.value === section) ? section : 'food';
 };
 
+// The owner turned the beauty section on for everyone on 26 December 2026. A phone that last saved
+// its state before then is switched on once; after that, the choice made under Settings, More
+// (or at a preview address) is that phone's own and is kept.
+const RELEASED = 1;
+
 const blank = () => ({
-  // Off until the owner approves the section: the family's phones do not show it.
-  on: false,
+  // On for everyone. A phone can hide the section under Settings, More.
+  on: true,
+  released: RELEASED,
   section: 'food',
   // The first-time card with the personal warnings has been seen.
   setupDone: false,
@@ -52,6 +58,8 @@ export function loadBeauty() {
   try {
     const saved = JSON.parse(raw || 'null');
     if (saved) state = { ...base, ...saved, uses: { ...saved.uses }, custom: { ...saved.custom }, pictures: { ...saved.pictures }, history: Array.isArray(saved.history) ? saved.history : [], settings: { ...base.settings, ...saved.settings } };
+    // Saved before the section was turned on for everyone: it is on now, whatever was saved then.
+    if (saved && saved.released !== RELEASED) state = { ...state, on: true, released: RELEASED };
   } catch { /* not readable: the section starts blank */ }
   kept = { raw, state };
   return state;

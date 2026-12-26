@@ -25,8 +25,8 @@ export function Preview({ on }) {
 }
 
 /**
- * In Settings, under More: turns the beauty section on or off for this phone. It is the way in
- * for an app opened from the Home Screen icon, which has no address bar for the preview address.
+ * In Settings, under More: shows or hides the beauty section on this phone. The section is on for
+ * everyone; this is for a person who does not want it.
  */
 export function TryBeauty() {
   const { on } = useBeauty();
@@ -36,7 +36,7 @@ export function TryBeauty() {
       <div class="switch-row">
         <div class="grow">
           <div style={{ fontWeight: 600 }}>Beauty section</div>
-          <div class="muted small">Lotions, shampoos, sunscreens and make-up, with a safety score. Still being tried out.</div>
+          <div class="muted small">Lotions, shampoos, sunscreens and make-up, with a safety score. Turn it off to hide it on this phone.</div>
         </div>
         <Switch label="Beauty section" checked={on} onChange={set} />
       </div>

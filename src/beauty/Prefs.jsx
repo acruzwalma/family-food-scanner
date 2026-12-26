@@ -1,6 +1,8 @@
 // The person's own beauty warnings: four switches and their known contact allergies. They show
 // banners on a product page and leave products out of a list. They never change the score.
 // Used in Settings, and once on the Beauty home screen the first time it is opened.
+import { useEffect, useRef } from 'preact/hooks';
+import { go } from '../store.jsx';
 import { Switch, Help } from '../ui.jsx';
 import { KNOWN_ALLERGIES } from './rules.js';
 import { useBeauty, saveBeauty } from './state.js';
@@ -49,10 +51,13 @@ export function BeautyPrefs() {
 /** The Beauty part of the Settings screen. Nothing at all while the section is off for this phone. */
 export function BeautySettings() {
   const { on } = useBeauty();
+  const head = useRef(null);
+  // Reached from "Set your warnings" on the Beauty home screen: the page opens at this part.
+  useEffect(() => { if (on && /[?&]at=beauty\b/.test(window.location.hash) && head.current) head.current.scrollIntoView(); }, [on]);
   if (!on) return null;
   return (
     <>
-      <div class="helped section-head">
+      <div class="helped section-head" ref={head}>
         <h2>Beauty</h2>
         <Help label="About the beauty settings">These show a banner on a beauty product's page and leave products out of the beauty lists. They do not change the safety score, so the same product shows the same score on everyone's phone.</Help>
       </div>
@@ -61,16 +66,18 @@ export function BeautySettings() {
   );
 }
 
-/** Shown once, the first time the Beauty home screen is opened. */
+/** Shown on the Beauty home screen until it is tapped or put away: one line that leads to the settings. */
 export function BeautyFirstTime() {
   const { setupDone } = useBeauty();
   if (setupDone) return null;
+  const done = () => saveBeauty({ setupDone: true });
   return (
     <div class="b-first">
-      <h2 style={{ margin: '0 0 2px' }}>Your warnings</h2>
-      <p class="muted small" style={{ margin: '0 0 10px' }}>Turn on what applies to you. They show a banner on a product's page and do not change its score. You can change them later in Settings.</p>
-      <BeautyPrefs />
-      <button class="btn primary block" onClick={() => saveBeauty({ setupDone: true })}>Done</button>
+      <button class="b-first-go" onClick={() => { done(); go('/settings?at=beauty'); }}>
+        <b>Set your warnings</b>
+        <span class="muted small">Fragrance, allergies, sensitive skin, baby, pregnancy</span>
+      </button>
+      <button class="linkish" onClick={done}>Not now</button>
     </div>
   );
 }

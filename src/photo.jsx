@@ -161,3 +161,38 @@ export function OwnPhotos({ urls, name, captions = CAPTION }) {
     </div>
   );
 }
+
+const LABEL_KINDS = ['ingredients', 'panel'];
+const MISSING = { ingredients: 'the ingredient list', panel: 'the Nutrition Facts' };
+
+/** The food database's own photos of the label, small, each opening in the viewer. */
+export function DatabasePhotos({ photos, name }) {
+  const [open, setOpen] = useState('');
+  const [broken, setBroken] = useState({});
+  const urls = photos || {};
+  const kinds = LABEL_KINDS.filter((kind) => urls[kind] && !broken[kind]);
+  if (!kinds.length) return null;
+  const missing = LABEL_KINDS.filter((kind) => !urls[kind]).map((kind) => MISSING[kind]);
+  return (
+    <div class="card">
+      <div style={{ fontWeight: 700, marginBottom: 8 }}>Label photos</div>
+      <div class="own-photos">
+        {kinds.map((kind) => (
+          <button onClick={() => setOpen(kind)} aria-label={`Enlarge the label photo: ${CAPTION[kind]}`}>
+            <img
+              src={urls[kind]} alt="" crossorigin="anonymous" loading="lazy" onError={() => setBroken({ ...broken, [kind]: true })}
+              // As with the product photo: fetch the medium one quietly so it is ready if this one is tapped.
+              onLoad={() => { markPhotoReady(urls[kind]); loadPhoto(photoSizes(urls[kind]).medium); }}
+            />
+            <span>{CAPTION[kind]}</span>
+          </button>
+        ))}
+      </div>
+      <p class="muted small" style={{ margin: '8px 0 0' }}>
+        From the food database. Tap one to check it against the details above.
+        {missing.length > 0 && ` It has no photo of ${missing.join(' or ')}.`}
+      </p>
+      {open && urls[open] && <PhotoViewer src={urls[open]} name={`${name || 'the product'}: ${CAPTION[open].toLowerCase()}`} onClose={() => setOpen('')} />}
+    </div>
+  );
+}

@@ -102,6 +102,7 @@ export function combine(off, usda) {
     name: off.name || usda.name,
     brand: off.brand || usda.brand,
     image: off.image,
+    labelPhotos: off.labelPhotos,
     quantity: off.quantity || usda.quantity,
     novaGroup: p.source === 'off' || trustOffList ? off.novaGroup : null,
     additivesTags: p.source === 'off' || trustOffList ? off.additivesTags : [],

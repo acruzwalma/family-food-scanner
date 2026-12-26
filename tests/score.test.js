@@ -569,6 +569,41 @@ describe('search categories', () => {
       expect(asked[1].searchParams.get('page_size')).toBe('50');
     } finally { globalThis.fetch = original; }
   });
+  it('narrows a category to one store: its own brands, or recorded as sold there', async () => {
+    const { searchCategoryAt } = await import('../src/lib/off.js');
+    const { STORES } = await import('../src/lib/categories.js');
+    const asked = [];
+    const original = globalThis.fetch;
+    globalThis.fetch = async (url) => { asked.push(new URL(url)); return { ok: true, status: 200, json: async () => ({ hits: [{ code: '1', product_name: 'Toasted Oats', brands: ['xx:great-value'] }] }) }; };
+    try {
+      const found = await searchCategoryAt('breakfast-cereals', STORES.find((s) => s.id === 'walmart'), 150);
+      expect(asked[0].searchParams.get('q')).toBe('categories:"en:breakfast-cereals" countries:"en:united-states" (brands:("xx:great-value") OR stores:("walmart"))');
+      expect(asked[0].searchParams.get('page_size')).toBe('150');
+      expect(asked[0].searchParams.get('sort_by')).toBe('-unique_scans_n');
+      expect(found.map((p) => p.name)).toEqual(['Toasted Oats']);
+      await searchCategoryAt('breads', STORES.find((s) => s.id === 'whole-foods'), 150);
+      expect(asked[1].searchParams.get('q')).toBe('categories:"en:breads" countries:"en:united-states" (brands:("xx:365-whole-foods-market" OR "xx:365-everyday-value" OR "xx:365") OR stores:("whole-foods" OR "whole-foods-market"))');
+      // Nothing typed into a name can change what the question asks.
+      await searchCategoryAt('breads") OR x:("', { brands: ['a") OR b:("'], names: ['c d'] }, 10);
+      expect(asked[2].searchParams.get('q')).toBe('categories:"en:breadsx" countries:"en:united-states" (brands:("xx:ab") OR stores:("cd"))');
+    } finally { globalThis.fetch = original; }
+  });
+  it('every store has a name, at least one own brand and one spelling of the store', async () => {
+    const { STORES } = await import('../src/lib/categories.js');
+    expect(new Set(STORES.map((s) => s.id)).size).toBe(STORES.length);
+    for (const s of STORES) {
+      expect(s.label.length).toBeGreaterThan(0);
+      expect(s.brands.length).toBeGreaterThan(0);
+      expect(s.names.length).toBeGreaterThan(0);
+      for (const t of [...s.brands, ...s.names]) expect(t).toMatch(/^[a-z0-9-]+$/);
+    }
+  });
+  it('keeps the database\'s own label photos, the small ones first', async () => {
+    const { normalize } = await import('../src/lib/off.js');
+    const both = normalize({ code: '1', product_name: 'Chips', image_ingredients_small_url: 'https://images.openfoodfacts.org/x/ingredients_en.5.200.jpg', image_ingredients_url: 'https://images.openfoodfacts.org/x/ingredients_en.5.400.jpg', image_nutrition_url: 'https://images.openfoodfacts.org/x/nutrition_en.8.400.jpg' });
+    expect(both.labelPhotos).toEqual({ ingredients: 'https://images.openfoodfacts.org/x/ingredients_en.5.200.jpg', panel: 'https://images.openfoodfacts.org/x/nutrition_en.8.400.jpg' });
+    expect(normalize({ code: '2', product_name: 'Oats' }).labelPhotos).toEqual({ ingredients: '', panel: '' });
+  });
 });
 
 describe('ranking search results', () => {

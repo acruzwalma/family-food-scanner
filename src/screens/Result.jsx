@@ -6,7 +6,7 @@ import { analyze } from '../lib/analyze.js';
 import { similarTo } from '../lib/categories.js';
 import { ALLERGENS, PROCESSING } from '../lib/rules.js';
 import { ScoreRing, TopBar, Spinner, EditCorner, EditButton, Help } from '../ui.jsx';
-import { ProductPhoto, OwnPhotos, useSavedPhotos } from '../photo.jsx';
+import { ProductPhoto, OwnPhotos, DatabasePhotos, useSavedPhotos } from '../photo.jsx';
 import { savePhoto, shrink, thumbnail } from '../lib/photos.js';
 import { findByCode, keyFor, sameCode } from '../lib/barcode.js';
 
@@ -550,6 +550,8 @@ export function Result({ code, lead = 'health' }) {
       <div class="card ingredients">
         {product.ingredientsText ? highlight(product.ingredientsText, analysis) : <span class="muted">No ingredient list in the database for this product.</span>}
       </div>
+
+      <DatabasePhotos photos={product.labelPhotos} name={product.name} />
 
       <div class="stack">
         {(!product.ingredientsText || health.score === null) && <EditButton onClick={() => go(`/label/${code}`)}>{product.ingredientsText ? 'Edit label' : 'Add label'}</EditButton>}

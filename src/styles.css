@@ -473,3 +473,7 @@ details.fold > .fold-body { padding: 0 12px 12px; }
 .card.why .why-text.helped { gap: 4px 8px; }
 .card.why .why-text.helped > span:first-child { flex: 1; min-width: 0; }
 .part-help { justify-content: flex-end; padding: 4px 14px 12px; }
+/* Stores along the top of a category: one line that slides sideways, out to the edges of the screen. */
+.store-row { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px 12px; padding: 0 16px 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.store-row::-webkit-scrollbar { display: none; }
+.store-row .toggle-chip { flex: none; white-space: nowrap; }

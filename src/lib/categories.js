@@ -124,6 +124,16 @@ export function similarTo(product) {
   return narrow.length ? { kind: 'tags', value: narrow.join(',') } : null;
 }
 
+// Stores a category list can be narrowed to. `brands` are the store's own brands and `names` the
+// store itself, each as the food database spells them.
+export const STORES = [
+  { id: 'trader-joes', label: "Trader Joe's", brands: ['trader-joe-s'], names: ['trader-joe-s'] },
+  { id: 'walmart', label: 'Walmart', brands: ['great-value'], names: ['walmart'] },
+  { id: 'target', label: 'Target', brands: ['good-gather', 'market-pantry'], names: ['target'] },
+  { id: 'whole-foods', label: 'Whole Foods', brands: ['365-whole-foods-market', '365-everyday-value', '365'], names: ['whole-foods', 'whole-foods-market'] },
+  { id: 'costco', label: 'Costco', brands: ['kirkland-signature'], names: ['costco'] },
+  { id: 'kroger', label: 'Kroger', brands: ['kroger', 'simple-truth'], names: ['kroger'] },
+];
 export const CATEGORY_GROUPS = [{ id: 'food', label: 'Foods' }, { id: 'drink', label: 'Drinks' }];
 // How many of a category's most-scanned products are ranked, and how many are fetched to have
 // that many left once the misfiled ones are taken out.

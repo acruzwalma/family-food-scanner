@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { useStore, go } from '../store.jsx';
-import { searchProducts, searchCategory, searchCategoryWithout, searchFirstCategory } from '../lib/off.js';
-import { CATEGORIES, CATEGORY_GROUPS, CATEGORY_POOL, CATEGORY_FETCH, ALLERGY_FILL, SIMILAR, belongsIn } from '../lib/categories.js';
+import { searchProducts, searchCategory, searchCategoryAt, searchCategoryWithout, searchFirstCategory } from '../lib/off.js';
+import { CATEGORIES, STORES, CATEGORY_GROUPS, CATEGORY_POOL, CATEGORY_FETCH, ALLERGY_FILL, SIMILAR, belongsIn } from '../lib/categories.js';
 import { analyze } from '../lib/analyze.js';
 import { rankRows, splitByAllergy } from '../lib/ranking.js';
 import { ALLERGENS } from '../lib/rules.js';
@@ -16,7 +16,8 @@ const FRESH = { request: NOTHING, products: null, fill: null, tag: '' };
 // `fill` remembers a top-up made for an allergy: which list and settings it was for, and how many it added.
 // `tag` is the database category the list came from.
 let last = FRESH;
-const same = (a, b) => a.kind === b.kind && a.value === b.value;
+// A category can be narrowed to one store, which makes it a different list.
+const same = (a, b) => a.kind === b.kind && a.value === b.value && (a.store || '') === (b.store || '');
 // The Search tab, tapped while already on Search, goes back to the categories. The remembered
 // search is dropped here as well, in case the screen is not on show at that moment.
 const HOME = 'tab-again:/search';
@@ -92,6 +93,7 @@ export function Search({ query = '', cat = '', like = '' }) {
   const [sortBy, setSortBy] = useState(null); // null = automatic
   const [attempt, setAttempt] = useState(0);
   const category = request.kind === 'category' ? CATEGORIES.find((c) => c.id === request.value) : null;
+  const shop = category && request.store ? STORES.find((s) => s.id === request.store) || null : null;
 
   useEffect(() => {
     if (request.kind === 'none') {
@@ -106,7 +108,9 @@ export function Search({ query = '', cat = '', like = '' }) {
     setState({ status: 'loading', products: [], error: '', tag: '' });
     let run;
     // A category fetches extra products, drops the ones filed there by mistake, and keeps the top of what is left.
-    if (category) run = searchCategory(category.tag, CATEGORY_FETCH, controller.signal).then((found) => ({ tag: category.tag, products: found.filter((p) => belongsIn(category, p)).slice(0, CATEGORY_POOL) }));
+    // One store's list is not the category's own list, so it carries no category tag: nothing is topped up from the wider category.
+    if (category && shop) run = searchCategoryAt(category.tag, shop, CATEGORY_FETCH, controller.signal).then((found) => ({ tag: '', products: found.filter((p) => belongsIn(category, p)).slice(0, CATEGORY_POOL) }));
+    else if (category) run = searchCategory(category.tag, CATEGORY_FETCH, controller.signal).then((found) => ({ tag: category.tag, products: found.filter((p) => belongsIn(category, p)).slice(0, CATEGORY_POOL) }));
     else if (request.kind === 'tags') run = searchFirstCategory(request.value.split(','), SIMILAR.enough, CATEGORY_POOL, controller.signal);
     else run = searchProducts(request.value, controller.signal).then((products) => ({ tag: '', products }));
     run
@@ -185,6 +189,11 @@ export function Search({ query = '', cat = '', like = '' }) {
     setHideAllergens(true);
     setRequest(next);
   };
+  // The same category at one store, or at all of them. The sorting and allergy choices stay as they are.
+  const atStore = (id) => {
+    plainAddress();
+    setRequest(id ? { kind: 'category', value: request.value, store: id } : { kind: 'category', value: request.value });
+  };
   const submit = (e) => {
     e.preventDefault();
     const q = text.trim();
@@ -238,6 +247,15 @@ export function Search({ query = '', cat = '', like = '' }) {
         </div>
       )}
 
+      {category && (
+        <div class="store-row" role="group" aria-label="Narrow the list to one store">
+          <button class="toggle-chip" aria-pressed={String(!shop)} onClick={() => atStore('')}>All stores</button>
+          {STORES.map((s) => (
+            <button class="toggle-chip" aria-pressed={String(shop === s)} onClick={() => atStore(s.id)}>{s.label}</button>
+          ))}
+        </div>
+      )}
+
       {state.status === 'ready' && rows.length > 0 && (hasAllergies || proteinCount > 0) && (
         <div class="toolbar">
           {hasAllergies && (
@@ -267,8 +285,8 @@ export function Search({ query = '', cat = '', like = '' }) {
       {state.status === 'error' && <div class="card"><p class="error">{state.error}</p><button class="btn" onClick={() => setAttempt(attempt + 1)}>Try again</button></div>}
       {state.status === 'ready' && rows.length === 0 && (
         <div class="card">
-          <p>No products found for {request.kind === 'text' ? heading : heading.toLowerCase()}.</p>
-          <p class="muted small">{request.kind === 'text' ? 'Try a simpler word, or scan the barcode instead.' : 'Type the kind of food in the box above, or pick a category.'}</p>
+          <p>No products found for {request.kind === 'text' ? heading : heading.toLowerCase()}{shop ? ` at ${shop.label}` : ''}.</p>
+          <p class="muted small">{request.kind === 'text' ? 'Try a simpler word, or scan the barcode instead.' : shop ? 'The food database lists none there. Try another store, or All stores.' : 'Type the kind of food in the box above, or pick a category.'}</p>
         </div>
       )}
       {state.status === 'ready' && filled && filled.status === 'loading' && <p class="muted small" role="status">Looking further down the list for products without {listOf(myAllergens)}…</p>}
@@ -288,7 +306,9 @@ export function Search({ query = '', cat = '', like = '' }) {
             <Help label="About this list">
             {listTag
               ? `The ${rows.length - added} most-scanned US products in this category${added ? `, and ${added} more from further down the list that carry no warning for ${listOf(myAllergens)}` : ''}.`
-              : `${rows.length} product${rows.length === 1 ? '' : 's'}.`}
+              : shop
+                ? `The ${rows.length === 1 ? 'one product' : `${rows.length} most-scanned products`} in this category that the food database lists for ${shop.label}: its own brand, and others recorded as sold there. The database does not know everything a store sells.`
+                : `${rows.length} product${rows.length === 1 ? '' : 's'}.`}
             {' '}{groups.ranked.length > 0
               ? `${groups.ranked.length} with complete data, ranked best first${sort === 'protein' ? ' by protein rating' : ''}.`
               : 'None has complete data, so none is ranked.'}

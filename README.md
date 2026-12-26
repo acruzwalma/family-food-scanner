@@ -18,6 +18,11 @@ and costs nothing to run.
 - **Search** a food and see brands ranked best first, or pick one of about 30 food and drink categories to see its
   most-scanned products ranked.
   With an allergy switched on, products carrying a warning for it are left out of the ranking and listed separately.
+- **Stores**: a row along the top of a category narrows it to one store (Trader Joe's, Walmart, Target, Whole Foods,
+  Costco, Kroger): the store's own brand, and other products the database records as sold there. The database does
+  not know everything a store sells, so a short list is not the whole shelf.
+- **Label photos**: when the database holds a photo of a product's ingredient list or Nutrition Facts, the product
+  page shows it under the ingredients, to check against what the app read.
 - **Label editor**: a pencil on every product page opens one page for adding or editing a label, the same either way.
   When a barcode is not in the database, or its entry is wrong, photograph the ingredient list and the
   Nutrition Facts panel and the phone reads both. Numbers that fail a cross-check are marked for you to look at.

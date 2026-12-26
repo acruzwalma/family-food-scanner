@@ -12,6 +12,7 @@ const QUALITY_FIELDS = ['states_tags', 'data_quality_errors_tags', 'ingredients_
 const FIELDS = [
   'code', 'product_name', 'product_name_en', 'generic_name', 'brands', 'quantity',
   'image_front_small_url', 'image_front_url',
+  'image_ingredients_small_url', 'image_ingredients_url', 'image_nutrition_small_url', 'image_nutrition_url',
   'ingredients_text', 'ingredients_text_en', 'ingredients_n',
   'nova_group', 'additives_tags', 'allergens_tags', 'traces_tags', 'labels_tags', 'categories_tags',
   'nutriments', 'serving_size', 'serving_quantity', 'serving_quantity_unit', 'nutrition_data_per',
@@ -83,6 +84,11 @@ export function normalize(p) {
     name: name.trim(),
     brand: firstBrand(p.brands),
     image: p.image_front_small_url || p.image_front_url || '',
+    // The database's own photos of the label, when it has them. Only the product lookup asks for these.
+    labelPhotos: {
+      ingredients: p.image_ingredients_small_url || p.image_ingredients_url || '',
+      panel: p.image_nutrition_small_url || p.image_nutrition_url || '',
+    },
     quantity: p.quantity || '',
     ingredientsText: (p.ingredients_text_en || p.ingredients_text || '').trim(),
     ingredientsCount: num(p.ingredients_n),
@@ -158,6 +164,20 @@ function categoryQuery(tag, year) {
   const safe = String(tag).replace(/[^a-z0-9-]/g, '');
   const years = [year, year - 1, year - 2].map((y) => `"top-country-us-scans-${y}"`).join(' OR ');
   return `categories:"en:${safe}" popularity_tags:(${years})`;
+}
+
+/**
+ * The most-scanned US products in a category that the database lists for one store: the store's own
+ * brands, and anything recorded as sold there. Brand names are stored as "xx:great-value".
+ */
+function storeQuery(tag, store) {
+  const safe = (t) => String(t).replace(/[^a-z0-9-]/g, '');
+  const any = (list, prefix) => list.map((t) => `"${prefix}${safe(t)}"`).join(' OR ');
+  return `categories:"en:${safe(tag)}" countries:"en:united-states" (brands:(${any(store.brands, 'xx:')}) OR stores:(${any(store.names, '')}))`;
+}
+
+export function searchCategoryAt(tag, store, size, signal) {
+  return runSearch(storeQuery(tag, store), size, signal);
 }
 
 export function searchCategory(tag, size, signal, year = new Date().getFullYear()) {

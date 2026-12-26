@@ -26,7 +26,7 @@ const SEARCH = {
   const browser = await chromium.launch();
   const ok = (name, pass, extra = '') => console.log(`${pass ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
   const BASE = process.env.BASE || 'http://localhost:4173/';
-  const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block' });
+  const context = await browser.newContext({ ...devices['iPhone 13'], serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] });
   await context.addInitScript(() => {
     try { if (!localStorage.getItem('family-food-scanner.v1')) localStorage.setItem('family-food-scanner.v1', JSON.stringify({ settings: { setupDone: true, allergies: {}, penalties: {}, gut: { enabled: false, triggers: [] }, theme: { mode: 'light', accent: 'blue' } } })); } catch (e) {}
   });
@@ -149,28 +149,43 @@ const SEARCH = {
 
   // ---- The label editor ----
   await page.getByRole('button', { name: 'Add label' }).click();
-  await page.getByRole('heading', { name: 'Add this product' }).waitFor({ timeout: 8000 });
+  await page.getByRole('heading', { name: 'Add label' }).waitFor({ timeout: 8000 });
   const usePressed = () => page.locator('.b-use button[aria-pressed="true"]').allInnerTexts();
+  const nameBox = page.getByLabel('Name', { exact: true });
   ok('the editor has no nutrition section and nothing chosen yet', !/nutrition/i.test(await text()) && (await usePressed()).length === 0 && (await page.getByRole('button', { name: 'Save and score' }).isDisabled()));
-  await page.getByLabel('Product name').fill('Daily Hand Cream');
+  await nameBox.fill('Daily Hand Cream');
   await page.getByLabel('Brand').fill('Example brand');
   ok('how it is used is read from the name', (await usePressed()).join() === 'Left on');
-  await page.locator('label', { hasText: 'Photograph the ingredients' }).locator('input[type=file]').setInputFiles(path.join(__dirname, 'beauty-label.png'));
+  await page.locator('label', { hasText: 'Take a photo of the ingredients' }).locator('input[type=file]').setInputFiles(path.join(__dirname, 'beauty-label.png'));
   const list = page.getByLabel('Ingredients', { exact: true });
   await page.waitForFunction(() => /glycerin/i.test(document.querySelector('textarea[aria-label="Ingredients"]').value), null, { timeout: 90000 }).catch(() => {});
   const read = await list.inputValue();
   ok('a photo of the label is read on the device', /WATER/i.test(read) && /PHENOXYETHANOL/i.test(read) && /TOCOPHERYL ACETATE/i.test(read) && !/DISTRIBUTED/i.test(read), read.slice(0, 200));
+  ok('the photo stays on show to copy text from, as in the food editor', (await page.locator('.photo-copy img').count()) === 1 && /Pinch to zoom · hold text to copy/.test(await text()) && /App's reading/.test(await text()));
+  await page.evaluate(() => navigator.clipboard.writeText('INGREDIENTS: WATER, GLYCERIN, CETEARYL ALCOHOL, DIMETHlCONE, BUTYROSPERMUM PARKII (SHEA) BUTTER, PHENOXYETHANOL, FRAGRANCE, TOCOPHERYL ACETATE, XANTHAN GUM, DISODIUM EDTA.'));
+  await page.getByRole('button', { name: 'Paste copied text' }).click();
+  await page.getByText(/Built from both readings/).waitFor({ timeout: 15000 });
+  const both = await text();
+  ok('text copied from the photo is pasted in and the list is built from both', /Copied text\s*· 18 words/.test(both) && /DIMETHICONE/.test(await list.inputValue()) && !/DIMETHlCONE/.test(await list.inputValue()), `${(both.match(/Copied text[^\n]*\n?[^\n]*/) || [''])[0].replace(/\s+/g, ' ')} | ${(await list.inputValue()).slice(0, 90)}`);
+  ok('the button then offers to paste the next part', (await page.getByRole('button', { name: 'Paste the next part' }).count()) === 1);
+  await page.locator('.product-row .add-picture input[type=file]').setInputFiles(path.join(__dirname, 'beauty-label.png'));
+  await page.getByText('Picture saved.').waitFor({ timeout: 15000 });
+  ok('a picture of the product is added in the editor', (await page.locator('.product-row .add-picture img').count()) === 1);
   await shot('editor');
   await page.getByRole('button', { name: 'Save and score' }).click();
-  await page.getByText('Safety score').waitFor({ timeout: 8000 });
+  await page.getByText('Safety score').waitFor({ timeout: 15000 });
   const own = await text();
   ok('saving scores it: fragrance left on, 92', page.url().endsWith('#/beauty/0000000000055') && /\b92\b/.test(own) && /Your own version of this product/.test(own));
   await page.reload();
   await page.getByText('Safety score').waitFor({ timeout: 15000 });
-  ok('the product is kept on the phone', /Daily Hand Cream/.test(await text()));
+  await page.locator('.own-photos img').first().waitFor({ timeout: 8000 }).catch(() => {});
+  ok('the product, its picture and its label photo are kept on the phone', /Daily Hand Cream/.test(await text()) && (await page.locator('.product-head img.thumb').count()) === 1 && /Your photos/.test(await text()) && (await page.locator('.own-photos img').count()) === 1);
+  await shot('own');
   await page.getByRole('button', { name: 'Edit label' }).click();
-  await page.getByRole('heading', { name: 'Edit this product' }).waitFor();
-  ok('the pencil opens the editor with what was saved', (await page.getByLabel('Product name').inputValue()) === 'Daily Hand Cream' && /GLYCERIN/i.test(await list.inputValue()));
+  await page.getByRole('heading', { name: 'Edit label' }).waitFor();
+  await page.locator('.photo-copy img').waitFor({ timeout: 8000 }).catch(() => {});
+  ok('the pencil opens the editor with what was saved, photo included', (await nameBox.inputValue()) === 'Daily Hand Cream' && /GLYCERIN/i.test(await list.inputValue()) && (await page.locator('.photo-copy img').count()) === 1);
+  await page.locator('details.fold summary', { hasText: 'Left on' }).click();
   await page.locator('.b-use button', { hasText: 'Rinsed off' }).click();
   await page.getByRole('button', { name: 'Save and score' }).click();
   await page.getByText('Safety score').waitFor({ timeout: 8000 });
@@ -178,8 +193,8 @@ const SEARCH = {
 
   await lookUp('0000000000048');
   await page.getByRole('button', { name: 'Add the active ingredients' }).click();
-  await page.getByText('Active ingredients, from the Drug Facts panel').waitFor({ timeout: 8000 });
-  ok('a sunscreen opens the editor at its active ingredients, filled in from the database', (await page.getByLabel('Product name').inputValue()) === 'Sport Sunscreen Lotion SPF 50' && /glycerin/i.test(await list.inputValue()));
+  await page.getByRole('heading', { name: 'Active ingredients' }).waitFor({ timeout: 8000 });
+  ok('a sunscreen opens the editor at its active ingredients, filled in from the database', (await nameBox.inputValue()) === 'Sport Sunscreen Lotion SPF 50' && /glycerin/i.test(await list.inputValue()));
   await page.getByRole('button', { name: '+ Add one' }).click();
   await page.getByLabel('Active ingredient 1', { exact: true }).fill('Homosalate');
   await page.getByLabel('Percent of active ingredient 1').fill('15');
@@ -194,8 +209,8 @@ const SEARCH = {
   await page.goto(BASE);
   await page.locator('.b-switch button', { hasText: 'Beauty' }).click();
   await page.getByRole('button', { name: /No barcode\? Add a label/ }).click();
-  await page.getByRole('heading', { name: 'Add this product' }).waitFor();
-  await page.getByLabel('Product name').fill('Hydra Care Formula');
+  await page.getByRole('heading', { name: 'Add label' }).waitFor();
+  await nameBox.fill('Hydra Care Formula');
   await list.fill('Water, glycerin, cetearyl alcohol, dimethicone, carbomer, sodium hydroxide, lanolin');
   ok('a product with no barcode: saving waits for how it is used', await page.getByRole('button', { name: 'Save and score' }).isDisabled());
   await page.locator('.b-use button', { hasText: 'Left on' }).click();
@@ -280,6 +295,13 @@ const SEARCH = {
   ok('baby and sensitive-skin warnings show once switched on', /FOR A CHILD UNDER 3/.test(all) && /fragrance left on the skin/.test(all) && /FOR SENSITIVE SKIN/.test(all) && !/IN PREGNANCY/.test(all));
   // Back to nothing switched on, for the steps that follow.
   await page.evaluate(() => { const k = 'family-food-scanner.beauty.v1'; const s = JSON.parse(localStorage.getItem(k)); s.settings = { fragrance: false, sensitive: false, baby: false, pregnancy: false, allergies: [] }; localStorage.setItem(k, JSON.stringify(s)); });
+
+  // ---- Taking the person's own version away again ----
+  await page.goto(BASE + '#/beauty-label/0000000000055');
+  await page.getByRole('heading', { name: 'Edit label' }).waitFor({ timeout: 8000 });
+  await page.getByRole('button', { name: /Remove my version/ }).click();
+  await page.getByRole('heading', { name: 'Not in the database' }).waitFor({ timeout: 15000 });
+  ok('removing the person\'s version goes back to what the database has', page.url().endsWith('#/beauty/0000000000055'));
 
   // ---- A scan in the Food section still finds a cosmetic ----
   await page.goto(BASE);

@@ -31,6 +31,9 @@ const blank = () => ({
   uses: {},
   // Products the person added or corrected from their label, by barcode. They win over the database.
   custom: {},
+  // A small copy of the person's own picture of a product, by barcode. The full photos are in the
+  // phone's picture store (src/lib/photos.js), under the key photoKey gives.
+  pictures: {},
   settings: { fragrance: false, sensitive: false, baby: false, pregnancy: false, allergies: [] },
 });
 
@@ -38,7 +41,7 @@ export function loadBeauty() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     const base = blank();
-    return saved ? { ...base, ...saved, uses: { ...saved.uses }, custom: { ...saved.custom }, settings: { ...base.settings, ...saved.settings } } : base;
+    return saved ? { ...base, ...saved, uses: { ...saved.uses }, custom: { ...saved.custom }, pictures: { ...saved.pictures }, settings: { ...base.settings, ...saved.settings } } : base;
   } catch {
     return blank();
   }
@@ -76,3 +79,6 @@ export const scanTarget = (code) => (sectionsOn().length > 1 ? `/find/${code}` :
 const memory = new Map();
 export const rememberBeauty = (product) => memory.set(product.code, product);
 export const recallBeauty = (code) => memory.get(code);
+
+/** Where a beauty product's photos are kept in the phone's picture store, apart from any food with the same barcode. */
+export const photoKey = (code) => `b-${code}`;

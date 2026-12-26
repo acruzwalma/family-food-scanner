@@ -56,3 +56,36 @@ describe('the Drug Facts panel', () => {
     expect(whole.flags[0].text).toBe('homosalate 10%: above the limit in the EU');
   });
 });
+
+describe('building the list from the copied text and the app\'s reading', () => {
+  const app = 'WATER, GLYCERIN, [?] DIMETHICONE, PHENOXYETHANOL, FRAGRANCE, XANTHAN GUM';
+  const pasted = 'Ingredients: WATER, GLYCERlN, CETEARYL ALCOHOL, DIMETHlCONE, PHENOXYETHANOL, FRAGRANCE';
+  it('uses the copied text where they differ, mends it, and adds what only the app read', async () => {
+    const { buildBeautyList } = await import('../src/beauty/label.js');
+    const made = buildBeautyList(app, pasted);
+    expect(made.use).toBe('both');
+    expect(made.text).toContain('CETEARYL ALCOHOL, DIMETHICONE');
+    expect(made.text).toContain('XANTHAN GUM');
+    expect(made.text).not.toContain('[?]');
+    expect(made.notes.added).toEqual(['XANTHAN GUM']);
+  });
+  it('lets the app\'s word stand when the copied one is no real cosmetics word and the app\'s is', async () => {
+    const { buildBeautyList } = await import('../src/beauty/label.js');
+    const made = buildBeautyList('WATER, PHENOXYETHANOL, DIMETHICONE, GLYCERIN', 'WATER, PHENOXYETHAN0L, DIMETHICONE, GLYCERIN', 'both');
+    expect(made.notes.differences[0].used).toBe('app');
+    expect(made.text).toBe('WATER, PHENOXYETHANOL, DIMETHICONE, GLYCERIN');
+  });
+  it('works from either reading alone', async () => {
+    const { buildBeautyList, tidyBeautyList } = await import('../src/beauty/label.js');
+    expect(buildBeautyList(app, '').use).toBe('app');
+    expect(buildBeautyList('', pasted).text).toBe('WATER, GLYCERIN, CETEARYL ALCOHOL, DIMETHICONE, PHENOXYETHANOL, FRAGRANCE');
+    expect(tidyBeautyList('Ingredients: water, dimethlcone, fragrance. Distributed by X').text).toBe('water, dimethicone, fragrance.');
+  });
+  it('leaves the food editor\'s merging as it was: there a cosmetics word is no real word', async () => {
+    const { mergeReadings } = await import('../src/lib/label-merge.js');
+    const food = mergeReadings('WATER, PHENOXYETHAN0L, SALT', 'WATER, PHENOXYETHANOL, SALT');
+    expect(food.differences[0].used).toBe('pasted');
+    const sure = mergeReadings('WATER, MALTODEXTRlN, SALT', 'WATER, MALTODEXTRIN, SALT');
+    expect(sure.differences[0].used).toBe('app');
+  });
+});

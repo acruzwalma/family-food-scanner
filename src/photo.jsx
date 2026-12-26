@@ -141,7 +141,7 @@ export function useSavedPhotos(code, photos) {
 const CAPTION = { front: 'Front', ingredients: 'Ingredients', panel: 'Nutrition Facts' };
 
 /** The person's own photos of the label, small, each opening in the viewer. */
-export function OwnPhotos({ urls, name }) {
+export function OwnPhotos({ urls, name, captions = CAPTION }) {
   const [open, setOpen] = useState('');
   const kinds = KINDS.filter((kind) => urls[kind]);
   if (!kinds.length) return null;
@@ -150,14 +150,14 @@ export function OwnPhotos({ urls, name }) {
       <div style={{ fontWeight: 700, marginBottom: 8 }}>Your photos</div>
       <div class="own-photos">
         {kinds.map((kind) => (
-          <button onClick={() => setOpen(kind)} aria-label={`Enlarge your photo: ${CAPTION[kind]}`}>
+          <button onClick={() => setOpen(kind)} aria-label={`Enlarge your photo: ${captions[kind]}`}>
             <img src={urls[kind]} alt="" />
-            <span>{CAPTION[kind]}</span>
+            <span>{captions[kind]}</span>
           </button>
         ))}
       </div>
       <p class="muted small" style={{ margin: '8px 0 0' }}>Kept on this phone only. Tap one to compare it with the details above.</p>
-      {open && urls[open] && <PhotoViewer src={urls[open]} name={`${name || 'the product'}: ${CAPTION[open].toLowerCase()}`} onClose={() => setOpen('')} />}
+      {open && urls[open] && <PhotoViewer src={urls[open]} name={`${name || 'the product'}: ${captions[open].toLowerCase()}`} onClose={() => setOpen('')} />}
     </div>
   );
 }

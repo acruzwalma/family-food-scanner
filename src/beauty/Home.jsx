@@ -1,20 +1,10 @@
-// The beauty side of the home screen, and the switch between sections above it.
-import { useEffect, useState } from 'preact/hooks';
-import { Segmented, Pencil, Help } from '../ui.jsx';
+// The beauty side of the home screen. The switch between sections above it is in Switch.jsx.
+import { useState } from 'preact/hooks';
+import { Pencil, Help } from '../ui.jsx';
 import { KINDS } from './kinds.js';
 import { BeautyFirstTime } from './Prefs.jsx';
 import { go } from '../store.jsx';
-import { sectionsOn, saveBeauty } from './state.js';
 import './beauty.css';
-
-/** Food | Beauty | Supplements, showing the sections switched on for this phone. It remembers where it was left. */
-export function SectionSwitch({ section }) {
-  return (
-    <div class="b-switch">
-      <Segmented label="Section" value={section} options={sectionsOn()} onChange={(value) => saveBeauty({ section: value })} />
-    </div>
-  );
-}
 
 export function BeautyHome() {
   const [text, setText] = useState('');
@@ -43,13 +33,4 @@ export function BeautyHome() {
       <button class="btn block" style={{ marginTop: 14 }} onClick={() => go(`/beauty-label/new-${Date.now()}`)}><Pencil /> No barcode? Add a label</button>
     </div>
   );
-}
-
-/** Turns the section on or off for this phone, then goes home. Reached by the address #/preview/beauty or #/preview/off. */
-export function Preview({ on }) {
-  useEffect(() => {
-    saveBeauty(on ? { on: true } : { on: false, section: 'food' });
-    window.location.replace('#/search');
-  }, [on]);
-  return null;
 }

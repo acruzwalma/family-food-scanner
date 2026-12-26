@@ -13,6 +13,11 @@ Beauty home screen. The section is hidden: `#/preview/beauty` turns it on for on
 so. The evidence is in `docs/beauty-evidence.md`, the scoring rules in `docs/beauty-rubric.md`, the
 data findings in `docs/beauty-data.md` and the approved screens in `docs/beauty-screens.md`.
 
+Speed, checked on 26 December 2026 on a simulated iPhone slowed four times: with both new sections
+built in, the script every phone loads at start had grown from 211 KB to 383 KB. The sections now
+load only when used, which brings it back to 220 KB. A scan asks the food and beauty databases at
+the same moment, and a list already fetched in a visit is not fetched again.
+
 ## Ground rule: the food side does not change
 
 The food scanner works and is in daily use. While the beauty section is built:

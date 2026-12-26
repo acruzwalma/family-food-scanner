@@ -37,22 +37,33 @@ const blank = () => ({
   settings: { fragrance: false, sensitive: false, baby: false, pregnancy: false, allergies: [] },
 });
 
+// The state as last read, and the text it was read from. Reading it is asked for many times a
+// screen; the saved text is only taken apart again when it has changed.
+let kept = { raw: undefined, state: null };
+
 export function loadBeauty() {
+  let raw = null;
+  try { raw = localStorage.getItem(KEY); } catch { /* storage blocked: the section starts blank */ }
+  if (kept.state && raw === kept.raw) return kept.state;
+  const base = blank();
+  let state = base;
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
-    const base = blank();
-    return saved ? { ...base, ...saved, uses: { ...saved.uses }, custom: { ...saved.custom }, pictures: { ...saved.pictures }, settings: { ...base.settings, ...saved.settings } } : base;
-  } catch {
-    return blank();
-  }
+    const saved = JSON.parse(raw || 'null');
+    if (saved) state = { ...base, ...saved, uses: { ...saved.uses }, custom: { ...saved.custom }, pictures: { ...saved.pictures }, settings: { ...base.settings, ...saved.settings } };
+  } catch { /* not readable: the section starts blank */ }
+  kept = { raw, state };
+  return state;
 }
 
 export function saveBeauty(update) {
   const next = { ...loadBeauty(), ...update };
   try {
-    localStorage.setItem(KEY, JSON.stringify(next));
+    const raw = JSON.stringify(next);
+    localStorage.setItem(KEY, raw);
+    kept = { raw, state: next };
   } catch {
     // Storage full or blocked: the section keeps working for this visit.
+    kept = { raw: kept.raw, state: next };
   }
   window.dispatchEvent(new Event(CHANGED));
   return next;

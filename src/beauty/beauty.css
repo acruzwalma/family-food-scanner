@@ -1,7 +1,4 @@
 /* The beauty section. Every class starts with "b-", so nothing here can restyle a food screen. */
-.b-switch { max-width: 560px; margin: 0 auto; padding: 16px 16px 0; }
-.b-switch + .screen { padding-top: 12px; }
-.b-switch .seg button { min-height: 44px; }
 .b-used { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .b-used .small { display: block; }
 .b-used b { font-size: 1.02rem; }

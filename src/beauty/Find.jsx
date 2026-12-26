@@ -24,10 +24,24 @@ export function Find({ code }) {
     const order = [first, ...on.filter((section) => section !== first)];
     // Replaces this address, so that Back from the product goes to the scanner and not here.
     const open = (section) => window.location.replace(`#${LOOKUPS[section].page(code)}`);
+    // The food and beauty databases are asked at the same moment, so a cosmetic scanned from the
+    // Food side does not wait for the food database to say no first. The answers are still taken in
+    // order: the section the person is in wins when two know the barcode. The supplement database
+    // is only asked in its turn, when the ones before it did not have the product.
+    const AT_ONCE = ['food', 'beauty'];
+    const asked = {};
+    const ask = (section) => {
+      if (!asked[section]) {
+        asked[section] = LOOKUPS[section].fetch(code, controller.signal);
+        asked[section].catch(() => {}); // looked at in its turn, below
+      }
+      return asked[section];
+    };
+    for (const section of order) if (AT_ONCE.includes(section)) ask(section);
     (async () => {
       for (const section of order) {
         try {
-          const product = await LOOKUPS[section].fetch(code, controller.signal);
+          const product = await ask(section);
           if (product) {
             LOOKUPS[section].keep(product);
             // The food database also holds vitamins. Those open in Supplements, which looks the

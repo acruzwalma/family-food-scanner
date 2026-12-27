@@ -229,7 +229,7 @@ function AllergyBanners({ allergens }) {
   const loud = allergens.filter((a) => a.severity !== 'quiet');
   const quiet = allergens.filter((a) => a.severity === 'quiet');
   return (
-    <div>
+    <div class="banners">
       {loud.map((a) => (
         <div class={`banner ${a.severity}`} role={a.severity === 'danger' ? 'alert' : 'status'}>
           {a.severity === 'danger' || a.severity === 'warn' ? '⚠ ' : ''}{a.status === 'contains' ? a.message.toUpperCase() : a.message}
@@ -368,6 +368,8 @@ export function Result({ code, lead = 'health' }) {
   const [attempt, setAttempt] = useState(0);
   // The lookup is taking longer than it should: the person is offered a way on.
   const [slow, setSlow] = useState(false);
+  // A product photo that would not load: the page goes back to its plain top, with the small square.
+  const [brokenPhoto, setBrokenPhoto] = useState('');
   // The person's own photos of this product, if they added it or corrected it from a label.
   // The person's own version of this product, kept under whichever way its barcode was written then.
   const mine = findByCode(custom, code);
@@ -468,48 +470,79 @@ export function Result({ code, lead = 'health' }) {
   const missingParts = Object.entries(health.parts).filter(([, p]) => !p.available).map(([k]) => k);
   const similar = similarLink(product);
 
-  return (
-    <div class="screen">
+  // With a photo, it runs across the top of the page and the name and score sit on a frosted panel
+  // over its lower edge. Without one, the page keeps its plain top with the small square.
+  const photo = ownFront.front || picture || ownPhotos.front || product.image;
+  const hero = Boolean(photo) && brokenPhoto !== photo;
+  const top = (
+    <>
       <TopBar title="Result" action={<EditCorner onClick={() => go(`/label/${code}`)} />} />
       <AllergyBanners allergens={allergens} />
-
-      <div class="product-head">
-        <ProductPhoto src={ownFront.front || picture || ownPhotos.front || product.image} name={product.name} onAdd={addPicture} />
-        <div class="grow">
-          <div class="product-name">{product.name || 'Unnamed product'}</div>
-          <div class="muted small">{[product.brand, product.quantity].filter(Boolean).join(' · ')}</div>
+    </>
+  );
+  const naming = (
+    <>
+      <div class="product-name">{product.name || 'Unnamed product'}</div>
+      <div class="muted small">{[product.brand, product.quantity].filter(Boolean).join(' · ')}</div>
+    </>
+  );
+  const scoreCard = (
+    <div class="card">
+      {isProtein && protein.score !== null ? (
+        // Two ratings, drawn the same size. Opened from a list ranked by protein rating, that one comes first.
+        <div class="score-pair">
+          {(proteinFirst ? ['protein', 'health'] : ['health', 'protein']).map((which) => (which === 'health'
+            ? <ScoreTile label="Health score" score={health.score} band={health.band} word={health.band ? health.band.label : 'No score'} estimated={health.estimated && health.score !== null} target="why-health" />
+            : <ScoreTile label="Protein rating" score={protein.score} band={{ id: 'protein' }} word="out of 100" plain estimated={protein.estimated} target="why-protein" />))}
         </div>
-      </div>
+      ) : (
+        <button class={`score-tile wide band-${health.band ? health.band.id : 'none'}`} onClick={() => jumpTo('why-health')} disabled={health.score === null}
+          aria-label={health.score === null ? 'No health score' : `Health score ${health.score} out of 100, ${health.band.label}. Show why.`}>
+          <ScoreRing score={health.score} band={health.band} />
+          <span class="score-side">
+            <span class="muted small">Health score</span>
+            <span class="band-label">{health.band ? health.band.label : 'No score'}</span>
+            {health.estimated && health.score !== null && <span class="chip">Estimated</span>}
+            {health.score !== null && <span class="see-why">See why ›</span>}
+          </span>
+        </button>
+      )}
+      {health.score === null && (product.ingredientsText && !analysis.parsed.hasText
+        // There is a list, but the app found no ingredients in it: saying "add a label photo" would send the person in a circle.
+        ? <p class="small" style={{ margin: '10px 0 0' }}><b>The app could not make out the ingredients in the list below.</b> Tap the pencil and check that it starts with the first ingredient, with commas between them.</p>
+        : <p class="muted small" style={{ margin: '10px 0 0' }}>{health.reason}. A label photo adds what is missing.</p>)}
+      {health.score !== null && missingParts.length > 0 && (
+        <p class="muted small" style={{ margin: '10px 0 0' }}>Scored without {missingParts.join(' and ')} data.</p>
+      )}
+      {health.cap && <p class="small" style={{ margin: '10px 0 0' }}><b>{health.cap.reason}.</b></p>}
+    </div>
+  );
 
-      <div class="card">
-        {isProtein && protein.score !== null ? (
-          // Two ratings, drawn the same size. Opened from a list ranked by protein rating, that one comes first.
-          <div class="score-pair">
-            {(proteinFirst ? ['protein', 'health'] : ['health', 'protein']).map((which) => (which === 'health'
-              ? <ScoreTile label="Health score" score={health.score} band={health.band} word={health.band ? health.band.label : 'No score'} estimated={health.estimated && health.score !== null} target="why-health" />
-              : <ScoreTile label="Protein rating" score={protein.score} band={{ id: 'protein' }} word="out of 100" plain estimated={protein.estimated} target="why-protein" />))}
+  return (
+    <div class={`screen product-page${hero ? ` has-hero glow-${health.band ? health.band.id : 'none'}` : ''}`}>
+      {hero ? (
+        <>
+          <div class="hero">
+            <div class="product-head hero-photo">
+              <ProductPhoto large key={photo} src={photo} name={product.name} onBroken={() => setBrokenPhoto(photo)} />
+            </div>
+            {top}
           </div>
-        ) : (
-          <button class={`score-tile wide band-${health.band ? health.band.id : 'none'}`} onClick={() => jumpTo('why-health')} disabled={health.score === null}
-            aria-label={health.score === null ? 'No health score' : `Health score ${health.score} out of 100, ${health.band.label}. Show why.`}>
-            <ScoreRing score={health.score} band={health.band} />
-            <span class="score-side">
-              <span class="muted small">Health score</span>
-              <span class="band-label">{health.band ? health.band.label : 'No score'}</span>
-              {health.estimated && health.score !== null && <span class="chip">Estimated</span>}
-              {health.score !== null && <span class="see-why">See why ›</span>}
-            </span>
-          </button>
-        )}
-        {health.score === null && (product.ingredientsText && !analysis.parsed.hasText
-          // There is a list, but the app found no ingredients in it: saying "add a label photo" would send the person in a circle.
-          ? <p class="small" style={{ margin: '10px 0 0' }}><b>The app could not make out the ingredients in the list below.</b> Tap the pencil and check that it starts with the first ingredient, with commas between them.</p>
-          : <p class="muted small" style={{ margin: '10px 0 0' }}>{health.reason}. A label photo adds what is missing.</p>)}
-        {health.score !== null && missingParts.length > 0 && (
-          <p class="muted small" style={{ margin: '10px 0 0' }}>Scored without {missingParts.join(' and ')} data.</p>
-        )}
-        {health.cap && <p class="small" style={{ margin: '10px 0 0' }}><b>{health.cap.reason}.</b></p>}
-      </div>
+          <div class="summary">
+            <div class="summary-name">{naming}</div>
+            {scoreCard}
+          </div>
+        </>
+      ) : (
+        <>
+          {top}
+          <div class="product-head">
+            <ProductPhoto src={photo} name={product.name} onAdd={addPicture} />
+            <div class="grow">{naming}</div>
+          </div>
+          {scoreCard}
+        </>
+      )}
 
       {similar && <button class="btn primary block healthier" onClick={() => go(similar)}>See healthier options ›</button>}
 

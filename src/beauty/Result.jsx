@@ -110,7 +110,7 @@ export function BeautyResult({ code }) {
     return (
       <div class="screen"><TopBar title="Something went wrong" />
         <div class="card"><p class="error">{String(state.error).replace(/\.$/, '')}.</p>
-          <div class="stack" style={{ marginTop: 12 }}>
+          <div class="stack" style={{ marginTop: '12px' }}>
             <button class="btn block" onClick={() => setAttempt(attempt + 1)}>Try again</button>
             <button class="btn quiet block" onClick={() => go('/scan')}>Scan something else</button>
           </div>
@@ -211,7 +211,7 @@ export function BeautyResult({ code }) {
             <p>It says nothing about whether the product works, and marketing words on the pack do not change it.</p>
           </Help>
         </div>
-        <ul style={{ marginTop: 10 }}>
+        <ul style={{ marginTop: '10px' }}>
           {!flags.length && <li><span class="sign plus" aria-hidden="true">+</span><span class="why-text"><span><span class="sr-only">In its favor: </span><b>No rule-book flags</b></span></span></li>}
           {!rows.length && <li><span class="sign plus" aria-hidden="true">+</span><span class="why-text"><span><span class="sr-only">In its favor: </span><b>Nothing of concern found on the label</b></span></span></li>}
           {rows.map((r) => (

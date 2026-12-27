@@ -214,7 +214,7 @@ export function SupplementResult({ code }) {
     return (
       <div class="screen"><TopBar title="Something went wrong" />
         <div class="card"><p class="error">{String(state.error).replace(/\.$/, '')}.</p>
-          <div class="stack" style={{ marginTop: 12 }}>
+          <div class="stack" style={{ marginTop: '12px' }}>
             <button class="btn block" onClick={() => setAttempt(attempt + 1)}>Try again</button>
             <button class="btn quiet block" onClick={() => go('/scan')}>Scan something else</button>
           </div>

@@ -151,7 +151,7 @@ export function Settings() {
 
         </div>
       </details>
-      <p class="center small muted" style={{ marginTop: 14 }}>Food data from Open Food Facts. Always check the label for allergies.</p>
+      <p class="center small muted" style={{ marginTop: '14px' }}>Food data from Open Food Facts. Always check the label for allergies.</p>
     </div>
   );
 }
@@ -173,7 +173,7 @@ export function About() {
         <p class="small muted" style={{ margin: '10px 0 0' }}>
           {BANDS.map((b) => `${b.min}+ ${b.label}`).join(' · ')}
         </p>
-        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: '18px' }}>
           <li>How many ingredients a food has is not scored, only what they are. A soup or pizza made of twenty ordinary foods loses nothing for the length of its list.</li>
           <li>A score compares a food with other foods, and a drink with other drinks. Drinks are measured against water, so a drink's score and a food's score are not on the same footing.</li>
         </ul>
@@ -181,7 +181,7 @@ export function About() {
 
       <h2>Reading a product's score</h2>
       <div class="card">
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>
           <li><b>Why it scores:</b> the biggest reasons, in plain words. A score of {REASONS.good} or more (Good and up) leads with up to {REASONS.lead} things that earned it the most points, then up to {REASONS.other} that cost it most. A lower score is the reverse. "High in" is only said of an amount at or past the high line.</li>
           <li><b>Each part</b> shows its points, a one-line verdict and a bar. Tap it for the detail.</li>
           <li><b>Processing</b> is a sum: where the food starts, what each industrial ingredient takes off, and what is left. Its verdict is Whole food with all {PROCESSING.whole} points, Lightly processed from {VERDICTS.processing.light}, Processed from {VERDICTS.processing.processed}, and Heavily processed below that.</li>
@@ -199,12 +199,12 @@ export function About() {
           <tr><td>Whole food: nothing added, nothing refined</td><td>{PROCESSING.whole}</td></tr>
           <tr><td>Processed: salt, sugar or oil added, a cooking ingredient, or made mainly from a refined grain such as white flour or white rice</td><td>{PROCESSING.processed}</td></tr>
         </table>
-        <table class="plain" style={{ marginTop: 10 }}>
+        <table class="plain" style={{ marginTop: '10px' }}>
           <tr><th>Then, for each</th><th>Points</th></tr>
           <tr><td>Industrial ingredient: flavoring, color, sweetener, emulsifier, gum, modified starch, protein isolate, phosphate and the like</td><td>−{PROCESSING.perIndustrial}</td></tr>
           <tr><td>Ingredient taken out of an ordinary food: gluten, whey, added fiber, pectin, gelatin</td><td>−{PROCESSING.perMild}</td></tr>
         </table>
-        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: '18px' }}>
           <li>These are the kinds of ingredient the NOVA classification names as signs of ultra-processing. The database's own NOVA group is shown on each product for information, but it is not scored: it treats one flavoring the same as a dozen additives.</li>
           <li>Natural flavors and natural colors count, as they do in NOVA. Preservatives do not; the ones with known risks are under Additives.</li>
           <li>Added vitamins and minerals are not counted.</li>
@@ -220,7 +220,7 @@ export function About() {
           <tr><td>Sodium</td><td>{NUTRIENT_LINES.sodium.points}</td><td>{NUTRIENT_LINES.sodium.drinkPoints}</td><td>{NUTRIENT_LINES.sodium.low} mg</td><td>{NUTRIENT_LINES.sodium.high} mg</td></tr>
           <tr><td>Saturated fat</td><td>{NUTRIENT_LINES.satFat.points}</td><td>{NUTRIENT_LINES.satFat.drinkPoints}</td><td>{NUTRIENT_LINES.satFat.low} g</td><td>{NUTRIENT_LINES.satFat.high} g</td></tr>
         </table>
-        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: '18px' }}>
           <li>Drinks use half of each line. Milk counts as a drink; condensed, evaporated and powdered milk and infant formula do not.</li>
           <li>A meal is eaten whole: when a serving is over {PORTION.over} g and holds more than {PORTION.sodiumMg} mg of sodium or {PORTION.satFat} g of saturated fat, that nutrient earns nothing.</li>
           <li>Sugar counts only when a sweetener or juice is in the ingredient list. When the label gives added sugar, that is the number used. If it says 0 while a sweetener is one of the first three ingredients and the food is sugary, all the sugar is counted and the entry is marked "Data in doubt".</li>
@@ -240,7 +240,7 @@ export function About() {
           <tr><td>Protein</td><td>{VALUE.protein}</td><td>{VALUE.grain.protein}</td><td>{VALUE.proteinFull} g per 100 kcal</td></tr>
           <tr><td>Calories per 100 g</td><td>{VALUE.density}</td><td>{VALUE.grain.density}</td><td>{VALUE.densityLow} or fewer; none at {VALUE.densityHigh}</td></tr>
         </table>
-        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: '18px' }}>
           <li>Counting per calorie is fair to dry and moist foods alike, but it flatters watery ones. So full marks also need {VALUE.servingFiber} g of fiber or {VALUE.servingProtein} g of protein in a serving, a tenth of the US daily value.</li>
           <li>For grain foods (bread, cereal, crackers, pasta) fiber is judged against the carbohydrate: {CARB_QUALITY.full} g of fiber for every 10 g, the ratio in whole wheat, earns full points and {CARB_QUALITY.none} g or less earns none. A grain food here gets at least half its calories from carbohydrate and has a grain among its first {CARB_QUALITY.mainIngredients} ingredients.</li>
           <li>The amount of carbohydrate itself is shown but never scored: oats, beans and fruit are high in it.</li>
@@ -254,15 +254,15 @@ export function About() {
       <h2>Additives</h2>
       <div class="card">
         <p><b>Documented risk, −{ADDITIVE_PENALTY.A} each</b></p>
-        <ul class="small" style={{ marginTop: 0, paddingLeft: 18 }}>{tier('A').map((a) => <li>{a.name}{a.cap ? ` (also limits the score to ${a.cap})` : ''}</li>)}</ul>
+        <ul class="small" style={{ marginTop: 0, paddingLeft: '18px' }}>{tier('A').map((a) => <li>{a.name}{a.cap ? ` (also limits the score to ${a.cap})` : ''}</li>)}</ul>
         <p><b>Moderate concern, −{ADDITIVE_PENALTY.B} each</b></p>
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>{tier('B').map((a) => <li>{a.name}</li>)}</ul>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>{tier('B').map((a) => <li>{a.name}</li>)}</ul>
       </div>
 
       <h2>Optional penalties</h2>
       <div class="card">
         <p class="small muted">Precautionary. Each applies only if you turn it on in Settings.</p>
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>{OPTIONAL_PENALTIES.map((p) => <li><b>{p.label}</b> −{p.points}: {p.blurb}</li>)}</ul>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>{OPTIONAL_PENALTIES.map((p) => <li><b>{p.label}</b> −{p.points}: {p.blurb}</li>)}</ul>
       </div>
 
       <h2>Protein rating (0 to 100)</h2>
@@ -277,7 +277,7 @@ export function About() {
           <tr><td>Added sugar</td><td>{PROTEIN_WEIGHTS.sugar}</td><td>1 g or less per serving</td></tr>
           <tr><td>Risky additives</td><td>{PROTEIN_WEIGHTS.additives}</td><td>None from the additive lists</td></tr>
         </table>
-        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+        <ul class="small muted" style={{ margin: '10px 0 0', paddingLeft: '18px' }}>
           <li>Density earns nothing at 30% of calories or less. Added sugar earns nothing at 10 g or more per serving. Each extra in the formula (sweetener, flavor, gum or emulsifier, filler, added oil, color) lowers the clean-formula points.</li>
           <li>Quality: soy or a blend of plant proteins earns {PROTEIN_TIER_POINTS[2]}; a single plant protein earns {PROTEIN_TIER_POINTS[3]}; collagen earns {PROTEIN_TIER_POINTS[4]} and limits the rating to {COLLAGEN_CAP}.</li>
           <li>Leucine is estimated from the protein source: {PROTEIN_SOURCES.filter((s) => s.leucine).map((s) => `${s.label.toLowerCase()} ${s.leucine}%`).join(', ')}.</li>
@@ -288,7 +288,7 @@ export function About() {
       <h2>Data checks</h2>
       <div class="card">
         <p class="small muted">A product is marked "Data in doubt" when its database entry looks wrong. This never changes a score. It tells you to go by the package.</p>
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>
           <li>Sugar higher than total carbohydrate, saturated fat higher than total fat, or added sugar higher than total sugar.</li>
           <li>Impossible amounts: more than 100 g of a nutrient per 100 g, more sodium than pure salt, more calories than pure fat, or fat, carbohydrate and protein adding up to more than {DATA_CHECKS.macroSumMax} g.</li>
           <li>Calories far from what the fat, carbohydrate and protein can supply (more than {Math.round((DATA_CHECKS.kcalHighFactor - 1) * 100)}% above, or less than half). The usual cause is per-serving amounts entered as per-100 g amounts. Alcohol, fiber and low-calorie sweeteners are allowed for.</li>
@@ -302,7 +302,7 @@ export function About() {
 
       <h2>Search lists</h2>
       <div class="card">
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>
           <li>A typed search ranks the 50 most-scanned US products that match. A category ranks its {CATEGORY_POOL} most-scanned US products.</li>
           <li>Only products with complete data that passes the data checks are ranked against each other. A score marked "Estimated" or "Data in doubt" rests on partial or doubtful data and often reads too high, so those products are listed separately, in a section below the ranked list that opens on a tap.</li>
           <li>The database holds one entry for each box size or pack of a product. Entries from one brand with the same name, and scores within {SAME_PRODUCT.within} points of each other, are shown as one line: the most-scanned entry, with a note of how many more there are. Names that differ only in word order or in filler words such as "cereal" or "original" count as the same when the ingredient lists match too. Flavors and varieties are never merged.</li>
@@ -315,7 +315,7 @@ export function About() {
 
       <h2>Two sources</h2>
       <div class="card">
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>
           <li>A barcode is looked up in Open Food Facts and, when the app has been given a USDA key, in USDA FoodData Central, whose labels come from manufacturers. Search uses Open Food Facts only.</li>
           <li>When both have the product, the scores come from the entry that has an ingredient list and nutrition facts and passes the data checks. When both do, the manufacturer's record from USDA is used, unless it is more than {DATA_CHECKS.staleYears} years old and the other entry is newer.</li>
           <li>They count as disagreeing when a number differs by more than {Math.round(SOURCE_COMPARE.share * 100)}% (and more than rounding), when the ingredient lists share less than half their ingredients, or when the two would score {SOURCE_COMPARE.scoreGap} or more points apart.</li>
@@ -325,7 +325,7 @@ export function About() {
 
       <h2>Adding or editing a label</h2>
       <div class="card">
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>
           <li>The pencil in the top corner of every product page opens the label editor. Where a product is flagged, or is not in the database, the same pencil appears as a large button.</li>
           <li>The editor is the same page whether a product is being added or edited: the product, Ingredients, Nutrition facts, with Save always in reach at the bottom. It opens on what is saved now.</li>
           <li>A "?" in a circle, here and on other screens, opens a short explanation. Tap it again, or anywhere else, to close it.</li>
@@ -338,7 +338,7 @@ export function About() {
 
       <h2>Ingredients from a label photo</h2>
       <div class="card">
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>
           <li>A photo is read by the app as soon as it is taken. The phone's own reader is better still: the photo opens fitted to the screen and is enlarged by pinching (or with the + and − on it), so that the print can be pressed, selected, copied and then pasted with "Paste copied text". Pasting is optional.</li>
           <li>When there is copied text as well as the app's reading, the two are lined up word for word to build the list. The copied text wins wherever they disagree. The app's reading adds what the selection missed, such as a "Contains" line, and that is pointed out. Where the copied word is no real word and the app's is, the real one is used. Every place they differ is listed for you to check.</li>
           <li>A photo is read up to three ways and the best reading is kept: with the print separated from the background area by area, then the ordinary way, then from a copy with the lighting evened out.</li>
@@ -351,7 +351,7 @@ export function About() {
       <h2>Numbers from a label photo</h2>
       <div class="card">
         <p class="small" style={{ margin: '0 0 8px' }}>A photo of the Nutrition Facts panel can fill in the numbers. Every number is shown for you to check, and one is marked when:</p>
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>
           <li>it does not match the % Daily Value printed beside it;</li>
           <li>a part is bigger than its whole, such as more sugar than carbohydrate;</li>
           <li>the calories do not match the fat, carbohydrate and protein;</li>
@@ -363,7 +363,7 @@ export function About() {
 
       <h2>Limits</h2>
       <div class="card">
-        <ul class="small" style={{ margin: 0, paddingLeft: 18 }}>
+        <ul class="small" style={{ margin: 0, paddingLeft: '18px' }}>
           <li>Data comes from Open Food Facts, which volunteers fill in, and from USDA when set up. Either can be wrong, incomplete or out of date.</li>
           <li>The app never says a food is safe for an allergy. Always read the label.</li>
           <li>Tree nuts are the ones US labels must declare: almond, Brazil nut, cashew, hazelnut, macadamia, pecan, pine nut, pistachio and walnut. Coconut, shea, chestnut and kola nut came off that list in 2025 and are not counted. A product the database files under "nuts" is still flagged, whatever the nut.</li>

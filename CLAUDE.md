@@ -42,6 +42,8 @@ solid and come first. A "Bad" score gets no light: red is kept for warnings.
 ## Working on it
 
 - `npm test` runs the unit tests. `npm run build` builds into `dist/`.
+- An inline style needs its unit: `marginTop: '12px'`, never `marginTop: 12`. This Preact drops a bare
+  number without a word. `tests/inline-styles.test.js` catches it.
 - `npx vite preview --port 4173 --strictPort` serves the build for the browser checks.
 - `checks/` holds the browser checks, run in a simulated iPhone. See `checks/README.md`.
 - The live site: the GitHub Pages address for this repository. A push to `main` publishes in about

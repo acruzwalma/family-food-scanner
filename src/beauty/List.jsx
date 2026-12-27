@@ -28,7 +28,7 @@ function Row({ row, rank, picture }) {
       <span class="grow">
         <span class="product-name" style={{ display: 'block' }}>{product.name}</span>
         <span class="muted small" style={{ display: 'block' }}>{product.brand}</span>
-        <span class="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+        <span class="row" style={{ gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
           <ScoreChip score={result.score} band={result.band} />
           <span class="small" style={{ fontWeight: 700 }}>{result.band.label}{result.state !== 'ok' ? ' *' : ''}</span>
           {result.state === 'incomplete' && <span class="chip">Not complete</span>}
@@ -75,7 +75,7 @@ export function BeautyList({ kindId = '', query = '', from = '' }) {
     return (
       <div class="screen"><TopBar title={title} />
         <div class="card"><p class="error">{String(state.error).replace(/\.$/, '')}.</p>
-          <button class="btn block" style={{ marginTop: 12 }} onClick={() => setAttempt(attempt + 1)}>Try again</button></div>
+          <button class="btn block" style={{ marginTop: '12px' }} onClick={() => setAttempt(attempt + 1)}>Try again</button></div>
       </div>
     );
   }
@@ -84,7 +84,7 @@ export function BeautyList({ kindId = '', query = '', from = '' }) {
   return (
     <div class="screen">
       <TopBar title={title} />
-      {from && kind && <div class="product-name" style={{ marginBottom: 4 }}>{kind.label}</div>}
+      {from && kind && <div class="product-name" style={{ marginBottom: '4px' }}>{kind.label}</div>}
       {!kind && <p class="muted" style={{ margin: '0 0 8px' }}>Results for "{words}"</p>}
       <p class="small muted list-count">
         {ranked.length ? `${ranked.length} product${ranked.length === 1 ? '' : 's'}, best first. ` : ''}Only products with a full ingredient list are ranked{unscored ? `; ${unscored} had none` : ''}. The beauty database is small, so the list is short.
@@ -98,7 +98,7 @@ export function BeautyList({ kindId = '', query = '', from = '' }) {
       {ranked.some((r) => r.result.state !== 'ok') && <p class="small muted">* Estimated or not complete: the ingredient list is very short or cut off, or the active ingredients are missing. These are listed last and not numbered, because the score may be too kind.</p>}
       {leftOut.length > 0 && (
         <>
-          <div class="banner quiet" style={{ marginTop: 12 }}><b>{leftOut.length} left out for your allergies.</b> The rest list none of them, which is not a promise that they are free of them. Always read the label.</div>
+          <div class="banner quiet" style={{ marginTop: '12px' }}><b>{leftOut.length} left out for your allergies.</b> The rest list none of them, which is not a promise that they are free of them. Always read the label.</div>
           <details class="left-out">
             <summary>Left out for your allergies ({leftOut.length})</summary>
             <div class="card flush">{leftOut.map((row) => <Row row={row} rank={0} picture={beauty.pictures[row.product.code]} />)}</div>

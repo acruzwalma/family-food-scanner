@@ -15,11 +15,11 @@ export function AllergyEditor({ settings, setSettings, compact = false }) {
       {Object.entries(ALLERGENS).map(([id, a]) => (
         <div>
           {compact ? (
-            <div class="helped" style={{ marginBottom: 6 }}><span style={{ fontWeight: 600 }}>{a.label}</span>{a.covers && <Help label={`What counts as ${a.label.toLowerCase()}`}>{a.covers}</Help>}</div>
+            <div class="helped" style={{ marginBottom: '6px' }}><span style={{ fontWeight: 600 }}>{a.label}</span>{a.covers && <Help label={`What counts as ${a.label.toLowerCase()}`}>{a.covers}</Help>}</div>
           ) : (
             <>
-              <div style={{ fontWeight: 600, marginBottom: a.covers ? 2 : 6 }}>{a.label}</div>
-              {a.covers && <div class="muted small" style={{ marginBottom: 6 }}>{a.covers}</div>}
+              <div style={{ fontWeight: 600, marginBottom: a.covers ? '2px' : '6px' }}>{a.label}</div>
+              {a.covers && <div class="muted small" style={{ marginBottom: '6px' }}>{a.covers}</div>}
             </>
           )}
           <Segmented label={a.label} value={settings.allergies[id]} options={MODES} onChange={(m) => set(id, m)} />
@@ -75,7 +75,7 @@ export function GutEditor({ settings, setSettings, compact = false }) {
         <Switch label="Gut comfort" checked={gut.enabled} onChange={(on) => setGut({ enabled: on })} />
       </div>
       {gut.enabled && (
-        <div style={{ paddingTop: 10 }}>
+        <div style={{ paddingTop: '10px' }}>
           {compact ? (
             <div class="helped"><span style={{ fontWeight: 600 }}>Triggers you already know</span><Help label="About your triggers">Ticked items are always highlighted. Not sure? Leave them all unticked and you will still get the general rating.</Help></div>
           ) : (
@@ -119,7 +119,7 @@ export function ThemeEditor({ settings, setSettings, compact = false }) {
       <Segmented label="Appearance" value={settings.theme.mode} onChange={(mode) => setTheme({ mode })}
         options={[{ value: 'auto', label: 'Match phone' }, { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }]} />
       <div>
-        <div style={{ fontWeight: 600, marginBottom: 8 }}>Accent color</div>
+        <div style={{ fontWeight: 600, marginBottom: '8px' }}>Accent color</div>
         <div class="swatches">
           {ACCENTS.map((a) => (
             <button type="button" class="swatch" style={{ background: a.color }} aria-label={a.id}

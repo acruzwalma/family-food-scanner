@@ -31,7 +31,7 @@ export function History() {
                   <span class="grow">
                     <span class="product-name" style={{ display: 'block' }}>{b.name || 'Unnamed product'}</span>
                     <span class="muted small" style={{ display: 'block' }}>{[b.brand, dateText(b.at)].filter(Boolean).join(' · ')}</span>
-                    <span class="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                    <span class="row" style={{ gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
                       <ScoreChip score={b.score} band={b.band ? { id: b.band, label: b.label } : null} />
                       {b.label && <span class="small" style={{ fontWeight: 700 }}>{b.label}{b.state && b.state !== 'ok' ? ' *' : ''}</span>}
                       <span class="chip">Beauty</span>
@@ -48,7 +48,7 @@ export function History() {
                 <span class="grow">
                   <span class="product-name" style={{ display: 'block' }}>{product.name || 'Unnamed product'}</span>
                   <span class="muted small" style={{ display: 'block' }}>{[product.brand, dateText(h.at)].filter(Boolean).join(' · ')}</span>
-                  <span class="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+                  <span class="row" style={{ gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
                     <ScoreChip score={r.health.score} band={r.health.band} />
                     {r.health.band && <span class="small" style={{ fontWeight: 700 }}>{r.health.band.label}</span>}
                     {r.allergenSeverity === 'danger' && <span class="chip danger">⚠ Allergen</span>}

@@ -30,7 +30,7 @@ export function BeautyHome() {
       <div class="cat-grid">
         {KINDS.map((k) => <button class="cat-tile b-tile" onClick={() => go(`/beauty-list/${k.id}`)}>{k.label}</button>)}
       </div>
-      <button class="btn block" style={{ marginTop: 14 }} onClick={() => go(`/beauty-label/new-${Date.now()}`)}><Pencil /> No barcode? Add a label</button>
+      <button class="btn block" style={{ marginTop: '14px' }} onClick={() => go(`/beauty-label/new-${Date.now()}`)}><Pencil /> No barcode? Add a label</button>
     </div>
   );
 }

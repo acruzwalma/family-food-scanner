@@ -595,7 +595,7 @@ export function Label({ code }) {
         ) : (
           <>
             <PhotoToCopy file={kept.ingredients} />
-            <div class="row" style={{ gap: 8 }}>
+            <div class="row" style={{ gap: '8px' }}>
               <button class="btn primary" style={{ flex: 1 }} onClick={pasteIn}>{pasted.trim() ? 'Paste the next part' : 'Paste copied text'}</button>
               <label class="btn" style={{ flex: 'none' }}>Retake<input type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} /></label>
             </div>

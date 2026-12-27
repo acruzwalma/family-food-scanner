@@ -81,7 +81,7 @@ export function SupplementAbout() {
 
         <h2 class="s-cap">Lists</h2>
         <p>A list is in order of score. Many supplements score the same; a higher score means less of concern on the label, not that the product works better.</p>
-        <button class="btn block" style={{ marginTop: 12 }} onClick={() => go('/supplement-current')}>How current is this?</button>
+        <button class="btn block" style={{ marginTop: '12px' }} onClick={() => go('/supplement-current')}>How current is this?</button>
         <p class="small muted s-promise">Not medical advice. The app is no substitute for a doctor or pharmacist.</p>
       </div>
     </div>

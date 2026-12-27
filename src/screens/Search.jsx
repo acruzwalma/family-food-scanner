@@ -54,7 +54,7 @@ function Row({ r, rank, lead }) {
       <span class="grow">
         <span class="product-name" style={{ display: 'block' }}>{p.name}</span>
         <span class="muted small" style={{ display: 'block' }}>{p.brand}</span>
-        <span class="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+        <span class="row" style={{ gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
           {proteinFirst ? (
             <>
               <span class="chip score protein">Protein {r.protein.score}</span>

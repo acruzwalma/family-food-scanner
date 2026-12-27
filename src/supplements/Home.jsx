@@ -48,8 +48,8 @@ export function SupplementsHome() {
           </div>
         </>
       )}
-      <button class="btn block" style={{ marginTop: 14 }} onClick={() => go(`/supplement-label/new-${Date.now()}`)}><Pencil /> No barcode? Add a label</button>
-      <button class="btn block" style={{ marginTop: 10 }} onClick={() => go('/supplement-uses')}>What each ingredient is used for ›</button>
+      <button class="btn block" style={{ marginTop: '14px' }} onClick={() => go(`/supplement-label/new-${Date.now()}`)}><Pencil /> No barcode? Add a label</button>
+      <button class="btn block" style={{ marginTop: '10px' }} onClick={() => go('/supplement-uses')}>What each ingredient is used for ›</button>
       <p class="small muted s-promise">Rates the product in the bottle. It does not say whether anyone should take it, and it is not medical advice.</p>
     </div>
   );

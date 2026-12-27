@@ -28,7 +28,7 @@ function Row({ row, mine }) {
       <span class="grow">
         <span class="product-name" style={{ display: 'block' }}>{product.name || 'Unnamed product'}</span>
         <span class="muted small" style={{ display: 'block' }}>{product.brand}{mine ? ' · the one you were looking at' : ''}</span>
-        <span class="row" style={{ gap: 6, marginTop: 4, flexWrap: 'wrap' }}>
+        <span class="row" style={{ gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
           <ScoreChip score={result.score} band={result.band} />
           <span class="small" style={{ fontWeight: 700 }}>{result.band.label}</span>
           {result.seal && <span class="chip">✓ {result.seal.label}</span>}
@@ -82,7 +82,7 @@ export function SupplementList({ kindId = '', query = '', from = '' }) {
     return (
       <div class="screen"><TopBar title={title} />
         <div class="card"><p class="error">{String(state.error).replace(/\.$/, '')}.</p>
-          <button class="btn block" style={{ marginTop: 12 }} onClick={() => setAttempt(attempt + 1)}>Try again</button></div>
+          <button class="btn block" style={{ marginTop: '12px' }} onClick={() => setAttempt(attempt + 1)}>Try again</button></div>
       </div>
     );
   }
@@ -91,7 +91,7 @@ export function SupplementList({ kindId = '', query = '', from = '' }) {
   return (
     <div class="screen">
       <TopBar title={title} />
-      {from && kind && <div class="product-name" style={{ marginBottom: 4 }}>{kind.label}</div>}
+      {from && kind && <div class="product-name" style={{ marginBottom: '4px' }}>{kind.label}</div>}
       {!kind && <p class="muted" style={{ margin: '0 0 8px' }}>Results for "{words}"</p>}
       {stands && (
         <p class="card s-stands">

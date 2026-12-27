@@ -54,7 +54,7 @@ export function SupplementsSettings() {
         <Help label="About the supplement settings">These show a banner on a supplement's page. They do not change the supplement score, so the same product shows the same score on everyone's phone. A banner never says a product is right for anyone.</Help>
       </div>
       <SupplementPrefs />
-      <div class="stack tight" style={{ marginBottom: 12 }}>
+      <div class="stack tight" style={{ marginBottom: '12px' }}>
         <button class="btn block" onClick={() => go('/supplement-about')}>How the supplement score works</button>
         <button class="btn block" onClick={() => go('/supplement-current')}>How current is this?</button>
       </div>

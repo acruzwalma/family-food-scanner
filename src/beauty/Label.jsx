@@ -333,7 +333,7 @@ export function BeautyLabel({ code, focus = '' }) {
         ) : (
           <>
             <PhotoToCopy file={kept.ingredients} />
-            <div class="row" style={{ gap: 8 }}>
+            <div class="row" style={{ gap: '8px' }}>
               <button class="btn primary" style={{ flex: 1 }} onClick={pasteIn}>{pasted.trim() ? 'Paste the next part' : 'Paste copied text'}</button>
               <label class="btn" style={{ flex: 'none' }}>Retake<input type="file" accept="image/*" capture="environment" onChange={onPhoto} style={{ display: 'none' }} /></label>
             </div>
@@ -432,7 +432,7 @@ export function BeautyLabel({ code, focus = '' }) {
           )}
         </section>
       ) : (
-        <p class="other-ways" style={{ justifyContent: 'flex-start', marginTop: 14 }}><button class="linkish" onClick={() => set({ actives: [blankActive()] })}>It has a Drug Facts panel</button></p>
+        <p class="other-ways" style={{ justifyContent: 'flex-start', marginTop: '14px' }}><button class="linkish" onClick={() => set({ actives: [blankActive()] })}>It has a Drug Facts panel</button></p>
       )}
 
       <div class="edit-part stack">

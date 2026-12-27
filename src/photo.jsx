@@ -147,7 +147,7 @@ export function OwnPhotos({ urls, name, captions = CAPTION }) {
   if (!kinds.length) return null;
   return (
     <div class="card">
-      <div style={{ fontWeight: 700, marginBottom: 8 }}>Your photos</div>
+      <div style={{ fontWeight: 700, marginBottom: '8px' }}>Your photos</div>
       <div class="own-photos">
         {kinds.map((kind) => (
           <button onClick={() => setOpen(kind)} aria-label={`Enlarge your photo: ${captions[kind]}`}>
@@ -175,7 +175,7 @@ export function DatabasePhotos({ photos, name }) {
   const missing = LABEL_KINDS.filter((kind) => !urls[kind]).map((kind) => MISSING[kind]);
   return (
     <div class="card">
-      <div style={{ fontWeight: 700, marginBottom: 8 }}>Label photos</div>
+      <div style={{ fontWeight: 700, marginBottom: '8px' }}>Label photos</div>
       <div class="own-photos">
         {kinds.map((kind) => (
           <button onClick={() => setOpen(kind)} aria-label={`Enlarge the label photo: ${CAPTION[kind]}`}>

@@ -217,7 +217,7 @@ export function SupplementLabel({ code }) {
             <Help label="Why the app asks who it is for"><p>The upper limits are lower for children, so the same amount can be fine in an adult's product and too much in a child's.</p><p>Go by what the label says it is for, not by who takes it.</p></Help>
           </div>
           <div class="s-seg"><Segmented label="Who it is for" value={['child4', 'child1', 'infant'].includes(audience) ? 'child' : audience} options={FOR} onChange={(value) => set({ audience: value === 'child' ? 'child4' : value })} /></div>
-          {['child4', 'child1', 'infant'].includes(audience) && <div class="s-seg" style={{ marginTop: 6 }}><Segmented label="Age of the children it is for" value={audience} options={AGES} onChange={(value) => set({ audience: value })} /></div>}
+          {['child4', 'child1', 'infant'].includes(audience) && <div class="s-seg" style={{ marginTop: '6px' }}><Segmented label="Age of the children it is for" value={audience} options={AGES} onChange={(value) => set({ audience: value })} /></div>}
         </div>
 
         <div class="row s-taken">
@@ -234,7 +234,7 @@ export function SupplementLabel({ code }) {
           <div class="helped"><span class="s-label">Supplement Facts</span>
             <Help label="How to photograph the panel"><p>Fill the picture with the Supplement Facts box, straight on and in good light. Turn a round bottle so the box faces the camera.</p><p>The app reads the photo on this phone and makes a line for each ingredient. Small or curved print is often misread, so every line can be corrected, and lines can be added by hand.</p><p>A dagger (†) in the percent column means no Daily Value is set: leave the percent empty.</p></Help>
           </div>
-          <div class="stack tight" style={{ marginTop: 4 }}>
+          <div class="stack tight" style={{ marginTop: '4px' }}>
             <label class="btn block">
               Photograph the Supplement Facts
               <input type="file" accept="image/*" capture="environment" onChange={pick('panel')} style={{ display: 'none' }} />
@@ -270,7 +270,7 @@ export function SupplementLabel({ code }) {
 
         <div>
           <span class="s-label">Other ingredients</span>
-          <textarea aria-label="Other ingredients" value={form.other} onInput={(e) => set({ other: e.currentTarget.value })} placeholder="Gelatin, glycerin, …" style={{ marginTop: 4 }} />
+          <textarea aria-label="Other ingredients" value={form.other} onInput={(e) => set({ other: e.currentTarget.value })} placeholder="Gelatin, glycerin, …" style={{ marginTop: '4px' }} />
           <p class="other-ways" style={{ justifyContent: 'flex-start' }}>
             <label class="linkish">Photograph the other ingredients<input type="file" accept="image/*" capture="environment" onChange={pick('other')} style={{ display: 'none' }} /></label>
           </p>

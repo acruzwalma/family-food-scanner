@@ -252,7 +252,7 @@ function GutBlock({ gut }) {
       <div class="fold-body">
       {gut.note && <p class="muted small" style={{ margin: '6px 0 0' }}>{gut.note}</p>}
       {gut.found.length > 0 && (
-        <ul style={{ margin: '8px 0 0', paddingLeft: 20 }} class="small">
+        <ul style={{ margin: '8px 0 0', paddingLeft: '20px' }} class="small">
           {gut.found.map((f) => (
             <li style={{ fontWeight: f.selected ? 700 : 400 }}>
               {f.selected ? '★ ' : ''}{f.label}: <span class="muted">{f.hits.join(', ')}</span>
@@ -275,7 +275,7 @@ function DataCheck({ quality, allergyOn, onCorrect }) {
   return (
     <div class="card data-check">
       <b>Check the package: this entry may be wrong</b>
-      <ul class="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+      <ul class="small" style={{ margin: '6px 0 0', paddingLeft: '18px' }}>
         {quality.issues.map((i) => <li>{i.text}.</li>)}
         {quality.stale && <li>The entry was last edited in {monthYear(quality.editedAt)}.</li>}
       </ul>
@@ -283,7 +283,7 @@ function DataCheck({ quality, allergyOn, onCorrect }) {
         The scores here use the database entry as it is.
         {quality.ingredientsInDoubt && allergyOn ? ' Allergy checks depend on this ingredient list, so read the package.' : ''}
       </p>
-      {onCorrect && <div style={{ marginTop: 10 }}><EditButton onClick={onCorrect} /></div>}
+      {onCorrect && <div style={{ marginTop: '10px' }}><EditButton onClick={onCorrect} /></div>}
     </div>
   );
 }
@@ -294,7 +294,7 @@ function SourcesCard({ sources, allergyOn }) {
   return (
     <div class="card data-check">
       <b>Two sources disagree about this product</b>
-      <ul class="small" style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+      <ul class="small" style={{ margin: '6px 0 0', paddingLeft: '18px' }}>
         {sources.differences.map((d) => <li>{d.text}.</li>)}
       </ul>
       <p class="muted small" style={{ margin: '8px 0 0' }}>
@@ -423,7 +423,7 @@ export function Result({ code, lead = 'health' }) {
 
   // What can be done without the database: try again, read the label instead, or scan something else.
   const waysOn = (
-    <div class="stack" style={{ marginTop: 12 }}>
+    <div class="stack" style={{ marginTop: '12px' }}>
       <button class="btn block" onClick={() => setAttempt(attempt + 1)}>Try again</button>
       <EditButton onClick={() => go(`/label/${code}`)}>Add the label yourself</EditButton>
       <button class="btn quiet block" onClick={() => go('/scan')}>Scan something else</button>
@@ -434,7 +434,7 @@ export function Result({ code, lead = 'health' }) {
       <div class="screen"><TopBar title="Looking it up" />
         <Spinner label="Checking the food database…" />
         {slow && (
-          <div class="card" role="status" style={{ marginTop: 12 }}>
+          <div class="card" role="status" style={{ marginTop: '12px' }}>
             <p style={{ margin: 0 }}>This is taking longer than usual. The connection may be slow.</p>
             {waysOn}
           </div>

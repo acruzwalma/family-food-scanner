@@ -83,7 +83,7 @@ export function Scan() {
         )}
       </div>
 
-      <form class="card" style={{ marginTop: 12 }} onSubmit={submitManual}>
+      <form class="card" style={{ marginTop: '12px' }} onSubmit={submitManual}>
         <label class="field">
           <span>Or type the barcode</span>
           <div class="row">

@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 // Small shared pieces used by several screens.
 import { back } from './store.jsx';
 
+// The number is a third of the ring's width unless a screen's own styles size it: the size is set on
+// the ring, not on the number, so that a rule for `.value` (the food product page has one) still wins.
 export function ScoreRing({ score, band, size = 96 }) {
   const stroke = size >= 80 ? 9 : 6;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const cls = `score-ring band-${band ? band.id : 'none'}`;
   return (
-    <div class={cls} style={{ width: size, height: size }} role="img" aria-label={score === null ? 'No score' : `Score ${score} out of 100`}>
+    <div class={cls} style={{ width: `${size}px`, height: `${size}px`, fontSize: `${size * 0.34}px` }} role="img" aria-label={score === null ? 'No score' : `Score ${score} out of 100`}>
       <svg width={size} height={size}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--note-bg)" stroke-width={stroke} />
         {score !== null && (
@@ -16,7 +18,7 @@ export function ScoreRing({ score, band, size = 96 }) {
             stroke-linecap="round" stroke-dasharray={c} stroke-dashoffset={c * (1 - score / 100)} />
         )}
       </svg>
-      <div class="value" style={{ fontSize: size * 0.34 }}>{score === null ? '?' : score}</div>
+      <div class="value">{score === null ? '?' : score}</div>
     </div>
   );
 }

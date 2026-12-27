@@ -25,6 +25,20 @@ Food scoring and food screens work well and the owner does not want them changed
 goes on. Change them only when asked to. Any change elsewhere must leave them behaving the same:
 run `npm test` and the browser checks in `checks/` before pushing.
 
+## The look
+
+The owner chose this on 27 December 2026, from mock-ups. The bottom bar floats and is frosted, on
+every screen. The food product page leads with a large score ring in a soft light of the score's
+color; the name and a small square photo follow on a see-through strip. Allergy warnings stay
+solid and come first. A "Bad" score gets no light: red is kept for warnings.
+
+- The owner turned down a large product photo: the database's photos are too uneven. Keep photos
+  small and cut to the same square.
+- Only the bottom bar blurs what is behind it. The other panels are see-through and no more, so
+  they cost the phone nothing. Measure before adding another blurred surface.
+- The beauty and supplements product pages have not been given this top; ask before changing them.
+- `checks/look.cjs` covers it.
+
 ## Working on it
 
 - `npm test` runs the unit tests. `npm run build` builds into `dist/`.

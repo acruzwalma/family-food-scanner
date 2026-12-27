@@ -189,12 +189,12 @@ function jumpTo(id) {
 }
 
 /** One rating as a circle with its name under it. Tapping it goes to the reasons for that rating. */
-function ScoreTile({ label, score, band, word, plain = false, estimated, target }) {
+function ScoreTile({ label, score, band, word, plain = false, estimated, target, size = 88 }) {
   const scored = score !== null;
   return (
     <button class={`score-tile band-${band ? band.id : 'none'}`} onClick={() => jumpTo(target)} disabled={!scored}
       aria-label={scored ? `${label}: ${score} out of 100${plain ? '' : `, ${word}`}. Show why.` : `${label}: no score`}>
-      <ScoreRing score={score} band={band} size={88} />
+      <ScoreRing score={score} band={band} size={size} />
       <span class="muted small">{label}</span>
       <span class={`tile-word ${plain ? 'muted small' : 'band-word'}`}>{word}</span>
       {estimated && <span class="chip">Estimated</span>}
@@ -469,30 +469,23 @@ export function Result({ code, lead = 'health' }) {
   const similar = similarLink(product);
 
   return (
-    <div class="screen">
+    <div class={`screen product-page glow-${health.band ? health.band.id : 'none'}`}>
       <TopBar title="Result" action={<EditCorner onClick={() => go(`/label/${code}`)} />} />
       <AllergyBanners allergens={allergens} />
 
-      <div class="product-head">
-        <ProductPhoto src={ownFront.front || picture || ownPhotos.front || product.image} name={product.name} onAdd={addPicture} />
-        <div class="grow">
-          <div class="product-name">{product.name || 'Unnamed product'}</div>
-          <div class="muted small">{[product.brand, product.quantity].filter(Boolean).join(' · ')}</div>
-        </div>
-      </div>
-
-      <div class="card">
+      {/* The score leads the page, in a soft light of its own color. The name and the small photo follow. */}
+      <div class="card score-card">
         {isProtein && protein.score !== null ? (
           // Two ratings, drawn the same size. Opened from a list ranked by protein rating, that one comes first.
           <div class="score-pair">
             {(proteinFirst ? ['protein', 'health'] : ['health', 'protein']).map((which) => (which === 'health'
-              ? <ScoreTile label="Health score" score={health.score} band={health.band} word={health.band ? health.band.label : 'No score'} estimated={health.estimated && health.score !== null} target="why-health" />
-              : <ScoreTile label="Protein rating" score={protein.score} band={{ id: 'protein' }} word="out of 100" plain estimated={protein.estimated} target="why-protein" />))}
+              ? <ScoreTile size={112} label="Health score" score={health.score} band={health.band} word={health.band ? health.band.label : 'No score'} estimated={health.estimated && health.score !== null} target="why-health" />
+              : <ScoreTile size={112} label="Protein rating" score={protein.score} band={{ id: 'protein' }} word="out of 100" plain estimated={protein.estimated} target="why-protein" />))}
           </div>
         ) : (
           <button class={`score-tile wide band-${health.band ? health.band.id : 'none'}`} onClick={() => jumpTo('why-health')} disabled={health.score === null}
             aria-label={health.score === null ? 'No health score' : `Health score ${health.score} out of 100, ${health.band.label}. Show why.`}>
-            <ScoreRing score={health.score} band={health.band} />
+            <ScoreRing score={health.score} band={health.band} size={152} />
             <span class="score-side">
               <span class="muted small">Health score</span>
               <span class="band-label">{health.band ? health.band.label : 'No score'}</span>
@@ -509,6 +502,14 @@ export function Result({ code, lead = 'health' }) {
           <p class="muted small" style={{ margin: '10px 0 0' }}>Scored without {missingParts.join(' and ')} data.</p>
         )}
         {health.cap && <p class="small" style={{ margin: '10px 0 0' }}><b>{health.cap.reason}.</b></p>}
+      </div>
+
+      <div class="product-head">
+        <ProductPhoto src={ownFront.front || picture || ownPhotos.front || product.image} name={product.name} onAdd={addPicture} />
+        <div class="grow">
+          <div class="product-name">{product.name || 'Unnamed product'}</div>
+          <div class="muted small">{[product.brand, product.quantity].filter(Boolean).join(' · ')}</div>
+        </div>
       </div>
 
       {similar && <button class="btn primary block healthier" onClick={() => go(similar)}>See healthier options ›</button>}

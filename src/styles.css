@@ -95,16 +95,17 @@ label.field > span { display: block; margin-bottom: 4px; }
 label.field small { font-weight: 400; color: var(--muted); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
-/* Frosted surfaces: the bottom bar everywhere, and the panels over a product photo. */
-:root { --glass: rgba(255, 255, 255, 0.72); --glass-edge: rgba(255, 255, 255, 0.75); --glass-shadow: 0 10px 30px rgba(16, 24, 40, 0.16); --lit: rgba(255, 255, 255, 0.68); --idle: #3a4150; --glow-strength: 34%; }
-:root[data-theme='dark'] { --glass: rgba(22, 25, 31, 0.62); --glass-edge: rgba(255, 255, 255, 0.13); --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); --lit: rgba(26, 29, 36, 0.62); --idle: #c9ced8; --glow-strength: 42%; }
+/* Frosted surfaces: the bottom bar everywhere, and the panels on a food product page. */
+:root { --glass: rgba(255, 255, 255, 0.72); --glass-edge: rgba(255, 255, 255, 0.75); --glass-shadow: 0 10px 30px rgba(16, 24, 40, 0.16); --lit: rgba(255, 255, 255, 0.68); --bar: rgba(255, 255, 255, 0.82); --idle: #3a4150; --glow-strength: 0.45; }
+:root[data-theme='dark'] { --glass: rgba(22, 25, 31, 0.62); --glass-edge: rgba(255, 255, 255, 0.13); --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); --lit: rgba(26, 29, 36, 0.62); --bar: rgba(22, 25, 31, 0.8); --idle: #c9ced8; --glow-strength: 0.5; }
 @media (prefers-color-scheme: dark) {
-  :root[data-theme='auto'] { --glass: rgba(22, 25, 31, 0.62); --glass-edge: rgba(255, 255, 255, 0.13); --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); --lit: rgba(26, 29, 36, 0.62); --idle: #c9ced8; --glow-strength: 42%; }
+  :root[data-theme='auto'] { --glass: rgba(22, 25, 31, 0.62); --glass-edge: rgba(255, 255, 255, 0.13); --glass-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); --lit: rgba(26, 29, 36, 0.62); --bar: rgba(22, 25, 31, 0.8); --idle: #c9ced8; --glow-strength: 0.5; }
 }
 
-/* Bottom navigation: a frosted bar that floats over the page. */
+/* Bottom navigation: a frosted bar that floats over the page. It is denser than the panels, so its
+   labels read over whatever scrolls beneath, frosted or not. */
 .nav { position: fixed; left: 12px; right: 12px; bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px)); max-width: 536px; margin: 0 auto; display: flex;
-  border-radius: 28px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
+  border-radius: 28px; background: var(--bar); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
   -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); z-index: 20; }
 .nav a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 0 8px; font-size: 0.72rem;
   color: var(--idle); text-decoration: none; font-weight: 600; }
@@ -486,45 +487,48 @@ details.fold > .fold-body { padding: 0 12px 12px; }
 .store-row::-webkit-scrollbar { display: none; }
 .store-row .toggle-chip { flex: none; white-space: nowrap; }
 
-/* ---------- A product page with a photo ---------- */
-/* The photo runs across the top, edge to edge, and fades into the page. The name and score sit on
-   a frosted panel over its lower edge, and the page behind takes a soft light in the score's color.
-   Nothing here may be given a stacking order of its own: the photo viewer opens from inside it and
-   must cover the bottom bar. */
-.has-hero .hero { position: relative; margin: -16px -16px 0; padding: 16px 16px 150px; min-height: clamp(250px, 40vh, 330px); }
-.has-hero .hero-photo { position: absolute; inset: 0; margin: 0; display: block; }
-.has-hero .hero-photo .thumb-button { width: 100%; height: 100%; border-radius: 0; }
-.has-hero .hero-photo .thumb { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border: 0; border-radius: 0; background: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent); mask-image: linear-gradient(to bottom, #000 62%, transparent); }
-.has-hero .topbar, .has-hero .hero .banners { position: relative; }
-.has-hero .topbar { justify-content: space-between; }
-.has-hero .topbar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.has-hero .back { min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; color: var(--text); background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); }
-.has-hero .edit-corner { background: var(--glass); border-color: var(--glass-edge); box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7); }
-/* Allergy warnings stay solid over the photo: a warning must look like a warning. */
-.has-hero .hero .banner { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
-.summary { position: relative; margin: -64px 0 12px; padding: 14px 16px 8px; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7); }
-.summary .product-name { font-size: 1.1rem; }
-.summary .muted { color: var(--idle); }
-.summary > .card { background: none; border: 0; border-radius: 0; padding: 6px 0 4px; margin: 0; }
-/* On the panel the band is a solid tag, so it reads whatever the photo behind is. */
-.summary .band-label, .summary .band-word { padding: 1px 12px; border-radius: 20px; background: var(--band); color: #fff; font-size: 1rem; }
-.summary .band-good .band-label, .summary .band-poor .band-label, .summary .band-good .band-word, .summary .band-poor .band-word { color: #1b1300; }
-.summary .band-none .band-label, .summary .band-none .band-word { padding: 0; background: none; color: var(--text); }
-/* The light: the score's own color, never red, which is kept for warnings. */
-.glow-excellent { --glow: var(--excellent); }
-.glow-good { --glow: var(--good); }
-.glow-poor { --glow: var(--poor); }
-.has-hero[class*='glow-'] { background-repeat: no-repeat;
-  background-image: radial-gradient(ellipse 100% 330px at 50% 360px, color-mix(in srgb, var(--glow, transparent) var(--glow-strength), transparent), transparent 72%); }
-.has-hero > .card.why, .has-hero > .card.flush { background: var(--lit); }
-/* A phone set to reduce transparency, or a browser without the frosted effect, gets solid surfaces. */
+/* ---------- The food product page ---------- */
+/* The score leads, large, in a soft light of its own color; the name and the small photo follow on
+   a frosted strip. Only the bottom bar has anything passing under it, so only it blurs what is
+   behind: these panels are see-through and no more, which costs the phone nothing.
+   Nothing here may be given a stacking order of its own: the photo viewer opens from inside the
+   page and must cover the bottom bar. */
+.product-page .topbar { justify-content: space-between; }
+.product-page .topbar h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.product-page .back { min-height: 44px; padding: 0 16px 0 12px; border-radius: 22px; color: var(--text); background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: 0 4px 14px rgba(16, 24, 40, 0.1); }
+.product-page .edit-corner { background: var(--glass); border-color: var(--glass-edge); box-shadow: 0 4px 14px rgba(16, 24, 40, 0.1); }
+.score-card { position: relative; background: none; border: 0; border-radius: 0; padding: 4px 0 6px; }
+.score-card .score-tile.wide { flex-direction: column; gap: 8px; }
+/* The number is sized here, to suit the large ring. */
+.score-card .score-ring .value { font-size: 2.4rem; }
+.score-card .wide .score-ring .value { font-size: 3.25rem; }
+.score-card .score-tile:not(:disabled):active { background: none; }
+.score-card .wide .score-side { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; }
+.score-card .wide .score-side > .muted { flex-basis: 100%; text-align: center; color: var(--idle); }
+.score-card .see-why { margin-top: 0; font-size: 0.88rem; }
+/* The band is a solid tag here, so it reads the same over the light as on plain ground. */
+.score-card .band-label, .score-card .band-word { padding: 1px 13px; border-radius: 20px; background: var(--band); color: #fff; font-size: 1.1rem; line-height: 1.5; }
+.score-card .band-good .band-label, .score-card .band-poor .band-label, .score-card .band-good .band-word, .score-card .band-poor .band-word { color: #1b1300; }
+.score-card .band-none .band-label, .score-card .band-none .band-word { padding: 0; background: none; color: var(--text); }
+/* The light: the score's own color (the same greens and orange as the bands, thinned), never red,
+   which is kept for warnings. Its strength is in the color itself: fading the whole layer instead
+   would make the phone blend it afresh on every frame. */
+.glow-excellent { --glow: rgba(30, 158, 83, var(--glow-strength)); }
+.glow-good { --glow: rgba(124, 187, 60, var(--glow-strength)); }
+.glow-poor { --glow: rgba(240, 138, 36, var(--glow-strength)); }
+.score-card::before { content: ''; position: absolute; inset: -110px -16px -70px; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse closest-side, var(--glow, transparent), transparent); }
+.product-page .product-head { padding: 12px 14px; border-radius: 20px; margin-bottom: 12px; background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: 0 6px 20px rgba(16, 24, 40, 0.08); }
+/* Every product's photo is cut to the same small square; tapping it still shows the whole photo. */
+.product-page .product-head .thumb { width: 60px; height: 60px; border-radius: 12px; }
+.product-page .product-head img.thumb { object-fit: cover; object-position: 50% 35%; }
+.product-page .product-head .muted { color: var(--idle); }
+.product-page > .card.why, .product-page > .card.flush { background: var(--lit); }
+/* A phone set to reduce transparency, or a browser without the frosted effect, gets a solid bar. */
 @media (prefers-reduced-transparency: reduce) {
-  .nav, .summary, .has-hero .back, .has-hero .edit-corner { background: var(--surface); border-color: var(--border); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .nav { background: var(--surface); border-color: var(--border); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .product-page .back, .product-page .edit-corner, .product-page .product-head { background: var(--surface); border-color: var(--border); }
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .nav, .summary, .has-hero .back, .has-hero .edit-corner { background: var(--surface); border-color: var(--border); }
+  .nav { background: var(--surface); border-color: var(--border); }
 }

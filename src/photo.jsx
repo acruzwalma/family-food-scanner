@@ -4,19 +4,9 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { photoSizes, loadPhoto, bestReady, markPhotoReady } from './lib/images.js';
 import { KINDS, loadSavedPhoto } from './lib/photos.js';
 
-export function ProductPhoto({ src, name, onAdd, large = false, onBroken }) {
+export function ProductPhoto({ src, name, onAdd }) {
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState(false);
-  // Large, across the top of the page: the medium photo replaces the small one once it is in.
-  // It is the one the app already fetches in the background, so nothing more is downloaded.
-  const [sharper, setSharper] = useState(() => (large ? bestReady(src) : src));
-  useEffect(() => {
-    if (!large || !src) return undefined;
-    let live = true;
-    setSharper(bestReady(src));
-    loadPhoto(photoSizes(src).medium).then(() => { if (live) setSharper(bestReady(src)); });
-    return () => { live = false; };
-  }, [large, src]);
   // No picture yet: the empty square takes one, there and then.
   if ((!src || broken) && onAdd) {
     return (
@@ -27,16 +17,13 @@ export function ProductPhoto({ src, name, onAdd, large = false, onBroken }) {
     );
   }
   if (!src || broken) return <div class="thumb empty" aria-hidden="true">🛒</div>;
-  const shown = large ? sharper || src : src;
   return (
     <>
       <button class="thumb-button" onClick={() => setOpen(true)} aria-label="Enlarge the product photo">
         <img
-          class="thumb" src={shown} alt="" crossorigin="anonymous"
-          // A sharper photo that fails falls back to the small one; the small one failing means no photo.
-          onError={() => { if (shown !== src) setSharper(src); else { setBroken(true); if (onBroken) onBroken(); } }}
+          class="thumb" src={src} alt="" crossorigin="anonymous" onError={() => setBroken(true)}
           // Once the small photo is in, fetch the medium one quietly so it is ready if the photo is tapped.
-          onLoad={() => { markPhotoReady(shown); loadPhoto(photoSizes(src).medium); }}
+          onLoad={() => { markPhotoReady(src); loadPhoto(photoSizes(src).medium); }}
         />
       </button>
       {open && <PhotoViewer src={src} name={name} onClose={() => setOpen(false)} />}
